@@ -2,7 +2,7 @@
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { formatLabel } from '../labels.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
-import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem } from './shared.ts'
+import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem, requireNotArchived } from './shared.ts'
 
 /** Name the model calls the tool by. */
 export const LOG_CALL = 'log_call'
@@ -32,7 +32,7 @@ async function log(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{ 
   required('text', args.text)
   if (args.replaces !== undefined) {
     const letter = deps.store.threadOrDefault(sessionId).letters.log
-    requireItem(deps.store, sessionId, formatLabel(letter, args.replaces))
+    requireNotArchived(deps.store, requireItem(deps.store, sessionId, formatLabel(letter, args.replaces)).item)
   }
   const item = await deps.store.log(sessionId, compact({
     entryKind: args.kind,

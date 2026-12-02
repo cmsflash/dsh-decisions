@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "log",
+    "id": "dui_0000000000004000800000000000002e",
+    "sessionId": "session-example-01",
+    "number": 1,
+    "entryKind": "call",
+    "title": "Atlas example call",
+    "text": "Recorded the Atlas example call.",
+    "at": "2030-01-01T00:01:09.000Z",
+    "loggedAt": "2030-01-01T00:01:09.000Z"
+  }
+}

@@ -66,7 +66,7 @@ it('keeps the user\'s words and their time on the history entry of a drop, for a
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'chat' })
   const gone = await store.drop(family.id, 'thread', undefined, said) as QaFamilyRecord
   expect(gone.history.at(-1)).toEqual({ at: SAID_AT, by: 'thread', what: 'dropped', note: said.words })
-  expect(renderItem(gone, thread(), TIME_ZONE).split('\n')[0]).toBe('Q1: dropped: "D1.1: drop that, it is moot".')
+  expect(renderItem(gone, thread(), TIME_ZONE).split('\n')[0]).toBe('Archived Nov 29, 1:00 AM PST (dropped).')
 })
 
 it('shows no words for a drop the user made in a view, and restores a decision to the state it was dropped from', async () => {
@@ -80,11 +80,17 @@ it('shows no words for a drop the user made in a view, and restores a decision t
   expect(renderItem(dropped, thread, TIME_ZONE)).toContain('State: dropped Nov 29, 1:00 AM PST, revision 1.')
   expect(await store.restore(decision.id, 'user')).toMatchObject({ state: 'answered' })
   const closed = await store.raiseDecision(one, content(), {})
-  await store.closeDecision(closed.id, 'moot', 'Gone.')
-  const { droppedFrom, ...unmarked } = await store.drop(closed.id, 'user') as DecisionRecord
-  expect(droppedFrom).toBe('closed')
-  expect(await store.restore(closed.id, 'user')).toMatchObject({ state: 'closed' })
-  await domain.table('items').put(unmarked.id, unmarked)
+  const closedArchived = await store.closeDecision(closed.id, 'moot', 'Gone.')
+  await domain.table('archive').put(closed.id, {
+    ...closedArchived, state: 'dropped', droppedFrom: 'closed', archivedAt: closedArchived.updatedAt, archivedReason: 'dropped',
+  })
+  const restoredClosed = await store.restore(closed.id, 'user') as DecisionRecord
+  expect(restoredClosed).toMatchObject({ state: 'closed', closeReason: 'moot' })
+  const { droppedFrom, ...unmarked } = restoredClosed
+  expect(droppedFrom).toBeUndefined()
+  await domain.table('archive').put(unmarked.id, {
+    ...unmarked, state: 'dropped', archivedAt: closedArchived.updatedAt, archivedReason: 'dropped',
+  })
   expect(await store.restore(closed.id, 'user')).toMatchObject({ state: 'open' })
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'chat' })
   await store.addFollowUp(family.id, { question: 'And Envoy?', askedIn: 'chat' })

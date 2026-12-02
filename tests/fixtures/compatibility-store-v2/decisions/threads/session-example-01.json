@@ -1,0 +1,20 @@
+{
+  "version": 2,
+  "record": {
+    "sessionId": "session-example-01",
+    "enabled": true,
+    "enabledAt": "2030-01-01T00:00:01.000Z",
+    "enabledBy": "skill",
+    "letters": {
+      "decision": "D",
+      "qa": "Q",
+      "log": "S"
+    },
+    "next": {
+      "decision": 3,
+      "qa": 2,
+      "log": 3
+    },
+    "notices": []
+  }
+}

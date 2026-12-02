@@ -1,0 +1,81 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000043",
+    "sessionId": "session-example-02",
+    "number": 4,
+    "title": "Billing example read cancellation",
+    "context": "Billing example read cancellation: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "open",
+    "answers": [
+      {
+        "id": "dua_00000000000040008000000000000045",
+        "at": "2030-01-01T00:01:31.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-billing-stop-answer",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:01:31.000Z",
+          "readAt": "2030-01-01T00:01:31.000Z"
+        },
+        "cancel": {
+          "at": "2030-01-01T00:01:35.000Z",
+          "kind": "stop",
+          "stoppedAt": "2030-01-01T00:01:35.000Z",
+          "delivery": {
+            "requestId": "request-example-billing-stop-order",
+            "stage": "read",
+            "sentAt": "2030-01-01T00:01:35.000Z",
+            "readAt": "2030-01-01T00:01:35.000Z"
+          }
+        }
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:01:29.000Z",
+    "updatedAt": "2030-01-01T00:01:37.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:01:30.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:01:32.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-01-01T00:01:36.000Z",
+        "by": "user",
+        "what": "answer_cancelled",
+        "note": "stop"
+      }
+    ]
+  }
+}

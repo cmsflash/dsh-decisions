@@ -64,6 +64,14 @@ it('drops unknown top-level and nested fields but keeps wrong-type errors at the
   expect(parsed.decisions[0]?.options[0]).not.toHaveProperty('futureOption')
   expect(parsed.decisions[0]?.recommendation).not.toHaveProperty('futureReason')
   expect(parsed.next).not.toHaveProperty('futureCounter')
+  expect(remoteRequestSchemas.item.parse('opaque')).toBe('opaque')
+  expect(remoteRequestSchemas.item.parse({ id: 'opaque', withArchive: true })).toMatchObject({ id: 'opaque', withArchive: true })
+  expect(remoteRequestSchemas.item.safeParse({ id: 'opaque', withArchive: false }).success).toBe(false)
+  expect(remoteRequestSchemas.history.parse({ sessionId: 'session-one', withArchive: true })).toMatchObject({ withArchive: true })
+  expect(remoteRequestSchemas.drop.parse({ itemId: 'opaque', withArchive: true })).toMatchObject({ withArchive: true })
+  expect(remoteRequestSchemas.archived.parse({ sessionId: 'session-one', kind: 'decision', limit: 2, cursor: 'next' }))
+    .toMatchObject({ sessionId: 'session-one', kind: 'decision', limit: 2, cursor: 'next' })
+  expect(remoteRequestSchemas.archivedCount.parse({ kind: 'log' })).toEqual({ kind: 'log' })
   expect(() => parseRemoteRequest('decisions/history', remoteRequestSchemas.history, { sessionId: 'session-one', limit: 'many' }))
     .toThrowError(expect.objectContaining({
       name: 'DecisionsError', code: 'DECISIONS_INVALID_CONTENT',

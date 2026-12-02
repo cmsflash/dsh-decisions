@@ -2,6 +2,7 @@
 import { expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { DecisionItemId, QaFamilyRecord } from '../../src/host/index.ts'
+import { legacyCopy } from '../../src/host/archive.ts'
 import { deliveryFixture, thread } from './delivery.fixture.ts'
 
 it('records a follow-up under a decision as D1.1, leaves the decision open, and delivers it', async () => {
@@ -25,20 +26,20 @@ it('delivers the Q&A input\'s text without recording anything, and records a fol
   expect(await f.service.ask({ sessionId: thread, text: ' What is ISTIO?\nAnd who owns it? ', from: 'view', clientTimeZone: 'Europe/Berlin' }))
     .toEqual({ outcome: 'sent', item: null })
   await f.settle()
-  expect(f.store.items(thread)).toEqual([])
+  expect(f.store.readableItems(thread)).toEqual([])
   expect(f.store.thread(thread)).toMatchObject({ enabled: true, enabledBy: 'view', notices: [] })
   const family = await f.store.askQuestion(thread, { question: 'What is ISTIO?', askedIn: 'chat', answer: 'A service mesh.' })
   const followed = await f.service.followUp({ itemId: family.id, text: 'And on ARM?', from: 'page', clientTimeZone: 'Europe/Berlin' })
   expect(followed).toMatchObject({ outcome: 'recorded', label: 'Q1.1' })
   expect(await f.service.ask({ sessionId: thread, text: 'Who owns it?', from: 'page' })).toEqual({ outcome: 'sent', item: null })
   await f.settle()
-  expect((f.store.item(family.id) as QaFamilyRecord).entries.map(entry => entry.delivery?.stage)).toEqual([undefined, 'read'])
+  expect((f.store.readableItem(family.id) as QaFamilyRecord).entries.map(entry => entry.delivery?.stage)).toEqual([undefined, 'read'])
   expect(f.logged().map(message => message.source)).toMatchObject([
     { clientTimeZone: 'Europe/Berlin' }, { clientTimeZone: 'Europe/Berlin' }, { kind: 'user' },
   ])
   expect(f.model.userTexts()).toEqual(['QA: "What is ISTIO?\nAnd who owns it?"', 'Q1 follow-up: "And on ARM?"', 'QA: "Who owns it?"'])
   expect(f.logged().every(message => 'rpcId' in message.source && message.source.rpcId.startsWith('dui-'))).toBe(true)
-  expect(f.store.items(thread)).toHaveLength(1)
+  expect(f.store.readableItems(thread)).toHaveLength(1)
 })
 
 it('records nothing under a dropped item or for an archived thread', async () => {
@@ -46,11 +47,11 @@ it('records nothing under a dropped item or for an archived thread', async () =>
   const item = await f.raise()
   const family = await f.store.askQuestion(thread, { question: 'What is ISTIO?', askedIn: 'chat' })
   const dropped = await f.store.drop(family.id, 'user')
-  expect(await f.service.followUp({ itemId: family.id, text: 'And on ARM?', from: 'view' })).toEqual({ outcome: 'not_open', item: dropped })
+  expect(await f.service.followUp({ itemId: family.id, text: 'And on ARM?', from: 'view' })).toEqual({ outcome: 'not_open', item: legacyCopy(dropped) })
   f.archived.push(thread)
   expect(await f.service.followUp({ itemId: item.id, text: 'Why?', from: 'view' })).toEqual({ outcome: 'archived', item })
   expect(await f.service.ask({ sessionId: thread, text: 'Why?', from: 'view' })).toEqual({ outcome: 'archived', item: null })
-  expect(f.store.items(thread)).toEqual([item, dropped])
+  expect(f.store.readableItems(thread)).toEqual([item, dropped])
   expect(f.ctx.agents.get(thread)).toBeUndefined()
   expect(f.store.thread(thread)?.enabled).toBe(false)
 })
@@ -65,7 +66,7 @@ it('refuses an empty question, an unknown item and a logged call', async () => {
   await expect(f.service.ask({ sessionId: thread, text: '', from: 'view' })).rejects.toMatchObject({ ...bad, message: 'The question is empty.' })
   await expect(f.service.followUp({ itemId: unknown, text: 'Why?', from: 'view' })).rejects.toMatchObject(bad)
   await expect(f.service.followUp({ itemId: logged.id, text: 'Why?', from: 'view' })).rejects.toMatchObject(bad)
-  expect(f.store.items(thread)).toEqual([item, logged])
+  expect(f.store.readableItems(thread)).toEqual([item, logged])
 })
 
 it('fails the request when the Q&A input\'s text cannot be handed to the thread, and keeps nothing', async () => {
@@ -77,7 +78,7 @@ it('fails the request when the Q&A input\'s text cannot be handed to the thread,
   expect(f.warnings).toEqual([expect.stringMatching(/^decisions: dui-.* was not delivered to thread-one: Error: writer held$/u)])
   await new Promise<void>((resolve) => { setTimeout(resolve, 30) })
   expect(prompt).toHaveBeenCalledTimes(1)
-  expect(f.store.items(thread)).toEqual([])
+  expect(f.store.readableItems(thread)).toEqual([])
   expect(await f.service.ask({ sessionId: thread, text: 'What is ISTIO?', from: 'view' })).toEqual({ outcome: 'sent', item: null })
   await f.settle()
   expect(f.model.userTexts()).toEqual(['QA: "What is ISTIO?"'])
@@ -95,6 +96,6 @@ it('forgets the Q&A input\'s text when the user removes it from the chat queue: 
   release()
   await f.settle()
   expect(f.model.userTexts()).toEqual(['Start the long job.'])
-  expect(f.store.items(thread)).toEqual([])
+  expect(f.store.readableItems(thread)).toEqual([])
   expect(f.warnings).toEqual([])
 })

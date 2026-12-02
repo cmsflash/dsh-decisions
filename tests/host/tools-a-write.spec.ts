@@ -26,7 +26,7 @@ it('raises a decision with the next number and counts the open ones', async () =
     waiting_on: 'Atlas rollout', urgency: { tier: 'now', reason: 'Blocks the run.' }, origin: { thread: 'Atlas rollout', label: 'Q10' },
   })).toBe('D2 raised. 2 decisions open in this thread.')
   expect(await f.write({ ...raise, title: 'Third', urgency: { tier: 'low' } })).toBe('D3 raised. 3 decisions open in this thread.')
-  const [first, second, third] = f.store.items(sessionId)
+  const [first, second, third] = f.store.readableItems(sessionId)
   expect(first).toMatchObject({
     kind: 'decision', number: 1, title: 'Merge or wait', context: 'CI is green.', revision: 1, state: 'open',
     options: [{ letter: 'A', text: 'Merge now.', draftReply: 'Merging.', irreversible: true }, { letter: 'B', text: 'Wait for review.' }],
@@ -46,7 +46,7 @@ it('closes the open decisions a new one replaces as superseded', async () => {
   await seedDecision(f.store, sessionId)
   await seedDecision(f.store, sessionId)
   expect(await f.write({ ...raise, replaces: ['D1', 'd2'] })).toBe('D3 raised. 1 decision open in this thread.')
-  expect(f.store.items(sessionId).map(item => item.kind === 'decision' && [item.state, item.closeReason, item.links]))
+  expect(f.store.readableItems(sessionId).map(item => item.kind === 'decision' && [item.state, item.closeReason, item.links]))
     .toEqual([['closed', 'superseded', { supersededBy: 3 }], ['closed', 'superseded', { supersededBy: 3 }], ['open', undefined, { supersedes: [1, 2] }]])
 })
 
@@ -73,7 +73,7 @@ it('refuses a raise that lacks a required field, and passes on the store\'s own 
   await expect(f.write({ ...raise, options: [{ text: 'Only one.' }], recommendation: { option: 'A', reason: 'r' } })).rejects.toMatchObject({
     code: 'DECISIONS_INVALID_CONTENT', message: 'Give at least two options.',
   })
-  expect(f.store.items(sessionId)).toEqual([])
+  expect(f.store.readableItems(sessionId)).toEqual([])
 })
 
 it('rewrites the fields given on an open decision and reports the revision', async () => {
@@ -81,15 +81,15 @@ it('rewrites the fields given on an open decision and reports the revision', asy
   await seedDecision(f.store, sessionId)
   expect(await f.write({ id: 'd1', context: 'CI went red.', options: [{ text: 'Fix.' }, { text: 'Revert.' }, { text: 'Wait.' }] }))
     .toBe('D1 revised (revision 2).')
-  expect(f.store.items(sessionId)[0]).toMatchObject({
+  expect(f.store.readableItems(sessionId)[0]).toMatchObject({
     title: 'Choice 1', context: 'CI went red.', revision: 2,
     options: [{ letter: 'A', text: 'Fix.' }, { letter: 'B', text: 'Revert.' }, { letter: 'C', text: 'Wait.' }],
   })
   expect(await f.write({ id: 'D1', waiting_on: 'Atlas rollout', urgency: { tier: 'soon' } })).toBe('D1 updated; its content is unchanged (revision 2).')
-  expect(f.store.items(sessionId)[0]).toMatchObject({ waitingOn: 'Atlas rollout', urgency: { tier: 'soon' } })
+  expect(f.store.readableItems(sessionId)[0]).toMatchObject({ waitingOn: 'Atlas rollout', urgency: { tier: 'soon' } })
   expect(await f.write({ id: 'D1', waiting_on: '', recommendation: { option: 'c', reason: 'Safest.' } })).toBe('D1 revised (revision 3).')
-  expect(f.store.items(sessionId)[0]).toMatchObject({ recommendation: { option: 'C', reason: 'Safest.' } })
-  expect(f.store.items(sessionId)[0]).not.toHaveProperty('waitingOn')
+  expect(f.store.readableItems(sessionId)[0]).toMatchObject({ recommendation: { option: 'C', reason: 'Safest.' } })
+  expect(f.store.readableItems(sessionId)[0]).not.toHaveProperty('waitingOn')
 })
 
 it('refuses a rewrite of what is not an open decision', async () => {
@@ -101,7 +101,7 @@ it('refuses a rewrite of what is not an open decision', async () => {
     code: 'DECISIONS_NOT_OPEN', message: 'D1 is not open: answered Nov 28, 9:14 PM PST: "B, and restack". Read it with read_decisions.',
   })
   await expect(f.write({ id: 'D2', context: 'New.' })).rejects.toMatchObject({
-    code: 'DECISIONS_DROPPED', message: 'D2 was dropped Nov 28, 9:14 PM PST. Nothing recorded.',
+    code: 'DECISIONS_ARCHIVED', message: 'D2 is archived; restore it from the Archived list before changing it.',
   })
   await expect(f.write({ id: 'Q1', context: 'New.' })).rejects.toThrow('Q1 is not a decision. List decisions with read_decisions.')
   await expect(f.write({ id: 'D99', context: 'New.' })).rejects.toThrow('D99 does not exist in this thread. List items with read_decisions.')

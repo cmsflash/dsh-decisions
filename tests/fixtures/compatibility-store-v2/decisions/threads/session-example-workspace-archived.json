@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "record": {
+    "sessionId": "session-example-workspace-archived",
+    "enabled": false,
+    "letters": {
+      "decision": "D",
+      "qa": "Q",
+      "log": "S"
+    },
+    "next": {
+      "decision": 5,
+      "qa": 3,
+      "log": 2
+    },
+    "notices": [],
+    "qaSeenAt": "2030-02-01T00:07:56.000Z",
+    "legacy": {
+      "migratedAt": "2030-01-01T00:00:16.000Z",
+      "decisionsPath": "/workspaces/example/billing/decisions.md",
+      "qaPath": "/workspaces/example/billing/qa.md",
+      "logPath": "/workspaces/example/billing/decision_log.md"
+    }
+  }
+}

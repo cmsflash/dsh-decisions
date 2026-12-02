@@ -1,7 +1,7 @@
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { Domain } from '@deepseek-ai/dsh-storage-domain';
 import { type decisionsDomain } from './spec.ts';
-import type { Actor, CloseReason, DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord, Delivery, GivenIn, ImportRequest, ImportResult, Instant, ItemLinks, ItemRecord, LogEntryRecord, QaEntry, QaFamilyRecord, ThreadNotice, ThreadRecord } from './types.ts';
+import type { Actor, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, CloseReason, DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord, Delivery, GivenIn, ImportRequest, ImportResult, Instant, ItemLinks, ItemRecord, LogEntryRecord, QaEntry, QaFamilyRecord, ThreadNotice, ThreadRecord } from './types.ts';
 /** Decision content as a thread gives it: the store letters the options. */
 export interface DecisionContentInput extends Omit<DecisionContent, 'options'> {
     readonly options: readonly Omit<DecisionOption, 'letter'>[];
@@ -65,6 +65,7 @@ export interface LogInput {
 export interface StoreChange {
     readonly thread?: ThreadRecord;
     readonly item?: ItemRecord;
+    readonly archivedItem?: ArchivedItemRecord;
     readonly removedItem?: ItemRecord;
 }
 /** Construction options of {@link DecisionStore}. */
@@ -87,6 +88,8 @@ export declare class DecisionStore {
      * @param options - retention and the clock.
      */
     constructor(domain: Domain<typeof decisionsDomain>, options: DecisionStoreOptions);
+    /** Convert existing finished records and repair archive-first moves before the store serves readers. */
+    migrate(): Promise<void>;
     /**
      * Read one thread's record.
      * @param sessionId - the thread.
@@ -109,18 +112,32 @@ export declare class DecisionStore {
      * @returns every stored item, by thread and, within a thread, in number order per kind.
      */
     allItems(): readonly ItemRecord[];
+    /** List every archived item in thread and number order. */
+    allArchived(): readonly ArchivedItemRecord[];
+    /** List both live and archived records, with the archive copy winning any duplicate. */
+    allReadableItems(): readonly (ItemRecord | ArchivedItemRecord)[];
     /**
      * List one thread's items.
      * @param sessionId - the thread.
      * @returns its items, in number order per kind.
      */
     items(sessionId: SessionId): readonly ItemRecord[];
+    /** List one thread's live and archived items. */
+    readableItems(sessionId: SessionId): readonly (ItemRecord | ArchivedItemRecord)[];
+    /** Read one archive page. */
+    archiveList(request: ArchiveListRequest): ArchiveListView;
+    /** Count archived records by kind, with the same filters as the archive list. */
+    archiveCount(request: ArchiveCountRequest): ArchiveCounts;
     /**
      * Read one item.
      * @param id - store key of the item.
-     * @returns the item, or `undefined` when no item has that key.
+     * @returns the live item, or `undefined` when no live item has that key.
      */
     item(id: DecisionItemId): ItemRecord | undefined;
+    /** Read only the archive copy of one item. */
+    archivedItem(id: DecisionItemId): ArchivedItemRecord | undefined;
+    /** Read one item from either table, resolving any interrupted move to its archive copy. */
+    readableItem(id: DecisionItemId): ItemRecord | ArchivedItemRecord | undefined;
     /**
      * Resolve `D12`, `D12.2`, `Q3`, `Q3.1`, `S14` in one thread.
      * @param sessionId - the thread whose letters and numbers apply.
@@ -246,6 +263,8 @@ export declare class DecisionStore {
      * @returns the item.
      */
     setEntryDelivery(id: DecisionItemId, entryIndex: number, delivery: Delivery): Promise<Conversation>;
+    /** Explicitly archive one live item for the user. */
+    archive(id: DecisionItemId): Promise<ArchivedItemRecord>;
     /**
      * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
      * @param id - a decision or a question family.
@@ -316,26 +335,34 @@ export declare class DecisionStore {
     settled(): Promise<void>;
     private serialize;
     private putThread;
+    private writeItem;
     private putItem;
+    private writeArchived;
+    private moveToArchive;
     private takeNumber;
     private saveDecision;
     private saveFamily;
     private saveEntries;
+    private restoreArchived;
     private retained;
     private supersede;
     private notice;
     private checked;
     private replaced;
     private known;
+    private readableKnown;
     private decision;
+    private readableDecision;
     private open;
     private conversation;
+    private readableConversation;
     private entry;
     private answer;
     private withAnswer;
     private withEntry;
     private entryFrom;
     private dropped;
+    private archivedRefusal;
     private label;
     private labels;
     private stamp;

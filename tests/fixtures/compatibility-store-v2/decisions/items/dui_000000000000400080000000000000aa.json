@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_000000000000400080000000000000aa",
+    "sessionId": "session-example-05",
+    "number": 1,
+    "title": "Billing example notice history",
+    "context": "Billing example notice history: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_000000000000400080000000000000ac",
+        "at": "2030-02-01T00:04:40.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "view"
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-02-01T00:04:38.000Z",
+    "updatedAt": "2030-02-01T00:04:51.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:04:39.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:41.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-02-01T00:04:44.000Z",
+        "by": "user",
+        "what": "dropped"
+      },
+      {
+        "at": "2030-02-01T00:04:50.000Z",
+        "by": "user",
+        "what": "restored"
+      }
+    ]
+  }
+}

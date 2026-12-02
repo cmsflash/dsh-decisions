@@ -90,8 +90,8 @@ it('refuses a write to an entry that does not exist, to a log entry, with nothin
   await store.drop(family.id, 'user', 1)
   expect(await refusal(store.answerEntry(family.id, 1, { answer: 'x' }))).toEqual(['DECISIONS_DROPPED', 'Q1.1 was dropped. Nothing recorded.'])
   await store.drop(family.id, 'user')
-  expect(await refusal(store.answerEntry(family.id, 0, { answer: 'x' }))).toEqual(['DECISIONS_DROPPED', 'Q1 was dropped. Nothing recorded.'])
-  expect(await refusal(store.addFollowUp(family.id, { question: 'More?', askedIn: 'chat' }))).toEqual(['DECISIONS_DROPPED', 'Q1 was dropped. Nothing recorded.'])
+  expect(await refusal(store.answerEntry(family.id, 0, { answer: 'x' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
+  expect(await refusal(store.addFollowUp(family.id, { question: 'More?', askedIn: 'chat' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
 })
 
 it('drops a family with its follow-ups as a state change, tells the thread once, and restores it', async () => {
@@ -104,8 +104,8 @@ it('drops a family with its follow-ups as a state change, tells the thread once,
   expect(dropped).toMatchObject({ state: 'dropped', updatedAt: droppedAt })
   expect(dropped.entries).toHaveLength(3)
   expect(dropped.history.at(-1)).toEqual({ at: droppedAt, by: 'user', what: 'dropped' })
-  expect(store.item(family.id)).toBe(dropped)
-  expect(await store.drop(family.id, 'user')).toBe(dropped)
+  expect(store.readableItem(family.id)).toBe(dropped)
+  expect(await refusal(store.drop(family.id, 'user'))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
   expect(store.thread(one)?.notices).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([])
@@ -138,7 +138,7 @@ it('adds no notice for a drop or a restore the thread recorded itself', async ()
   await store.drop(family.id, 'thread')
   await store.restore(family.id, 'host')
   expect(store.thread(one)?.notices).toEqual([])
-  expect((store.item(family.id) as QaFamilyRecord).history.slice(1)).toMatchObject([{ by: 'thread', what: 'dropped' }, { by: 'host', what: 'restored' }])
+  expect((store.readableItem(family.id) as QaFamilyRecord).history.slice(1)).toMatchObject([{ by: 'thread', what: 'dropped' }, { by: 'host', what: 'restored' }])
 })
 
 it('drops and restores one follow-up, under a family and under a decision', async () => {
@@ -175,16 +175,16 @@ it('restores a decision to the state it was dropped from', async () => {
   await store.recordAnswer(answered.id, { words: 'A', options: ['A'], givenIn: 'view' })
   const closed = await store.raiseDecision(one, content(), {})
   await store.closeDecision(closed.id, 'withdrawn', 'Not needed.')
-  for (const item of [open, answered, closed]) {
+  await store.drop(open.id, 'thread', 1)
+  for (const item of [open, answered]) {
     const dropped = await store.drop(item.id, 'user') as DecisionRecord
     expect(dropped.state).toBe('dropped')
     expect(dropped.answers).toHaveLength(item === answered ? 1 : 0)
   }
-  await store.drop(open.id, 'thread', 1)
   expect((await store.restore(open.id, 'user') as DecisionRecord).state).toBe('open')
   expect((await store.restore(answered.id, 'user') as DecisionRecord).state).toBe('answered')
-  expect(await store.restore(closed.id, 'user')).toMatchObject({ state: 'closed', closeReason: 'withdrawn' })
-  expect(store.thread(one)?.notices).toEqual([])
+  expect(await store.restore(closed.id, 'user')).toMatchObject({ state: 'open', stateNote: 'Restored from the archive.' })
+  expect(store.thread(one)?.notices).toEqual([{ at: START, what: 'restored', labels: ['D3'] }])
 })
 
 it('logs a call or an instruction on the S sequence', async () => {
@@ -213,7 +213,8 @@ it('tells subscribers of every stored change in write order until they unsubscri
   const { store } = await openStore()
   const seen: string[] = []
   const off = store.onChange((change) => {
-    seen.push(change.thread === undefined ? `item ${change.item?.kind} ${change.item?.number}` : `thread ${change.thread.next.qa}`)
+    const item = change.item ?? change.archivedItem
+    seen.push(change.thread === undefined ? `item ${item?.kind} ${item?.number}` : `thread ${change.thread.next.qa}`)
   })
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'chat' })
   await store.drop(family.id, 'user')

@@ -29,8 +29,8 @@ it('drops a family with its follow-ups and a decision in one call', async () => 
   expect(await f.drop({ ids: ['q1', 'd1'], words: 'Drop Q1 and D1', at: '2026-11-28T21:14:00-08:00' }))
     .toBe('Dropped Q1 (with Q1.1, Q1.2) and D1.')
   const dropped = { at: '2026-11-29T05:14:00.000Z', by: 'thread', what: 'dropped', note: 'Drop Q1 and D1' }
-  expect(f.store.item(family.id)).toMatchObject({ state: 'dropped', history: [{}, {}, {}, dropped] })
-  expect(f.store.item(decision.id)).toMatchObject({ state: 'dropped', history: [{}, dropped] })
+  expect(f.store.readableItem(family.id)).toMatchObject({ state: 'dropped', history: [{}, {}, {}, dropped] })
+  expect(f.store.readableItem(decision.id)).toMatchObject({ state: 'dropped', history: [{}, dropped] })
   expect(await f.run('read_decisions', { id: 'D1' }, f.root)).toContain('State: dropped Nov 28, 9:14 PM PST: "Drop Q1 and D1", revision 1.')
   expect(f.store.thread(sessionId)?.notices).toEqual([])
 })
@@ -42,8 +42,8 @@ it('drops one follow-up and a family without follow-ups', async () => {
   await f.followUp(second.id)
   expect(await f.drop({ ids: ['Q1'], words: 'Drop Q1' })).toBe('Dropped Q1.')
   expect(await f.drop({ ids: ['Q2.1'], words: 'Drop Q2.1' })).toBe('Dropped Q2.1.')
-  expect(f.store.item(first.id)).toMatchObject({ state: 'dropped' })
-  expect(f.store.item(second.id)).toMatchObject({
+  expect(f.store.readableItem(first.id)).toMatchObject({ state: 'dropped' })
+  expect(f.store.readableItem(second.id)).toMatchObject({
     state: 'live', entries: [{}, { dropped: { by: 'thread' } }], history: [{}, {}, { what: 'dropped', note: 'Drop Q2.1', entryIndex: 1 }],
   })
 })
@@ -63,12 +63,12 @@ it('resolves every label before writing and refuses logged calls without partial
   await expect(f.drop({ ids: ['D1', 'Q99'], words: 'Drop both' })).rejects.toMatchObject({
     code: 'DECISIONS_UNKNOWN_LABEL', message: 'Q99 does not exist in this thread. List items with read_decisions.',
   })
-  expect(f.store.item(decision.id)).toMatchObject({ state: 'open' })
+  expect(f.store.readableItem(decision.id)).toMatchObject({ state: 'open' })
   await f.store.log(sessionId, { entryKind: 'call', title: 'Rebased', text: 'Rebased on main.' })
   await expect(f.drop({ ids: ['D1', 'S1'], words: 'Drop both' })).rejects.toMatchObject({
     code: 'DECISIONS_UNKNOWN_LABEL', message: 'S1 is a logged call, not a decision or a question.',
   })
-  expect(f.store.item(decision.id)).toMatchObject({ state: 'open' })
+  expect(f.store.readableItem(decision.id)).toMatchObject({ state: 'open' })
 })
 
 it('refuses an empty bundle, missing words and a bad time before writing', async () => {
@@ -81,7 +81,7 @@ it('refuses an empty bundle, missing words and a bad time before writing', async
   await expect(f.drop({ ids: ['Q1'], words: '  ' })).rejects.toThrow('drop_items needs words: the user\'s message verbatim.')
   await expect(f.drop({ ids: ['Q1'], words: 'Drop Q1', at: 'last night' }))
     .rejects.toThrow('at must be an ISO 8601 time with an offset or Z, such as 2026-11-28T21:14:00-08:00. Nothing recorded.')
-  expect(f.store.item(family.id)).toMatchObject({ state: 'live' })
+  expect(f.store.readableItem(family.id)).toMatchObject({ state: 'live' })
 })
 
 it('appends a user drop notice once to a successful result', async () => {
@@ -91,6 +91,6 @@ it('appends a user drop notice once to a successful result', async () => {
   await f.store.drop(second.id, 'user')
   expect(await f.drop({ ids: ['Q1'], words: 'Drop Q1' }))
     .toBe('Dropped Q1.\n\nSince your last call: the user dropped Q2 (Nov 28, 9:14 PM PST).')
-  expect(f.store.item(first.id)).toMatchObject({ state: 'dropped' })
+  expect(f.store.readableItem(first.id)).toMatchObject({ state: 'dropped' })
   expect(f.store.thread(sessionId)?.notices).toEqual([])
 })

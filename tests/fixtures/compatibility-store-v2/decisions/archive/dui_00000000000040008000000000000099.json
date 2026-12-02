@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000099",
+    "sessionId": "session-example-04",
+    "number": 7,
+    "title": "Atlas example dropped-answered choice",
+    "context": "Atlas example dropped-answered choice: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "dropped",
+    "answers": [
+      {
+        "id": "dua_0000000000004000800000000000009b",
+        "at": "2030-02-01T00:04:13.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "chat"
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-02-01T00:04:11.000Z",
+    "updatedAt": "2030-02-01T00:04:19.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:04:12.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:14.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-02-01T00:04:17.000Z",
+        "by": "user",
+        "what": "dropped"
+      }
+    ],
+    "droppedFrom": "answered",
+    "archivedAt": "2030-02-01T00:04:21.000Z",
+    "archivedReason": "dropped"
+  }
+}

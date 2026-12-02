@@ -1,0 +1,71 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000059",
+    "sessionId": "session-example-03",
+    "number": 2,
+    "title": "Atlas example done consequence",
+    "context": "Atlas example done consequence: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_0000000000004000800000000000005b",
+        "at": "2030-01-01T00:02:07.000Z",
+        "words": "B",
+        "options": [
+          "B"
+        ],
+        "revision": 1,
+        "givenIn": "chat"
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:02:05.000Z",
+    "updatedAt": "2030-01-01T00:02:13.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:02:06.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:02:08.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "B"
+      },
+      {
+        "at": "2030-01-01T00:02:12.000Z",
+        "by": "thread",
+        "what": "done",
+        "note": "Riley carried out the example."
+      }
+    ],
+    "consequence": {
+      "status": "done",
+      "text": "Riley carried out the example.",
+      "at": "2030-01-01T00:02:11.000Z"
+    },
+    "archivedAt": "2030-01-01T00:02:15.000Z",
+    "archivedReason": "done"
+  }
+}

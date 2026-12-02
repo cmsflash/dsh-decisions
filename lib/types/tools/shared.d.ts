@@ -64,6 +64,8 @@ export declare function requireDecision(store: DecisionStore, sessionId: Session
     item: DecisionRecord;
     label: string;
 };
+/** Refuse a tool write to an archive copy, including calls that would otherwise be idempotent. */
+export declare function requireNotArchived(store: DecisionStore, item: ItemRecord): void;
 /**
  * Refuse a change that needs an open decision.
  * @param item - the decision.

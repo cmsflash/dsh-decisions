@@ -9,6 +9,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { UserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { isArchived, legacyCopy } from './archive.ts'
 import { DecisionsError } from './errors.ts'
 import { formatLabel } from './labels.ts'
 import { answerMessage, askMessage, followUpMessage, stopMessage } from './messages.ts'
@@ -208,7 +209,7 @@ export class Delivery {
     const delivery = answer.delivery
     if (delivery !== undefined && (delivery.stage === 'recorded' || this.removePending(item.sessionId, delivery.requestId))) {
       this.unread.delete(delivery.requestId)
-      return { outcome: 'undone', item: await this.retract(item, answer.id, { at, kind: 'undone' }) }
+      return { outcome: 'undone', item: legacyCopy(await this.retract(item, answer.id, { at, kind: 'undone' })) }
     }
     const requestId = brandString<SessionRequestId>(`${delivery?.requestId ?? `dui-${randomUUID()}`}:cancel`)
     await this.retract(item, answer.id, { at, kind: 'stop', delivery: { requestId, stage: 'recorded' } })
@@ -267,10 +268,10 @@ export class Delivery {
   }
 
   private conversation(id: DecisionItemId): DecisionRecord | QaFamilyRecord {
-    const item = this.store.item(id)
+    const item = this.store.readableItem(id)
     if (item === undefined) throw badRequest(`No item has the id ${id}.`)
     if (item.kind === 'log') throw badRequest(`The item ${id} is a logged call, not a decision or a question.`)
-    return item
+    return legacyCopy(item)
   }
 
   private decision(id: DecisionItemId): DecisionRecord {
@@ -281,6 +282,10 @@ export class Delivery {
 
   private archived(sessionId: SessionId): boolean {
     return this.ctx.get('workspaceRegistry')?.archivedSessionIds.includes(sessionId) ?? false
+  }
+
+  private itemIsArchived(tracked: Tracked): boolean {
+    return tracked.target.kind !== 'ask' && this.store.archivedItem(tracked.target.itemId) !== undefined
   }
 
   private track(sessionId: SessionId, requestId: SessionRequestId, target: Target): Tracked {
@@ -325,8 +330,8 @@ export class Delivery {
   }
 
   private locateEntry(itemId: DecisionItemId, entryIndex: number): Located | undefined {
-    const item = this.store.item(itemId)
-    if (item === undefined || item.kind === 'log' || item.state === 'dropped') return undefined
+    const item = this.store.readableItem(itemId)
+    if (item === undefined || item.kind === 'log' || (item.state === 'dropped' && !isArchived(item))) return undefined
     const entry = (item.kind === 'decision' ? item.followUps : item.entries).find(candidate => candidate.index === entryIndex)
     if (entry?.delivery === undefined || entry.dropped !== undefined) return undefined
     const thread = this.store.threadOrDefault(item.sessionId)
@@ -338,8 +343,8 @@ export class Delivery {
   }
 
   private locateAnswer(target: Extract<Target, { kind: 'answer' | 'stop' }>): Located | undefined {
-    const item = this.store.item(target.itemId)
-    if (item?.kind !== 'decision' || item.state === 'dropped') return undefined
+    const item = this.store.readableItem(target.itemId)
+    if (item?.kind !== 'decision' || (item.state === 'dropped' && !isArchived(item))) return undefined
     const answer = item.answers.find(candidate => candidate.id === target.answerId)
     const thread = this.store.threadOrDefault(item.sessionId)
     if (target.kind === 'answer') {
@@ -439,7 +444,7 @@ export class Delivery {
         return
       }
       const located = this.unread.has(tracked.requestId) ? this.locate(tracked) : undefined
-      if (located?.delivery.stage !== 'recorded' || this.archived(tracked.sessionId)) return
+      if (located?.delivery.stage !== 'recorded' || this.archived(tracked.sessionId) || this.itemIsArchived(tracked)) return
       if (await this.attempt(tracked, located.text(), clientTimeZone)) return
     }
     this.ctx.logger.warn(
@@ -512,6 +517,7 @@ export class Delivery {
   }
 
   private async resend(tracked: Tracked, clientTimeZone?: string): Promise<void> {
+    if (this.itemIsArchived(tracked)) return
     const located = this.locate(tracked)
     if (located !== undefined && located.delivery.stage !== 'read') await this.send(tracked, located.text(), clientTimeZone)
   }
@@ -542,7 +548,7 @@ export class Delivery {
       if (tracked.target.kind === 'ask') this.forget(tracked)
     }
     // An unopened claim may return to the queue. Remove it when the delivery is archived, dropped or given up.
-    if (tracked.losses > 1 || this.archived(tracked.sessionId) || !this.unread.has(tracked.requestId)
+    if (tracked.losses > 1 || this.archived(tracked.sessionId) || this.itemIsArchived(tracked) || !this.unread.has(tracked.requestId)
       || this.locate(tracked) === undefined) {
       this.removePending(tracked.sessionId, tracked.requestId)
       return
@@ -552,7 +558,7 @@ export class Delivery {
 
   /** Runs when sessions can first be activated: nothing can be delivered, cancelled or read through this service before. */
   private async scan(): Promise<void> {
-    for (const item of this.store.allItems()) {
+    for (const item of this.store.allReadableItems()) {
       if (item.kind === 'log') continue
       const targets: StoredTarget[] = (item.kind === 'decision' ? item.followUps : item.entries)
         .map(entry => ({ kind: 'entry', itemId: item.id, entryIndex: entry.index }))
@@ -576,7 +582,7 @@ export class Delivery {
         this.ctx.logger.warn(`decisions: the deliveries to ${sessionId} were not checked: ${String(error)}`)
       }
     }
-    for (const item of this.store.allItems()) {
+    for (const item of this.store.allReadableItems()) {
       if (item.kind !== 'decision') continue
       for (const answer of item.answers) {
         const cancel = answer.cancel
@@ -623,7 +629,7 @@ export class Delivery {
     const idle = agent.status === 'idle'
     const found = waiting.map(tracked => ({ tracked, message: this.pending(agent, tracked.requestId) }))
     // A restored inbox does not wake its thread. Steering the last pending message again does, and keeps the order.
-    const last = found.findLast(({ message }) => message !== undefined)?.message
+    const last = found.filter(({ tracked }) => !this.itemIsArchived(tracked)).findLast(({ message }) => message !== undefined)?.message
     if (last !== undefined) this.restore(agent, last, last)
     for (const { tracked, message } of found) {
       if (message !== undefined) await this.advance(tracked, 'sent')

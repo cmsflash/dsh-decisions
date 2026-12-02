@@ -1,0 +1,98 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000021",
+    "sessionId": "session-example-01",
+    "number": 2,
+    "title": "Atlas example carry-out choice",
+    "context": "Atlas example carry-out choice: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_00000000000040008000000000000023",
+        "at": "2030-01-01T00:00:46.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-atlas-first-answer",
+          "stage": "sent",
+          "sentAt": "2030-01-01T00:00:46.000Z"
+        }
+      },
+      {
+        "id": "dua_00000000000040008000000000000025",
+        "at": "2030-01-01T00:00:51.000Z",
+        "words": "B",
+        "options": [
+          "B"
+        ],
+        "revision": 1,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-atlas-correction",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:00:50.000Z",
+          "readAt": "2030-01-01T00:00:50.000Z"
+        }
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:00:44.000Z",
+    "updatedAt": "2030-01-01T00:00:57.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:00:45.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:00:47.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-01-01T00:00:52.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "B"
+      },
+      {
+        "at": "2030-01-01T00:00:56.000Z",
+        "by": "thread",
+        "what": "done",
+        "note": "Rin carried out the Atlas example answer."
+      }
+    ],
+    "consequence": {
+      "status": "done",
+      "text": "Rin carried out the Atlas example answer.",
+      "at": "2030-01-01T00:00:55.000Z"
+    },
+    "archivedAt": "2030-01-01T00:00:59.000Z",
+    "archivedReason": "done"
+  }
+}

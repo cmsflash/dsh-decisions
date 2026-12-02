@@ -4,7 +4,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import type { DecisionAnswerId, DecisionItemId, ItemRecord, ThreadRecord } from './types.ts'
+import type { ArchivedItemRecord, DecisionAnswerId, DecisionItemId, ItemRecord, ThreadRecord } from './types.ts'
 
 const instant = z.iso.datetime({ precision: 3 })
 const sessionId = z.string().min(1).transform(SessionId)
@@ -139,6 +139,18 @@ const logEntry = z.object({
   loggedAt: instant,
 }).strict()
 
+const archiveFields = {
+  archivedAt: instant,
+  archivedReason: z.enum(['done', 'closed', 'dropped', 'user']),
+}
+
+/** Schema of one archived item, retaining the complete live record. */
+export const archivedItemSchema: z.ZodType<ArchivedItemRecord> = recordSchema(z.discriminatedUnion('kind', [
+  decision.extend(archiveFields).strict(),
+  qaFamily.extend(archiveFields).strict(),
+  logEntry.extend(archiveFields).strict(),
+]))
+
 const legacy = z.object({
   migratedAt: instant,
   decisionsPath: z.string().exactOptional(),
@@ -146,8 +158,37 @@ const legacy = z.object({
   logPath: z.string().exactOptional(),
 }).strict()
 
+function objectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function originalOrder<T>(raw: unknown, parsed: T): T {
+  if (Array.isArray(raw) && Array.isArray(parsed)) return parsed.map((value, index) => originalOrder(raw[index], value)) as T
+  if (!objectRecord(raw) || !objectRecord(parsed)) return parsed
+  const ordered: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (key in parsed) ordered[key] = originalOrder(value, parsed[key])
+  }
+  // A schema default not present in the source follows the source's own keys.
+  for (const [key, value] of Object.entries(parsed)) {
+    if (!(key in raw)) ordered[key] = value
+  }
+  return ordered as T
+}
+
+/** Validate normally but retain the source document's key order through the migration's re-serialisation invariant. */
+function recordSchema<T>(schema: z.ZodType<T>): z.ZodType<T> {
+  let source: unknown
+  // Zod runs this pair synchronously, so each transform sees the raw document its preprocess just accepted.
+  const validated = z.preprocess((raw) => {
+    source = raw
+    return raw
+  }, schema)
+  return validated.transform(parsed => originalOrder(source, parsed))
+}
+
 /** Schema of one stored item, discriminated on `kind`. */
-export const itemSchema: z.ZodType<ItemRecord> = z.discriminatedUnion('kind', [decision, qaFamily, logEntry])
+export const itemSchema: z.ZodType<ItemRecord> = recordSchema(z.discriminatedUnion('kind', [decision, qaFamily, logEntry]))
 
 /** Schema of one stored thread record. */
 export const threadSchema: z.ZodType<ThreadRecord> = z.object({
@@ -169,15 +210,17 @@ export const threadSchema: z.ZodType<ThreadRecord> = z.object({
 
 /**
  * One file per record. A record that fails its schema is moved aside and skipped, so one bad file never stops
- * the store from opening; later fields must stay optional or defaulted while `version` is 1.
+ * the store from opening; later fields must stay optional or defaulted while version 1 is accepted.
  */
 export const decisionsDomain = defineDomain({
   name: 'decisions',
-  version: 1,
+  version: 2,
+  compatibleVersions: [1],
   layout: 'per-record',
   invalidRecords: 'backup-and-skip',
   tables: {
     threads: domainTable<SessionId, ThreadRecord>(threadSchema),
     items: domainTable<DecisionItemId, ItemRecord>(itemSchema),
+    archive: domainTable<DecisionItemId, ArchivedItemRecord>(archivedItemSchema),
   },
 })

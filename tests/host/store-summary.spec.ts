@@ -23,13 +23,17 @@ it('gives an answered decision to the thread until it reports done, and a settle
   expect(moveOf((await store.recordAnswer(decision.id, { words: 'A', options: ['A'], givenIn: 'view' })).item)).toBe('thread')
   expect(moveOf(await store.setConsequence(decision.id, 'acting', 'Posting.'))).toBe('thread')
   expect(moveOf(await store.setConsequence(decision.id, 'done', 'Posted.'))).toBe('none')
+  await expect(store.addFollowUp(decision.id, { question: 'Can you reverse it?', askedIn: 'view' }))
+    .rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
+  await store.restore(decision.id, 'user')
   expect(moveOf((await store.addFollowUp(decision.id, { question: 'Can you reverse it?', askedIn: 'view' })).item)).toBe('thread')
-  expect(moveOf(await store.answerEntry(decision.id, 1, { answer: 'Reversed.' }))).toBe('none')
+  expect(moveOf(await store.answerEntry(decision.id, 1, { answer: 'Reversed.' }))).toBe('user')
   await store.addFollowUp(decision.id, { question: 'Sure?', askedIn: 'view' })
   expect(moveOf(await store.drop(decision.id, 'user'))).toBe('none')
   const closed = await store.raiseDecision(one, content(), {})
   expect(moveOf(await store.closeDecision(closed.id, 'moot', 'Gone.'))).toBe('none')
-  expect(moveOf((await store.addFollowUp(closed.id, { question: 'Why gone?', askedIn: 'view' })).item)).toBe('thread')
+  await expect(store.addFollowUp(closed.id, { question: 'Why gone?', askedIn: 'view' }))
+    .rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
   expect(moveOf(await store.log(one, { entryKind: 'call', title: 'Rebased', text: 'Rebased.' }))).toBe('none')
 })
 
@@ -75,7 +79,7 @@ it('projects each kind of item to its catalog row', async () => {
 it('marks a question unseen while it holds an answer newer than the last time the Q&A view was opened', async () => {
   const { store, clock } = await openStore()
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'view' })
-  const unseen = () => summaryOf(store.item(family.id)!, store.threadOrDefault(one)).unseenAnswer
+  const unseen = () => summaryOf(store.readableItem(family.id)!, store.threadOrDefault(one)).unseenAnswer
   expect(unseen()).toBe(false)
   await store.answerEntry(family.id, 0, { answer: 'A service mesh.' })
   expect(unseen()).toBe(true)

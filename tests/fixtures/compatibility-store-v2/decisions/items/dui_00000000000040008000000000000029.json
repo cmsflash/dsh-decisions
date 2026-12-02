@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "qa",
+    "id": "dui_00000000000040008000000000000029",
+    "sessionId": "session-example-01",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "Where is the Atlas example stored?",
+        "askedAt": "2030-01-01T00:01:01.000Z",
+        "askedIn": "view",
+        "answer": "Under /workspaces/example/atlas.",
+        "answeredAt": "2030-01-01T00:01:01.000Z",
+        "delivery": {
+          "requestId": "request-example-atlas-question",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:00:59.000Z",
+          "readAt": "2030-01-01T00:00:59.000Z"
+        }
+      },
+      {
+        "index": 1,
+        "question": "Is the path invented?",
+        "askedAt": "2030-01-01T00:01:03.000Z",
+        "askedIn": "page"
+      },
+      {
+        "index": 2,
+        "question": "Who owns the Atlas example?",
+        "askedAt": "2030-01-01T00:01:06.000Z",
+        "askedIn": "relay",
+        "dispatchedTo": "Riley example"
+      }
+    ],
+    "about": "Atlas example",
+    "state": "live",
+    "links": {
+      "origin": {
+        "thread": "Billing relay example",
+        "label": "Q2"
+      }
+    },
+    "raisedAt": "2030-01-01T00:01:00.000Z",
+    "updatedAt": "2030-01-01T00:01:08.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:01:02.000Z",
+        "by": "user",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:01:04.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "Q1.1"
+      },
+      {
+        "at": "2030-01-01T00:01:07.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "Q1.2"
+      }
+    ]
+  }
+}

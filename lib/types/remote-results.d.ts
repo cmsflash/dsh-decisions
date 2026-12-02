@@ -242,8 +242,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -276,7 +276,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -285,6 +284,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -404,7 +404,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -413,6 +412,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -462,7 +462,7 @@ export declare const remoteResultSchemas: {
             loggedAt: z.ZodString;
         }, z.core.$strict>], "kind">>;
     }, z.core.$strict>;
-    readonly item: z.ZodNullable<z.ZodDiscriminatedUnion<[z.ZodObject<{
+    readonly item: z.ZodNullable<z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
@@ -566,8 +566,8 @@ export declare const remoteResultSchemas: {
         }, z.core.$strict>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
-                done: "done";
                 acting: "acting";
+                done: "done";
             }>;
             text: z.ZodString;
             at: z.ZodString;
@@ -600,7 +600,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -609,6 +608,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -728,7 +728,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -737,6 +736,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -784,9 +784,352 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-    }, z.core.$strict>], "kind">>;
+    }, z.core.$strict>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
+        revision: z.ZodNumber;
+        followUps: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        waitingOn: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            dropped: "dropped";
+            open: "open";
+        }>;
+        droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            open: "open";
+        }>>;
+        closeReason: z.ZodExactOptional<z.ZodEnum<{
+            moot: "moot";
+            handed_over: "handed_over";
+            withdrawn: "withdrawn";
+            superseded: "superseded";
+        }>>;
+        stateNote: z.ZodExactOptional<z.ZodString>;
+        answers: z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            at: z.ZodString;
+            words: z.ZodString;
+            options: z.ZodArray<z.ZodString>;
+            revision: z.ZodNumber;
+            givenIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            relayedFrom: z.ZodExactOptional<z.ZodString>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            cancel: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                kind: z.ZodEnum<{
+                    undone: "undone";
+                    stop: "stop";
+                    too_late: "too_late";
+                }>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+                stoppedAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        consequence: z.ZodExactOptional<z.ZodObject<{
+            status: z.ZodEnum<{
+                acting: "acting";
+                done: "done";
+            }>;
+            text: z.ZodString;
+            at: z.ZodString;
+        }, z.core.$strict>>;
+        urgency: z.ZodExactOptional<z.ZodObject<{
+            tier: z.ZodEnum<{
+                now: "now";
+                soon: "soon";
+                no_clock: "no_clock";
+                low: "low";
+            }>;
+            reason: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strict>>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        closedAt: z.ZodExactOptional<z.ZodString>;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        title: z.ZodString;
+        comment: z.ZodExactOptional<z.ZodObject<{
+            author: z.ZodString;
+            date: z.ZodString;
+            url: z.ZodString;
+            text: z.ZodString;
+        }, z.core.$strict>>;
+        context: z.ZodString;
+        options: z.ZodArray<z.ZodObject<{
+            letter: z.ZodString;
+            text: z.ZodString;
+            draftReply: z.ZodExactOptional<z.ZodString>;
+            irreversible: z.ZodExactOptional<z.ZodBoolean>;
+        }, z.core.$strict>>;
+        recommendation: z.ZodObject<{
+            option: z.ZodString;
+            reason: z.ZodString;
+        }, z.core.$strict>;
+        kind: z.ZodLiteral<"decision">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"qa">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entries: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        about: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            dropped: "dropped";
+            live: "live";
+        }>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"log">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entryKind: z.ZodEnum<{
+            call: "call";
+            instruction: "instruction";
+        }>;
+        title: z.ZodString;
+        text: z.ZodString;
+        reason: z.ZodExactOptional<z.ZodString>;
+        at: z.ZodString;
+        replaces: z.ZodExactOptional<z.ZodNumber>;
+        loggedAt: z.ZodString;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>], "kind">]>>;
     readonly history: z.ZodObject<{
-        items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+        items: z.ZodArray<z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
@@ -890,8 +1233,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -924,7 +1267,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -933,6 +1275,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -1052,7 +1395,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -1061,6 +1403,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -1108,7 +1451,350 @@ export declare const remoteResultSchemas: {
             at: z.ZodString;
             replaces: z.ZodExactOptional<z.ZodNumber>;
             loggedAt: z.ZodString;
-        }, z.core.$strict>], "kind">>;
+        }, z.core.$strict>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
+            revision: z.ZodNumber;
+            followUps: z.ZodArray<z.ZodObject<{
+                index: z.ZodNumber;
+                question: z.ZodString;
+                askedAt: z.ZodString;
+                askedIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                answer: z.ZodExactOptional<z.ZodString>;
+                answeredAt: z.ZodExactOptional<z.ZodString>;
+                dispatchedTo: z.ZodExactOptional<z.ZodString>;
+                dropped: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    by: z.ZodEnum<{
+                        thread: "thread";
+                        user: "user";
+                        host: "host";
+                    }>;
+                }, z.core.$strict>>;
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            waitingOn: z.ZodExactOptional<z.ZodString>;
+            state: z.ZodEnum<{
+                answered: "answered";
+                closed: "closed";
+                dropped: "dropped";
+                open: "open";
+            }>;
+            droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+                answered: "answered";
+                closed: "closed";
+                open: "open";
+            }>>;
+            closeReason: z.ZodExactOptional<z.ZodEnum<{
+                moot: "moot";
+                handed_over: "handed_over";
+                withdrawn: "withdrawn";
+                superseded: "superseded";
+            }>>;
+            stateNote: z.ZodExactOptional<z.ZodString>;
+            answers: z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                at: z.ZodString;
+                words: z.ZodString;
+                options: z.ZodArray<z.ZodString>;
+                revision: z.ZodNumber;
+                givenIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                relayedFrom: z.ZodExactOptional<z.ZodString>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+                cancel: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    kind: z.ZodEnum<{
+                        undone: "undone";
+                        stop: "stop";
+                        too_late: "too_late";
+                    }>;
+                    delivery: z.ZodExactOptional<z.ZodObject<{
+                        requestId: z.ZodString;
+                        stage: z.ZodEnum<{
+                            recorded: "recorded";
+                            sent: "sent";
+                            read: "read";
+                        }>;
+                        sentAt: z.ZodExactOptional<z.ZodString>;
+                        readAt: z.ZodExactOptional<z.ZodString>;
+                    }, z.core.$strict>>;
+                    stoppedAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            consequence: z.ZodExactOptional<z.ZodObject<{
+                status: z.ZodEnum<{
+                    acting: "acting";
+                    done: "done";
+                }>;
+                text: z.ZodString;
+                at: z.ZodString;
+            }, z.core.$strict>>;
+            urgency: z.ZodExactOptional<z.ZodObject<{
+                tier: z.ZodEnum<{
+                    now: "now";
+                    soon: "soon";
+                    no_clock: "no_clock";
+                    low: "low";
+                }>;
+                reason: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            links: z.ZodObject<{
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+                supersededBy: z.ZodExactOptional<z.ZodNumber>;
+            }, z.core.$strict>;
+            raisedAt: z.ZodString;
+            updatedAt: z.ZodString;
+            closedAt: z.ZodExactOptional<z.ZodString>;
+            history: z.ZodArray<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+                what: z.ZodEnum<{
+                    raised: "raised";
+                    rewritten: "rewritten";
+                    follow_up_asked: "follow_up_asked";
+                    follow_up_answered: "follow_up_answered";
+                    follow_up_dispatched: "follow_up_dispatched";
+                    answered: "answered";
+                    answer_cancelled: "answer_cancelled";
+                    acting: "acting";
+                    done: "done";
+                    closed: "closed";
+                    reopened: "reopened";
+                    dropped: "dropped";
+                    restored: "restored";
+                    waiting_on: "waiting_on";
+                    urgency: "urgency";
+                    imported: "imported";
+                    history_trimmed: "history_trimmed";
+                }>;
+                note: z.ZodExactOptional<z.ZodString>;
+                entryIndex: z.ZodExactOptional<z.ZodNumber>;
+                previous: z.ZodExactOptional<z.ZodObject<{
+                    title: z.ZodString;
+                    comment: z.ZodExactOptional<z.ZodObject<{
+                        author: z.ZodString;
+                        date: z.ZodString;
+                        url: z.ZodString;
+                        text: z.ZodString;
+                    }, z.core.$strict>>;
+                    context: z.ZodString;
+                    options: z.ZodArray<z.ZodObject<{
+                        letter: z.ZodString;
+                        text: z.ZodString;
+                        draftReply: z.ZodExactOptional<z.ZodString>;
+                        irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                    }, z.core.$strict>>;
+                    recommendation: z.ZodObject<{
+                        option: z.ZodString;
+                        reason: z.ZodString;
+                    }, z.core.$strict>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            title: z.ZodString;
+            comment: z.ZodExactOptional<z.ZodObject<{
+                author: z.ZodString;
+                date: z.ZodString;
+                url: z.ZodString;
+                text: z.ZodString;
+            }, z.core.$strict>>;
+            context: z.ZodString;
+            options: z.ZodArray<z.ZodObject<{
+                letter: z.ZodString;
+                text: z.ZodString;
+                draftReply: z.ZodExactOptional<z.ZodString>;
+                irreversible: z.ZodExactOptional<z.ZodBoolean>;
+            }, z.core.$strict>>;
+            recommendation: z.ZodObject<{
+                option: z.ZodString;
+                reason: z.ZodString;
+            }, z.core.$strict>;
+            kind: z.ZodLiteral<"decision">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"qa">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            entries: z.ZodArray<z.ZodObject<{
+                index: z.ZodNumber;
+                question: z.ZodString;
+                askedAt: z.ZodString;
+                askedIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                answer: z.ZodExactOptional<z.ZodString>;
+                answeredAt: z.ZodExactOptional<z.ZodString>;
+                dispatchedTo: z.ZodExactOptional<z.ZodString>;
+                dropped: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    by: z.ZodEnum<{
+                        thread: "thread";
+                        user: "user";
+                        host: "host";
+                    }>;
+                }, z.core.$strict>>;
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            about: z.ZodExactOptional<z.ZodString>;
+            state: z.ZodEnum<{
+                dropped: "dropped";
+                live: "live";
+            }>;
+            links: z.ZodObject<{
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+                supersededBy: z.ZodExactOptional<z.ZodNumber>;
+            }, z.core.$strict>;
+            raisedAt: z.ZodString;
+            updatedAt: z.ZodString;
+            history: z.ZodArray<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+                what: z.ZodEnum<{
+                    raised: "raised";
+                    rewritten: "rewritten";
+                    follow_up_asked: "follow_up_asked";
+                    follow_up_answered: "follow_up_answered";
+                    follow_up_dispatched: "follow_up_dispatched";
+                    answered: "answered";
+                    answer_cancelled: "answer_cancelled";
+                    acting: "acting";
+                    done: "done";
+                    closed: "closed";
+                    reopened: "reopened";
+                    dropped: "dropped";
+                    restored: "restored";
+                    waiting_on: "waiting_on";
+                    urgency: "urgency";
+                    imported: "imported";
+                    history_trimmed: "history_trimmed";
+                }>;
+                note: z.ZodExactOptional<z.ZodString>;
+                entryIndex: z.ZodExactOptional<z.ZodNumber>;
+                previous: z.ZodExactOptional<z.ZodObject<{
+                    title: z.ZodString;
+                    comment: z.ZodExactOptional<z.ZodObject<{
+                        author: z.ZodString;
+                        date: z.ZodString;
+                        url: z.ZodString;
+                        text: z.ZodString;
+                    }, z.core.$strict>>;
+                    context: z.ZodString;
+                    options: z.ZodArray<z.ZodObject<{
+                        letter: z.ZodString;
+                        text: z.ZodString;
+                        draftReply: z.ZodExactOptional<z.ZodString>;
+                        irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                    }, z.core.$strict>>;
+                    recommendation: z.ZodObject<{
+                        option: z.ZodString;
+                        reason: z.ZodString;
+                    }, z.core.$strict>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"log">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            entryKind: z.ZodEnum<{
+                call: "call";
+                instruction: "instruction";
+            }>;
+            title: z.ZodString;
+            text: z.ZodString;
+            reason: z.ZodExactOptional<z.ZodString>;
+            at: z.ZodString;
+            replaces: z.ZodExactOptional<z.ZodNumber>;
+            loggedAt: z.ZodString;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>], "kind">]>>;
         nextCursor: z.ZodExactOptional<z.ZodString>;
     }, z.core.$strict>;
     readonly answer: z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -1218,8 +1904,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -1252,7 +1938,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -1261,6 +1946,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -1422,8 +2108,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -1456,7 +2142,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -1465,6 +2150,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -1626,8 +2312,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -1660,7 +2346,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -1669,6 +2354,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -1830,8 +2516,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -1864,7 +2550,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -1873,6 +2558,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2040,8 +2726,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -2074,7 +2760,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2083,6 +2768,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2246,8 +2932,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -2280,7 +2966,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2289,6 +2974,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2408,7 +3094,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2417,6 +3102,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2556,8 +3242,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -2590,7 +3276,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2599,6 +3284,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2718,7 +3404,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2727,6 +3412,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -2866,8 +3552,8 @@ export declare const remoteResultSchemas: {
             }, z.core.$strict>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
-                    done: "done";
                     acting: "acting";
+                    done: "done";
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
@@ -2900,7 +3586,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -2909,6 +3594,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -3028,7 +3714,6 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
                 what: z.ZodEnum<{
-                    done: "done";
                     raised: "raised";
                     rewritten: "rewritten";
                     follow_up_asked: "follow_up_asked";
@@ -3037,6 +3722,7 @@ export declare const remoteResultSchemas: {
                     answered: "answered";
                     answer_cancelled: "answer_cancelled";
                     acting: "acting";
+                    done: "done";
                     closed: "closed";
                     reopened: "reopened";
                     dropped: "dropped";
@@ -3081,7 +3767,7 @@ export declare const remoteResultSchemas: {
         }>;
         item: z.ZodLiteral<null>;
     }, z.core.$strict>;
-    readonly drop: z.ZodDiscriminatedUnion<[z.ZodObject<{
+    readonly drop: z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
@@ -3185,8 +3871,8 @@ export declare const remoteResultSchemas: {
         }, z.core.$strict>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
-                done: "done";
                 acting: "acting";
+                done: "done";
             }>;
             text: z.ZodString;
             at: z.ZodString;
@@ -3219,7 +3905,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -3228,6 +3913,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -3347,7 +4033,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -3356,6 +4041,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -3403,7 +4089,350 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-    }, z.core.$strict>], "kind">;
+    }, z.core.$strict>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
+        revision: z.ZodNumber;
+        followUps: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        waitingOn: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            dropped: "dropped";
+            open: "open";
+        }>;
+        droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            open: "open";
+        }>>;
+        closeReason: z.ZodExactOptional<z.ZodEnum<{
+            moot: "moot";
+            handed_over: "handed_over";
+            withdrawn: "withdrawn";
+            superseded: "superseded";
+        }>>;
+        stateNote: z.ZodExactOptional<z.ZodString>;
+        answers: z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            at: z.ZodString;
+            words: z.ZodString;
+            options: z.ZodArray<z.ZodString>;
+            revision: z.ZodNumber;
+            givenIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            relayedFrom: z.ZodExactOptional<z.ZodString>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            cancel: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                kind: z.ZodEnum<{
+                    undone: "undone";
+                    stop: "stop";
+                    too_late: "too_late";
+                }>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+                stoppedAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        consequence: z.ZodExactOptional<z.ZodObject<{
+            status: z.ZodEnum<{
+                acting: "acting";
+                done: "done";
+            }>;
+            text: z.ZodString;
+            at: z.ZodString;
+        }, z.core.$strict>>;
+        urgency: z.ZodExactOptional<z.ZodObject<{
+            tier: z.ZodEnum<{
+                now: "now";
+                soon: "soon";
+                no_clock: "no_clock";
+                low: "low";
+            }>;
+            reason: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strict>>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        closedAt: z.ZodExactOptional<z.ZodString>;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        title: z.ZodString;
+        comment: z.ZodExactOptional<z.ZodObject<{
+            author: z.ZodString;
+            date: z.ZodString;
+            url: z.ZodString;
+            text: z.ZodString;
+        }, z.core.$strict>>;
+        context: z.ZodString;
+        options: z.ZodArray<z.ZodObject<{
+            letter: z.ZodString;
+            text: z.ZodString;
+            draftReply: z.ZodExactOptional<z.ZodString>;
+            irreversible: z.ZodExactOptional<z.ZodBoolean>;
+        }, z.core.$strict>>;
+        recommendation: z.ZodObject<{
+            option: z.ZodString;
+            reason: z.ZodString;
+        }, z.core.$strict>;
+        kind: z.ZodLiteral<"decision">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"qa">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entries: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        about: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            dropped: "dropped";
+            live: "live";
+        }>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"log">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entryKind: z.ZodEnum<{
+            call: "call";
+            instruction: "instruction";
+        }>;
+        title: z.ZodString;
+        text: z.ZodString;
+        reason: z.ZodExactOptional<z.ZodString>;
+        at: z.ZodString;
+        replaces: z.ZodExactOptional<z.ZodNumber>;
+        loggedAt: z.ZodString;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>], "kind">]>;
     readonly restore: z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -3508,8 +4537,8 @@ export declare const remoteResultSchemas: {
         }, z.core.$strict>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
-                done: "done";
                 acting: "acting";
+                done: "done";
             }>;
             text: z.ZodString;
             at: z.ZodString;
@@ -3542,7 +4571,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -3551,6 +4579,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -3670,7 +4699,6 @@ export declare const remoteResultSchemas: {
                 host: "host";
             }>;
             what: z.ZodEnum<{
-                done: "done";
                 raised: "raised";
                 rewritten: "rewritten";
                 follow_up_asked: "follow_up_asked";
@@ -3679,6 +4707,7 @@ export declare const remoteResultSchemas: {
                 answered: "answered";
                 answer_cancelled: "answer_cancelled";
                 acting: "acting";
+                done: "done";
                 closed: "closed";
                 reopened: "reopened";
                 dropped: "dropped";
@@ -3726,6 +4755,703 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
+    }, z.core.$strict>], "kind">;
+    readonly archived: z.ZodObject<{
+        items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            revision: z.ZodNumber;
+            followUps: z.ZodArray<z.ZodObject<{
+                index: z.ZodNumber;
+                question: z.ZodString;
+                askedAt: z.ZodString;
+                askedIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                answer: z.ZodExactOptional<z.ZodString>;
+                answeredAt: z.ZodExactOptional<z.ZodString>;
+                dispatchedTo: z.ZodExactOptional<z.ZodString>;
+                dropped: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    by: z.ZodEnum<{
+                        thread: "thread";
+                        user: "user";
+                        host: "host";
+                    }>;
+                }, z.core.$strict>>;
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            waitingOn: z.ZodExactOptional<z.ZodString>;
+            state: z.ZodEnum<{
+                answered: "answered";
+                closed: "closed";
+                dropped: "dropped";
+                open: "open";
+            }>;
+            droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+                answered: "answered";
+                closed: "closed";
+                open: "open";
+            }>>;
+            closeReason: z.ZodExactOptional<z.ZodEnum<{
+                moot: "moot";
+                handed_over: "handed_over";
+                withdrawn: "withdrawn";
+                superseded: "superseded";
+            }>>;
+            stateNote: z.ZodExactOptional<z.ZodString>;
+            answers: z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                at: z.ZodString;
+                words: z.ZodString;
+                options: z.ZodArray<z.ZodString>;
+                revision: z.ZodNumber;
+                givenIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                relayedFrom: z.ZodExactOptional<z.ZodString>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+                cancel: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    kind: z.ZodEnum<{
+                        undone: "undone";
+                        stop: "stop";
+                        too_late: "too_late";
+                    }>;
+                    delivery: z.ZodExactOptional<z.ZodObject<{
+                        requestId: z.ZodString;
+                        stage: z.ZodEnum<{
+                            recorded: "recorded";
+                            sent: "sent";
+                            read: "read";
+                        }>;
+                        sentAt: z.ZodExactOptional<z.ZodString>;
+                        readAt: z.ZodExactOptional<z.ZodString>;
+                    }, z.core.$strict>>;
+                    stoppedAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            consequence: z.ZodExactOptional<z.ZodObject<{
+                status: z.ZodEnum<{
+                    acting: "acting";
+                    done: "done";
+                }>;
+                text: z.ZodString;
+                at: z.ZodString;
+            }, z.core.$strict>>;
+            urgency: z.ZodExactOptional<z.ZodObject<{
+                tier: z.ZodEnum<{
+                    now: "now";
+                    soon: "soon";
+                    no_clock: "no_clock";
+                    low: "low";
+                }>;
+                reason: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            links: z.ZodObject<{
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+                supersededBy: z.ZodExactOptional<z.ZodNumber>;
+            }, z.core.$strict>;
+            raisedAt: z.ZodString;
+            updatedAt: z.ZodString;
+            closedAt: z.ZodExactOptional<z.ZodString>;
+            history: z.ZodArray<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+                what: z.ZodEnum<{
+                    raised: "raised";
+                    rewritten: "rewritten";
+                    follow_up_asked: "follow_up_asked";
+                    follow_up_answered: "follow_up_answered";
+                    follow_up_dispatched: "follow_up_dispatched";
+                    answered: "answered";
+                    answer_cancelled: "answer_cancelled";
+                    acting: "acting";
+                    done: "done";
+                    closed: "closed";
+                    reopened: "reopened";
+                    dropped: "dropped";
+                    restored: "restored";
+                    waiting_on: "waiting_on";
+                    urgency: "urgency";
+                    imported: "imported";
+                    history_trimmed: "history_trimmed";
+                }>;
+                note: z.ZodExactOptional<z.ZodString>;
+                entryIndex: z.ZodExactOptional<z.ZodNumber>;
+                previous: z.ZodExactOptional<z.ZodObject<{
+                    title: z.ZodString;
+                    comment: z.ZodExactOptional<z.ZodObject<{
+                        author: z.ZodString;
+                        date: z.ZodString;
+                        url: z.ZodString;
+                        text: z.ZodString;
+                    }, z.core.$strict>>;
+                    context: z.ZodString;
+                    options: z.ZodArray<z.ZodObject<{
+                        letter: z.ZodString;
+                        text: z.ZodString;
+                        draftReply: z.ZodExactOptional<z.ZodString>;
+                        irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                    }, z.core.$strict>>;
+                    recommendation: z.ZodObject<{
+                        option: z.ZodString;
+                        reason: z.ZodString;
+                    }, z.core.$strict>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            title: z.ZodString;
+            comment: z.ZodExactOptional<z.ZodObject<{
+                author: z.ZodString;
+                date: z.ZodString;
+                url: z.ZodString;
+                text: z.ZodString;
+            }, z.core.$strict>>;
+            context: z.ZodString;
+            options: z.ZodArray<z.ZodObject<{
+                letter: z.ZodString;
+                text: z.ZodString;
+                draftReply: z.ZodExactOptional<z.ZodString>;
+                irreversible: z.ZodExactOptional<z.ZodBoolean>;
+            }, z.core.$strict>>;
+            recommendation: z.ZodObject<{
+                option: z.ZodString;
+                reason: z.ZodString;
+            }, z.core.$strict>;
+            kind: z.ZodLiteral<"decision">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"qa">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            entries: z.ZodArray<z.ZodObject<{
+                index: z.ZodNumber;
+                question: z.ZodString;
+                askedAt: z.ZodString;
+                askedIn: z.ZodEnum<{
+                    view: "view";
+                    page: "page";
+                    chat: "chat";
+                    relay: "relay";
+                    import: "import";
+                }>;
+                answer: z.ZodExactOptional<z.ZodString>;
+                answeredAt: z.ZodExactOptional<z.ZodString>;
+                dispatchedTo: z.ZodExactOptional<z.ZodString>;
+                dropped: z.ZodExactOptional<z.ZodObject<{
+                    at: z.ZodString;
+                    by: z.ZodEnum<{
+                        thread: "thread";
+                        user: "user";
+                        host: "host";
+                    }>;
+                }, z.core.$strict>>;
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            about: z.ZodExactOptional<z.ZodString>;
+            state: z.ZodEnum<{
+                dropped: "dropped";
+                live: "live";
+            }>;
+            links: z.ZodObject<{
+                origin: z.ZodExactOptional<z.ZodObject<{
+                    thread: z.ZodString;
+                    label: z.ZodString;
+                }, z.core.$strict>>;
+                supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+                supersededBy: z.ZodExactOptional<z.ZodNumber>;
+            }, z.core.$strict>;
+            raisedAt: z.ZodString;
+            updatedAt: z.ZodString;
+            history: z.ZodArray<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+                what: z.ZodEnum<{
+                    raised: "raised";
+                    rewritten: "rewritten";
+                    follow_up_asked: "follow_up_asked";
+                    follow_up_answered: "follow_up_answered";
+                    follow_up_dispatched: "follow_up_dispatched";
+                    answered: "answered";
+                    answer_cancelled: "answer_cancelled";
+                    acting: "acting";
+                    done: "done";
+                    closed: "closed";
+                    reopened: "reopened";
+                    dropped: "dropped";
+                    restored: "restored";
+                    waiting_on: "waiting_on";
+                    urgency: "urgency";
+                    imported: "imported";
+                    history_trimmed: "history_trimmed";
+                }>;
+                note: z.ZodExactOptional<z.ZodString>;
+                entryIndex: z.ZodExactOptional<z.ZodNumber>;
+                previous: z.ZodExactOptional<z.ZodObject<{
+                    title: z.ZodString;
+                    comment: z.ZodExactOptional<z.ZodObject<{
+                        author: z.ZodString;
+                        date: z.ZodString;
+                        url: z.ZodString;
+                        text: z.ZodString;
+                    }, z.core.$strict>>;
+                    context: z.ZodString;
+                    options: z.ZodArray<z.ZodObject<{
+                        letter: z.ZodString;
+                        text: z.ZodString;
+                        draftReply: z.ZodExactOptional<z.ZodString>;
+                        irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                    }, z.core.$strict>>;
+                    recommendation: z.ZodObject<{
+                        option: z.ZodString;
+                        reason: z.ZodString;
+                    }, z.core.$strict>;
+                }, z.core.$strict>>;
+            }, z.core.$strict>>;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>, z.ZodObject<{
+            kind: z.ZodLiteral<"log">;
+            id: z.ZodString;
+            sessionId: z.ZodString;
+            number: z.ZodNumber;
+            entryKind: z.ZodEnum<{
+                call: "call";
+                instruction: "instruction";
+            }>;
+            title: z.ZodString;
+            text: z.ZodString;
+            reason: z.ZodExactOptional<z.ZodString>;
+            at: z.ZodString;
+            replaces: z.ZodExactOptional<z.ZodNumber>;
+            loggedAt: z.ZodString;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
+        }, z.core.$strict>], "kind">>;
+        total: z.ZodNumber;
+        nextCursor: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strict>;
+    readonly archivedCount: z.ZodObject<{
+        decision: z.ZodNumber;
+        qa: z.ZodNumber;
+        log: z.ZodNumber;
+    }, z.core.$strict>;
+    readonly archive: z.ZodDiscriminatedUnion<[z.ZodObject<{
+        revision: z.ZodNumber;
+        followUps: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        waitingOn: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            dropped: "dropped";
+            open: "open";
+        }>;
+        droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            open: "open";
+        }>>;
+        closeReason: z.ZodExactOptional<z.ZodEnum<{
+            moot: "moot";
+            handed_over: "handed_over";
+            withdrawn: "withdrawn";
+            superseded: "superseded";
+        }>>;
+        stateNote: z.ZodExactOptional<z.ZodString>;
+        answers: z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            at: z.ZodString;
+            words: z.ZodString;
+            options: z.ZodArray<z.ZodString>;
+            revision: z.ZodNumber;
+            givenIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            relayedFrom: z.ZodExactOptional<z.ZodString>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+            cancel: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                kind: z.ZodEnum<{
+                    undone: "undone";
+                    stop: "stop";
+                    too_late: "too_late";
+                }>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strict>>;
+                stoppedAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        consequence: z.ZodExactOptional<z.ZodObject<{
+            status: z.ZodEnum<{
+                acting: "acting";
+                done: "done";
+            }>;
+            text: z.ZodString;
+            at: z.ZodString;
+        }, z.core.$strict>>;
+        urgency: z.ZodExactOptional<z.ZodObject<{
+            tier: z.ZodEnum<{
+                now: "now";
+                soon: "soon";
+                no_clock: "no_clock";
+                low: "low";
+            }>;
+            reason: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strict>>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        closedAt: z.ZodExactOptional<z.ZodString>;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        title: z.ZodString;
+        comment: z.ZodExactOptional<z.ZodObject<{
+            author: z.ZodString;
+            date: z.ZodString;
+            url: z.ZodString;
+            text: z.ZodString;
+        }, z.core.$strict>>;
+        context: z.ZodString;
+        options: z.ZodArray<z.ZodObject<{
+            letter: z.ZodString;
+            text: z.ZodString;
+            draftReply: z.ZodExactOptional<z.ZodString>;
+            irreversible: z.ZodExactOptional<z.ZodBoolean>;
+        }, z.core.$strict>>;
+        recommendation: z.ZodObject<{
+            option: z.ZodString;
+            reason: z.ZodString;
+        }, z.core.$strict>;
+        kind: z.ZodLiteral<"decision">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"qa">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entries: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strict>>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        about: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            dropped: "dropped";
+            live: "live";
+        }>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strict>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strict>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strict>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strict>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strict>;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
+    }, z.core.$strict>, z.ZodObject<{
+        kind: z.ZodLiteral<"log">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entryKind: z.ZodEnum<{
+            call: "call";
+            instruction: "instruction";
+        }>;
+        title: z.ZodString;
+        text: z.ZodString;
+        reason: z.ZodExactOptional<z.ZodString>;
+        at: z.ZodString;
+        replaces: z.ZodExactOptional<z.ZodNumber>;
+        loggedAt: z.ZodString;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strict>], "kind">;
     readonly markSeen: z.ZodVoid;
     readonly export: z.ZodObject<{

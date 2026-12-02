@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "qa",
+    "id": "dui_00000000000040008000000000000145",
+    "sessionId": "session-example-19",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "What is Billing example question 19?",
+        "askedAt": "2030-02-01T00:07:14.000Z",
+        "askedIn": "chat",
+        "dispatchedTo": "Rin example"
+      }
+    ],
+    "state": "live",
+    "links": {},
+    "raisedAt": "2030-02-01T00:07:13.000Z",
+    "updatedAt": "2030-02-01T00:07:13.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:07:15.000Z",
+        "by": "user",
+        "what": "raised"
+      }
+    ]
+  }
+}

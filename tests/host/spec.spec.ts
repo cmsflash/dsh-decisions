@@ -1,6 +1,6 @@
 /** Stored records pass their schemas unchanged; unknown fields are rejected. */
 import { expect, it } from 'vitest'
-import { decisionsDomain, itemSchema, threadSchema } from '../../src/host/spec.ts'
+import { archivedItemSchema, decisionsDomain, itemSchema, threadSchema } from '../../src/host/spec.ts'
 
 const at = '2026-11-29T09:02:54.000Z'
 const id = `dui_${'0123456789abcdef'.repeat(2)}`
@@ -53,6 +53,12 @@ it('keeps a record of each kind and a thread record unchanged', () => {
   expect(threadSchema.parse(thread)).toEqual(thread)
   const bare = { sessionId: 'session-two', enabled: false, letters: { decision: 'T', qa: 'P', log: 'S' }, next: { decision: 1, qa: 1, log: 1 }, notices: [] }
   expect(threadSchema.parse(bare)).toEqual(bare)
+  for (const record of [decision, family, log]) {
+    const archived = { ...record, archivedAt: at, archivedReason: 'user' }
+    expect(archivedItemSchema.parse(archived)).toEqual(archived)
+  }
+  expect(archivedItemSchema.safeParse({ ...decision, archivedAt: at }).success).toBe(false)
+  expect(archivedItemSchema.safeParse({ ...decision, archivedAt: at, archivedReason: 'removed' }).success).toBe(false)
 })
 
 it('rejects a record with an unknown field, at the top and nested', () => {
@@ -71,6 +77,8 @@ it('rejects an unknown kind, an id that is not a file-safe key, a time without m
 })
 
 it('stores one file per record and moves an invalid record aside instead of failing to open', () => {
-  expect(decisionsDomain).toMatchObject({ name: 'decisions', version: 1, layout: 'per-record', invalidRecords: 'backup-and-skip' })
-  expect(Object.keys(decisionsDomain.tables)).toEqual(['threads', 'items'])
+  expect(decisionsDomain).toMatchObject({
+    name: 'decisions', version: 2, compatibleVersions: [1], layout: 'per-record', invalidRecords: 'backup-and-skip',
+  })
+  expect(Object.keys(decisionsDomain.tables)).toEqual(['threads', 'items', 'archive'])
 })

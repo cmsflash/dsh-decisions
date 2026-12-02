@@ -8,6 +8,9 @@ import contribution, { DECISIONS_REMOTE_METHODS } from '../../src/host/remote-co
 
 const METHODS = [
   ['decisions/follow', 'follow', ['signal']],
+  ['decisions/archived', 'archived', ['request']],
+  ['decisions/archivedCount', 'archivedCount', ['request']],
+  ['decisions/archive', 'archive', ['request']],
   ['decisions/thread', 'thread', ['sessionId']],
   ['decisions/item', 'item', ['id']],
   ['decisions/history', 'history', ['request']],

@@ -1,6 +1,7 @@
 /** Model-facing text of items: one in full, or a list with one line per item. */
 import { formatLabel } from './labels.ts'
 import { summaryOf } from './summary.ts'
+import { isArchived } from './archive.ts'
 import { formatInstant, nowInstant } from './time.ts'
 import type {
   DecisionAnswer, DecisionRecord, Instant, ItemRecord, LogEntryRecord, Move, QaEntry, QaFamilyRecord, ThreadRecord,
@@ -155,9 +156,10 @@ function logText(item: LogEntryRecord, thread: ThreadRecord, timeZone: string): 
  * @returns the item in the layout the user sees.
  */
 export function renderItem(item: ItemRecord, thread: ThreadRecord, timeZone: string): string {
-  if (item.kind === 'decision') return decisionText(item, thread, timeZone)
-  if (item.kind === 'qa') return familyText(item, thread, timeZone)
-  return logText(item, thread, timeZone)
+  const archived = isArchived(item) ? `Archived ${formatInstant(item.archivedAt, timeZone)} (${item.archivedReason}).\n\n` : ''
+  if (item.kind === 'decision') return archived + decisionText(item, thread, timeZone)
+  if (item.kind === 'qa') return archived + familyText(item, thread, timeZone)
+  return archived + logText(item, thread, timeZone)
 }
 
 /**
@@ -180,6 +182,7 @@ export function renderList(items: readonly ItemRecord[], thread: ThreadRecord, t
         .filter(entry => entry.answer === undefined && entry.dropped === undefined)
         .map(entry => formatLabel(thread.letters[item.kind], item.number, entry.index))
     const owed = waiting.length === 0 ? '' : ` | unanswered: ${waiting.join(', ')}`
-    return `${summary.label} | ${summary.title} | ${summary.state} | ${MOVES[summary.move]} | ${raised}${owed}`
+    const archived = isArchived(item) ? ` | archived ${item.archivedReason} ${formatInstant(item.archivedAt, timeZone)}` : ''
+    return `${summary.label} | ${summary.title} | ${summary.state} | ${MOVES[summary.move]} | ${raised}${owed}${archived}`
   }).join('\n')
 }

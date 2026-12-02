@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { DecisionsError, type DecisionItemId } from '../../src/host/index.ts'
+import { legacyCopy } from '../../src/host/archive.ts'
 import { deliveryFixture, thread } from './delivery.fixture.ts'
 
 const ANSWER_TEXT = 'D1: A'
@@ -71,11 +72,11 @@ it('records nothing for a rewritten, closed or archived decision and says which'
   expect(await f.service.answer({ itemId: rewritten.id, revision: 1, option: 'A', from: 'view' }))
     .toEqual({ outcome: 'stale', item: f.decision(rewritten) })
   expect(await f.service.answer({ itemId: closed.id, revision: 1, option: 'A', from: 'view' }))
-    .toEqual({ outcome: 'not_open', item: f.decision(closed) })
+    .toEqual({ outcome: 'not_open', item: legacyCopy(f.decision(closed)) })
   f.archived.push(thread)
   expect(await f.service.answer({ itemId: archived.id, revision: 1, option: 'A', from: 'view' }))
     .toEqual({ outcome: 'archived', item: archived })
-  expect(f.store.items(thread).flatMap(item => item.kind === 'decision' ? item.answers : [])).toEqual([])
+  expect(f.store.readableItems(thread).flatMap(item => item.kind === 'decision' ? item.answers : [])).toEqual([])
   expect(f.ctx.agents.get(thread)).toBeUndefined()
   expect(f.store.thread(thread)?.enabled).toBe(false)
 })

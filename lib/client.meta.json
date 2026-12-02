@@ -22,7 +22,7 @@
       "format": "esm"
     },
     "src/host/remote-schemas.ts": {
-      "bytes": 4083,
+      "bytes": 5101,
       "imports": [
         {
           "path": "zod",
@@ -43,7 +43,7 @@
       "format": "esm"
     },
     "src/host/remote-results.ts": {
-      "bytes": 8490,
+      "bytes": 9412,
       "imports": [
         {
           "path": "zod",
@@ -54,7 +54,7 @@
       "format": "esm"
     },
     "src/host/remote-contribution.ts": {
-      "bytes": 5963,
+      "bytes": 6918,
       "imports": [
         {
           "path": "zod",
@@ -1184,7 +1184,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 93715
+      "bytes": 95148
     },
     "lib/client.js": {
       "imports": [
@@ -1407,13 +1407,13 @@
           "bytesInOutput": 240
         },
         "src/host/remote-contribution.ts": {
-          "bytesInOutput": 2306
+          "bytesInOutput": 2449
         },
         "dsh:/packages/typert/protocol/src/remote-info.ts": {
           "bytesInOutput": 4444
         },
         "src/host/remote-schemas.ts": {
-          "bytesInOutput": 3960
+          "bytesInOutput": 4827
         },
         "dsh:/packages/util/brand/src/index.ts": {
           "bytesInOutput": 48
@@ -1422,7 +1422,7 @@
           "bytesInOutput": 53
         },
         "src/host/remote-results.ts": {
-          "bytesInOutput": 9978
+          "bytesInOutput": 11043
         },
         "src/client/data/actions.ts": {
           "bytesInOutput": 406
@@ -1593,7 +1593,7 @@
           "bytesInOutput": 1002
         }
       },
-      "bytes": 183064
+      "bytes": 185139
     }
   }
 }

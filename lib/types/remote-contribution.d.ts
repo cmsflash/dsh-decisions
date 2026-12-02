@@ -1,12 +1,15 @@
 import type { RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol';
-import type { AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, QuestionResult, ThreadView } from './types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 declare module '@deepseek-ai/dsh-typert-protocol' {
     interface TypertRemoteNamespace$6465636973696f6e73 {
         answer: (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>;
+        archive: (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>;
+        archived: (request: ArchiveListRequest) => Promise<RemoteResult<ArchiveListView>>;
+        archivedCount: (request: ArchiveCountRequest) => Promise<RemoteResult<ArchiveCounts>>;
         ask: (request: AskRequest) => Promise<RemoteResult<AskResult>>;
         cancelAnswer: (request: CancelAnswerRequest) => Promise<RemoteResult<CancelAnswerResult>>;
-        drop: (request: DropRequest) => Promise<RemoteResult<ItemRecord>>;
+        drop: (request: DropRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord>>;
         enable: (sessionId: SessionId) => Promise<RemoteResult<void>>;
         export: (request: ExportRequest) => Promise<RemoteResult<{
             readonly markdown: string;
@@ -15,16 +18,19 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         followUp: (request: FollowUpRequest) => Promise<RemoteResult<QuestionResult>>;
         history: (request: HistoryRequest) => Promise<RemoteResult<HistoryView>>;
         import: (request: ImportRequest) => Promise<RemoteResult<ImportResult>>;
-        item: (id: DecisionItemId) => Promise<RemoteResult<ItemRecord | null>>;
+        item: (id: DecisionItemId | ItemRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord | null>>;
         markSeen: (sessionId: SessionId) => Promise<RemoteResult<void>>;
-        restore: (request: DropRequest) => Promise<RemoteResult<ItemRecord>>;
+        restore: (request: RestoreRequest) => Promise<RemoteResult<ItemRecord>>;
         thread: (sessionId: SessionId) => Promise<RemoteResult<ThreadView>>;
     }
     interface TypertRemoteMap {
         'decisions/answer': (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>;
+        'decisions/archive': (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>;
+        'decisions/archived': (request: ArchiveListRequest) => Promise<RemoteResult<ArchiveListView>>;
+        'decisions/archivedCount': (request: ArchiveCountRequest) => Promise<RemoteResult<ArchiveCounts>>;
         'decisions/ask': (request: AskRequest) => Promise<RemoteResult<AskResult>>;
         'decisions/cancelAnswer': (request: CancelAnswerRequest) => Promise<RemoteResult<CancelAnswerResult>>;
-        'decisions/drop': (request: DropRequest) => Promise<RemoteResult<ItemRecord>>;
+        'decisions/drop': (request: DropRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord>>;
         'decisions/enable': (sessionId: SessionId) => Promise<RemoteResult<void>>;
         'decisions/export': (request: ExportRequest) => Promise<RemoteResult<{
             readonly markdown: string;
@@ -33,9 +39,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         'decisions/followUp': (request: FollowUpRequest) => Promise<RemoteResult<QuestionResult>>;
         'decisions/history': (request: HistoryRequest) => Promise<RemoteResult<HistoryView>>;
         'decisions/import': (request: ImportRequest) => Promise<RemoteResult<ImportResult>>;
-        'decisions/item': (id: DecisionItemId) => Promise<RemoteResult<ItemRecord | null>>;
+        'decisions/item': (id: DecisionItemId | ItemRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord | null>>;
         'decisions/markSeen': (sessionId: SessionId) => Promise<RemoteResult<void>>;
-        'decisions/restore': (request: DropRequest) => Promise<RemoteResult<ItemRecord>>;
+        'decisions/restore': (request: RestoreRequest) => Promise<RemoteResult<ItemRecord>>;
         'decisions/thread': (sessionId: SessionId) => Promise<RemoteResult<ThreadView>>;
     }
     interface TypertRemoteNamespaceMap {

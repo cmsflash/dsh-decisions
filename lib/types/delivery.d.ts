@@ -67,6 +67,7 @@ export declare class Delivery {
     private conversation;
     private decision;
     private archived;
+    private itemIsArchived;
     private track;
     private background;
     private locate;

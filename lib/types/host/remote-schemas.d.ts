@@ -5,11 +5,15 @@ import type { DecisionAnswerId, DecisionItemId, ImportedDecision, ImportedQuesti
 /** Schemas for each method's JSON arguments; `follow` has only transport cancellation. */
 export declare const remoteRequestSchemas: {
     readonly thread: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
-    readonly item: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+    readonly item: z.ZodUnion<readonly [z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>, z.ZodObject<{
+        id: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        withArchive: z.ZodLiteral<true>;
+    }, z.core.$strip>]>;
     readonly history: z.ZodObject<{
         sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
         limit: z.ZodExactOptional<z.ZodNumber>;
         cursor: z.ZodExactOptional<z.ZodString>;
+        withArchive: z.ZodExactOptional<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly answer: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
@@ -47,10 +51,32 @@ export declare const remoteRequestSchemas: {
     readonly drop: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;
+        withArchive: z.ZodExactOptional<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly restore: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;
+    }, z.core.$strip>;
+    readonly archived: z.ZodObject<{
+        limit: z.ZodExactOptional<z.ZodNumber>;
+        cursor: z.ZodExactOptional<z.ZodString>;
+        sessionId: z.ZodExactOptional<z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>>;
+        kind: z.ZodExactOptional<z.ZodEnum<{
+            decision: "decision";
+            qa: "qa";
+            log: "log";
+        }>>;
+    }, z.core.$strip>;
+    readonly archivedCount: z.ZodObject<{
+        sessionId: z.ZodExactOptional<z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>>;
+        kind: z.ZodExactOptional<z.ZodEnum<{
+            decision: "decision";
+            qa: "qa";
+            log: "log";
+        }>>;
+    }, z.core.$strip>;
+    readonly archive: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
     }, z.core.$strip>;
     readonly markSeen: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
     readonly export: z.ZodObject<{

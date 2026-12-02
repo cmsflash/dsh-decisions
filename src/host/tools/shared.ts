@@ -4,6 +4,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ToolContextUnavailableError, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { DecisionsError } from '../errors.ts'
+import { isArchived } from '../archive.ts'
 import { formatLabel } from '../labels.ts'
 import { describeState, optionsPhrase, quote } from '../render.ts'
 import { formatInstant, parseInstant, timeFormatProblem } from '../time.ts'
@@ -95,7 +96,17 @@ export function requireDecision(store: DecisionStore, sessionId: SessionId, labe
   if (item.kind !== 'decision' || entryIndex !== undefined) {
     throw new DecisionsError(`${label.trim()} is not a decision. List decisions with read_decisions.`, 'DECISIONS_UNKNOWN_LABEL')
   }
+  requireNotArchived(store, item)
   return { item, label: labelOf(store, item) }
+}
+
+/** Refuse a tool write to an archive copy, including calls that would otherwise be idempotent. */
+export function requireNotArchived(store: DecisionStore, item: ItemRecord): void {
+  if (isArchived(item)) {
+    throw new DecisionsError(
+      `${labelOf(store, item)} is archived; restore it from the Archived list before changing it.`, 'DECISIONS_ARCHIVED',
+    )
+  }
 }
 
 /**
@@ -173,6 +184,9 @@ export function notQuestion(label: string): never {
  * @param timeZone - IANA zone of the time in the sentence.
  */
 export function requireLive(item: DecisionRecord | QaFamilyRecord, entryIndex: number | undefined, label: string, timeZone: string): void {
+  if (isArchived(item)) {
+    throw new DecisionsError(`${label} is archived; restore it from the Archived list before changing it.`, 'DECISIONS_ARCHIVED')
+  }
   const entries = item.kind === 'decision' ? item.followUps : item.entries
   const droppedAt = item.state === 'dropped' ? item.updatedAt : entries.find(entry => entry.index === entryIndex)?.dropped?.at
   if (droppedAt !== undefined) {

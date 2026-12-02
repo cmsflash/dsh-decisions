@@ -19,7 +19,7 @@ async function setup() {
     }, Promise.resolve()),
     update: ({ action, ...rest }: { action: string } & Record<string, unknown>) =>
       action === 'record_answer' ? f.run('record_answer', rest, root) : f.run('update_decision', { action, ...rest }, root),
-    item: (index = 0) => f.store.items(sessionId)[index],
+    item: (index = 0) => f.store.readableItems(sessionId)[index],
   }
 }
 
@@ -61,7 +61,7 @@ it('refuses an answer without words, with an unknown letter, with a bad time, or
     .rejects.toThrow('at must be an ISO 8601 time with an offset or Z, such as 2026-11-28T21:14:00-08:00. Nothing recorded.')
   await f.seed('closed')
   await expect(f.update({ id: 'D3', action: 'record_answer', words: 'A' })).rejects.toMatchObject({
-    code: 'DECISIONS_NOT_OPEN', message: 'D3 is not open: closed Nov 28, 9:14 PM PST (moot). Read it with read_decisions.',
+    code: 'DECISIONS_ARCHIVED', message: 'D3 is archived; restore it from the Archived list before changing it.',
   })
   expect(f.item()).toMatchObject({ state: 'open', answers: [] })
 })
@@ -95,7 +95,7 @@ it('refuses a correction once acting or done is recorded, and says to reopen fir
     message: 'D1 is answered and you recorded acting Nov 28, 10:04 PM PST. To record a new answer, call update_decision with action reopen first.',
   })
   await expect(f.update({ id: 'D2', action: 'record_answer', words: 'A actually' })).rejects.toThrow(
-    'D2 is answered and you recorded done Nov 28, 10:04 PM PST. To record a new answer, call update_decision with action reopen first.',
+    'D2 is archived; restore it from the Archived list before changing it.',
   )
   expect(f.item()).toMatchObject({ answers: [{ words: 'B, and restack' }] })
   await f.update({ id: 'D1', action: 'reopen', consequence: 'The user changed the answer.' })
@@ -140,8 +140,8 @@ it('refuses acting and done without an answer, without a consequence, or on a cl
   })
   await expect(f.update({ id: 'D2', action: 'done', consequence: ' ' })).rejects.toThrow('done needs consequence: what you did.')
   await expect(f.update({ id: 'D3', action: 'acting', consequence: 'Posting.' }))
-    .rejects.toThrow('D3 is not open: closed Nov 28, 9:14 PM PST (moot). Read it with read_decisions.')
-  await expect(f.update({ id: 'D4', action: 'done', consequence: 'Posted.' })).rejects.toThrow('D4 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+    .rejects.toThrow('D3 is archived; restore it from the Archived list before changing it.')
+  await expect(f.update({ id: 'D4', action: 'done', consequence: 'Posted.' })).rejects.toThrow('D4 is archived; restore it from the Archived list before changing it.')
 })
 
 it('closes an open decision with a reason and a sentence', async () => {
@@ -156,18 +156,19 @@ it('closes an open decision with a reason and a sentence', async () => {
   expect(f.item()).toMatchObject({ state: 'closed', closeReason: 'withdrawn', stateNote: 'The PR merged.' })
 })
 
-it('reopens an answered or closed decision, not an open or dropped one', async () => {
+it('reopens an answered decision live while closed and dropped decisions require archive restoration', async () => {
   const f = await setup()
   await f.seed('answered', 'closed', 'open', 'dropped')
   await expect(f.update({ id: 'D1', action: 'reopen', consequence: '' })).rejects.toThrow('reopen needs consequence: why, in a sentence.')
   expect(await f.update({ id: 'D1', action: 'reopen', consequence: 'The fix did not hold.' })).toBe('D1: open again.')
-  expect(await f.update({ id: 'D2', action: 'reopen', consequence: 'It matters again.' })).toBe('D2: open again.')
-  expect(f.store.items(sessionId).map(item => item.kind === 'decision' && item.state)).toEqual(['open', 'open', 'open', 'dropped'])
+  await expect(f.update({ id: 'D2', action: 'reopen', consequence: 'It matters again.' })).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
+  await f.store.restore(f.store.resolve(sessionId, 'D2')!.item.id, 'user')
+  expect(f.store.readableItems(sessionId).map(item => item.kind === 'decision' && item.state)).toEqual(['open', 'open', 'open', 'dropped'])
   await expect(f.update({ id: 'D3', action: 'reopen', consequence: 'x' })).rejects.toMatchObject({
     code: 'DECISIONS_NOT_OPEN', message: 'D3 is already open.',
   })
   await expect(f.update({ id: 'D4', action: 'reopen', consequence: 'x' })).rejects.toMatchObject({
-    code: 'DECISIONS_DROPPED', message: 'D4 was dropped Nov 28, 9:14 PM PST. Nothing recorded.',
+    code: 'DECISIONS_ARCHIVED', message: 'D4 is archived; restore it from the Archived list before changing it.',
   })
 })
 

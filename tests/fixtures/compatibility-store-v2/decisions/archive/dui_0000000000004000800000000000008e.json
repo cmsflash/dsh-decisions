@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_0000000000004000800000000000008e",
+    "sessionId": "session-example-04",
+    "number": 4,
+    "title": "Atlas example superseded choice",
+    "context": "Atlas example superseded choice: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "closed",
+    "answers": [],
+    "links": {
+      "supersededBy": 5
+    },
+    "raisedAt": "2030-02-01T00:03:55.000Z",
+    "updatedAt": "2030-02-01T00:04:01.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:03:56.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:00.000Z",
+        "by": "thread",
+        "what": "closed",
+        "note": "superseded by D5"
+      }
+    ],
+    "closeReason": "superseded",
+    "closedAt": "2030-02-01T00:03:59.000Z",
+    "archivedAt": "2030-02-01T00:04:03.000Z",
+    "archivedReason": "closed"
+  }
+}

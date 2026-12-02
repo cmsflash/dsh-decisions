@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "log",
+    "id": "dui_00000000000040008000000000000120",
+    "sessionId": "session-example-15",
+    "number": 1,
+    "entryKind": "call",
+    "title": "Billing example log 15",
+    "text": "This log entry is entirely invented.",
+    "at": "2030-02-01T00:06:38.000Z",
+    "loggedAt": "2030-02-01T00:06:38.000Z"
+  }
+}
