@@ -144,6 +144,18 @@ it('uses migration time when a finished record lacks its matching history stamp'
   expect(store.archivedItem(item.id)).toMatchObject({ archivedAt: migratedAt, archivedReason: 'done' })
 })
 
+it('restores legacy dropped decision and question records before the open migration pass archives them', async () => {
+  const { store, domain } = await openStore()
+  const decision = await store.raiseDecision(one, content(), {})
+  await domain.table('items').put(decision.id, { ...decision, state: 'dropped', droppedFrom: 'answered' })
+  const restoredDecision = await store.restore(decision.id, 'host')
+  expect(restoredDecision).toMatchObject({ kind: 'decision', state: 'answered' })
+  const family = await store.askQuestion(one, { question: 'Legacy dropped family', askedIn: 'chat' })
+  await domain.table('items').put(family.id, { ...family, state: 'dropped' })
+  const restoredFamily = await store.restore(family.id, 'host')
+  expect(restoredFamily).toMatchObject({ kind: 'qa', state: 'live' })
+})
+
 it('rejects an invalid archive write before changing the live record', async () => {
   const { store, domain } = await openStore()
   const log = await store.log(one, { entryKind: 'call', title: 'Invalid archive', text: 'Bad timestamp.' })

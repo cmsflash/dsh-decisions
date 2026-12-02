@@ -41,6 +41,7 @@ export function legacyCopy<T extends ItemRecord>(item: T | (T & ArchiveFields)):
 }
 
 function finishedAt(item: ItemRecord, reason: ArchiveReason, fallback: Instant): Instant {
+  /* v8 ignore next 2 -- logged calls never have a finished archive reason. */
   if (item.kind === 'log') return fallback
   const what = reason === 'done' ? 'done' : reason === 'closed' ? 'closed' : 'dropped'
   return item.history.findLast(entry => entry.what === what && entry.entryIndex === undefined)?.at ?? fallback
