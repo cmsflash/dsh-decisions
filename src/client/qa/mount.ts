@@ -46,11 +46,16 @@ export const mountQaArea: AreaMount = (ctx, deps) => {
         bodies: deps.bodies.of(sessionId),
         title: titleFor(sessionId),
         ...extensionHooks,
+        archive: deps.archives.of({ kind: 'qa', sessionId }),
       },
       openFile: openFile(sessionId),
       openExternalLink: (url) => { window.open(url, '_blank', 'noopener,noreferrer') },
       requests: deps.actions,
       refresh: () => { deps.bodies.refresh(sessionId) },
+      openArchive: () => { deps.archives.open({ kind: 'qa', sessionId }) },
+      closeArchive: () => { deps.archives.close({ kind: 'qa', sessionId }) },
+      moreArchive: () => { deps.archives.more({ kind: 'qa', sessionId }) },
+      restoreArchive: itemId => deps.archives.restore({ kind: 'qa', sessionId }, itemId),
     }),
   }, QaView))
   const modes: { register?: unknown } | undefined = Reflect.get(ctx.conversation, 'composerModes')

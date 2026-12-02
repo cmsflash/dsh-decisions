@@ -14,6 +14,7 @@ import { askQuestion } from '../../src/client/qa/ask.ts'
 import { mountQaArea } from '../../src/client/qa/mount.ts'
 import { QaView, type QaViewInjected } from '../../src/client/qa/QaView.tsx'
 import { SID } from './view-read-fixtures.client.ts'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 const t = makeTranslate(dictionaries.en)
 async function mounted(composerModes: boolean | 'throw' | 'non-function' = true) {
@@ -35,11 +36,13 @@ async function mounted(composerModes: boolean | 'throw' | 'non-function' = true)
     : composerModes === 'non-function' ? { composerModes: { register: 42 } } : {}) as never)
   const catalogState = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
   const bodiesSource = createSnapshotStore<ThreadBodiesState>({ status: 'loading', view: undefined })
+  const archive = archiveDeps()
   const ask = vi.fn<DecisionsActions['ask']>()
   const deps = {
     catalog: { state: catalogState, start: vi.fn(() => () => {}) },
     bodies: { of: vi.fn(() => bodiesSource), refresh: vi.fn() },
     actions: { ask, markSeen: vi.fn() },
+    archives: archive.source,
     extensions: createViewExtensions(),
     openItem: vi.fn(),
   }
@@ -76,6 +79,14 @@ it('registers the Q&A view and composer, injects their sources, and disposes bot
   unsubscribe()
   face.refresh()
   expect(b.deps.bodies.refresh).toHaveBeenCalledExactlyOnceWith(SID)
+  face.openArchive()
+  face.closeArchive()
+  face.moreArchive()
+  await face.restoreArchive('dui_qa_1' as never)
+  expect(b.deps.archives.open).toHaveBeenCalledExactlyOnceWith({ kind: 'qa', sessionId: SID })
+  expect(b.deps.archives.close).toHaveBeenCalledExactlyOnceWith({ kind: 'qa', sessionId: SID })
+  expect(b.deps.archives.more).toHaveBeenCalledExactlyOnceWith({ kind: 'qa', sessionId: SID })
+  expect(b.deps.archives.restore).toHaveBeenCalledExactlyOnceWith({ kind: 'qa', sessionId: SID }, 'dui_qa_1')
   const open = vi.fn()
   vi.stubGlobal('open', open)
   face.openExternalLink('https://example.com/')

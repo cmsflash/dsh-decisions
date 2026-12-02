@@ -218,7 +218,8 @@ const labels = itemMarkdownLabels({ copy: 'Copy', copied: 'Copied', code: 'Code'
 it('holds a decision that becomes its answer marker, and again when the answer is retracted', () => {
   const drawn = (record: ReturnType<typeof decision>): ReactElement => (
     <div data-scroller="">
-      <DecisionItem item={record} label="D8" t={t} labels={labels} from="view" ui={IDLE_ITEM} onUi={() => {}} requests={{} as DecisionsActions} />
+      <DecisionItem item={record} label="D8" t={t} labels={labels} from="view" ui={IDLE_ITEM} onUi={() => {}}
+        requests={{} as DecisionsActions} onEmptyArchive={() => {}} />
     </div>
   )
   const view = render(drawn(decision(8)))

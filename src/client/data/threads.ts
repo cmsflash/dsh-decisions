@@ -2,9 +2,11 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type {} from '@dsh-external/dsh-decisions/remote'
+import type {} from '../../host/remote-contribution.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ArchivedItemRecord, DecisionItemId, ItemRecord } from '../../host/types.ts'
 import type { CatalogSource, CatalogState, ThreadBodies, ThreadBodiesState } from '../contract.ts'
+import { isArchived } from './catalog.ts'
 
 const EMPTY: ThreadBodiesState = { status: 'loading', view: undefined }
 
@@ -19,8 +21,23 @@ interface Entry {
 
 function signatureOf(catalog: CatalogState, sessionId: SessionId): string {
   const enabled = catalog.threads.get(sessionId)?.enabled === true
-  const items = (catalog.itemsBySession.get(sessionId) ?? []).map(item => `${item.id}@${item.updatedAt}`)
+  const items = (catalog.itemsBySession.get(sessionId) ?? []).map(item => `${item.id}@${item.updatedAt}#${isArchived(item)}`)
   return [String(enabled), ...items].join('\n')
+}
+
+function mergeBodies(
+  live: readonly ItemRecord[], previous: readonly ItemRecord[], archived: readonly (ItemRecord | ArchivedItemRecord | null)[],
+): ItemRecord[] {
+  const records = new Map<DecisionItemId, ItemRecord>(live.map(item => [item.id, item]))
+  for (const item of archived) if (item !== null) records.set(item.id, item)
+  const oldIds = new Set(previous.map(item => item.id))
+  return [
+    ...previous.flatMap((item): ItemRecord[] => {
+      const current = records.get(item.id)
+      return current === undefined ? [] : [current]
+    }),
+    ...live.filter(item => !oldIds.has(item.id)),
+  ]
 }
 
 /**
@@ -37,11 +54,28 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
   }
   const fetch = (sessionId: SessionId, entry: Entry): void => {
     const fetchNumber = ++entry.fetches
-    entry.fetched = signatureOf(catalog.state.getSnapshot(), sessionId)
+    const snapshot = catalog.state.getSnapshot()
+    entry.fetched = signatureOf(snapshot, sessionId)
+    const previous = entry.state.view?.items ?? []
+    const previousIds = new Set(previous.map(item => item.id))
+    const archivedIds = (snapshot.itemsBySession.get(sessionId) ?? [])
+      .filter(item => isArchived(item) && previousIds.has(item.id)).map(item => item.id)
     if (entry.state.status !== 'loading') publish(entry, { status: 'loading', view: entry.state.view })
-    void ctx.remote.decisions.thread(sessionId).then((result) => {
+    void Promise.all([
+      ctx.remote.decisions.thread(sessionId),
+      ...archivedIds.map(id => ctx.remote.decisions.item({ id, withArchive: true })),
+    ]).then(([result, ...archived]) => {
       if (entries.get(sessionId) !== entry || entry.fetches !== fetchNumber) return
-      publish(entry, result.ok ? { status: 'ready', view: result.value } : { status: 'error', view: entry.state.view })
+      if (!result.ok) {
+        publish(entry, { status: 'error', view: entry.state.view })
+        return
+      }
+      const failed = archived.some(item => !item.ok)
+      const records = archived.map((item, index) => item.ok ? item.value : previous.find(record => record.id === archivedIds[index]) ?? null)
+      publish(entry, {
+        status: failed ? 'error' : 'ready',
+        view: { ...result.value, items: mergeBodies(result.value.items, previous, records) },
+      })
     })
   }
   const open = (sessionId: SessionId): Entry => {

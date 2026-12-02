@@ -38,6 +38,9 @@ export function sessionList(ids: readonly SessionId[] = [SID, OTHER]): SessionLi
 
 export function requests() {
   return {
+    archiveSupported: false, archivedSupported: false,
+    archive: vi.fn<DecisionsActions['archive']>(), archived: vi.fn<DecisionsActions['archived']>(),
+    archivedCount: vi.fn<DecisionsActions['archivedCount']>(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn<DecisionsActions['answer']>(), cancelAnswer: vi.fn<DecisionsActions['cancelAnswer']>(),
     followUp: vi.fn<DecisionsActions['followUp']>(), ask: vi.fn<DecisionsActions['ask']>(),
     markSeen: vi.fn<DecisionsActions['markSeen']>(), enable: vi.fn<DecisionsActions['enable']>(),
@@ -106,7 +109,7 @@ export function extensionBench(initialWorkspaces = EMPTY_WORKSPACES) {
     catalog: bindSnapshotSelector(b.catalog), sessions: bindSnapshotSelector(b.sessions), workspaces: bindSnapshotSelector(b.workspaces),
     statuses: b.face.statuses, bodies: b.face.bodies,
     includeReports: bindSnapshotSelector(preferences.state), setIncludeReports: (included) => { preferences.set(SID, included) },
-    requests: b.actions, refresh: b.refresh, openItem: b.openItem, openFile: b.openFile,
+    requests: b.actions, refresh: b.refresh, focusArchive: vi.fn(), openItem: b.openItem, openFile: b.openFile,
     openExternalLink: b.openExternalLink, t,
   }
   return { ...b, runtime, preferences }

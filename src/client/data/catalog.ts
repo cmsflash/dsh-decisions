@@ -2,8 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type {} from '@dsh-external/dsh-decisions/remote'
-import type { DecisionsFollowFrame, ItemSummary, ThreadSummary, UrgencyTier } from '../../host/types.ts'
+import type {} from '../../host/remote-contribution.ts'
+import type { DecisionsFollowFrame, ItemRecord, ItemSummary, ThreadSummary, UrgencyTier } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogSource, CatalogState } from '../contract.ts'
 
@@ -25,6 +25,19 @@ const REOPEN_MAX_MS = 5_000
  */
 export function urgencyRank(tier: UrgencyTier | undefined): number {
   return tier === undefined ? NO_URGENCY_RANK : URGENCY_RANK[tier]
+}
+
+/**
+ * Tell whether a summary or body is on its final frame out of the live table.
+ * @param item - a live row or the final archived copy of one already listed.
+ * @returns whether archive fields are present; fresh baselines never carry such a row.
+ */
+export function isArchived(item: ItemRecord | ItemSummary): boolean {
+  if (item.kind === 'log') return false
+  if (item.kind === 'qa') return item.state === 'dropped'
+  if (item.state === 'closed' || item.state === 'dropped') return true
+  if (item.state !== 'answered') return false
+  return 'move' in item ? item.move === 'none' : item.consequence?.status === 'done'
 }
 
 function withItems(

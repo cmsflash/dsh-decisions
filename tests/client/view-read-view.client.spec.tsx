@@ -18,6 +18,7 @@ import { createDecisionsViewStore } from '../../src/client/decisions/view-store.
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { decision, followUp, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 afterEach(() => {
   cleanup()
@@ -328,9 +329,11 @@ async function mounted() {
   const stop = vi.fn()
   const catalogState = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
   const bodiesSource = createSnapshotStore<ThreadBodiesState>({ status: 'loading', view: undefined })
+  const archive = archiveDeps()
   const deps = {
     catalog: { state: catalogState, start: vi.fn(() => stop) },
     bodies: { of: vi.fn(() => bodiesSource), refresh: vi.fn() },
+    archives: archive.source,
     actions: { enable: vi.fn() },
     extensions: createViewExtensions(),
     openItem: vi.fn(),
@@ -375,6 +378,14 @@ it('injects one thread\'s sources, its title, the requests, a refresh and a link
   unsubscribe()
   face.refresh()
   expect(b.deps.bodies.refresh).toHaveBeenCalledExactlyOnceWith(SID)
+  face.openArchive()
+  face.closeArchive()
+  face.moreArchive()
+  await face.restoreArchive('dui_1' as never)
+  expect(b.deps.archives.open).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: SID })
+  expect(b.deps.archives.close).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: SID })
+  expect(b.deps.archives.more).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: SID })
+  expect(b.deps.archives.restore).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: SID }, 'dui_1')
   const open = vi.fn()
   vi.stubGlobal('open', open)
   face.openExternalLink('https://example.com/')

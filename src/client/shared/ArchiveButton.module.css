@@ -1,0 +1,47 @@
+.control {
+  display: inline-flex;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.control svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.control:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 1px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.control:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (hover: hover) {
+  .control:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (pointer: coarse) {
+  .control {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 14px;
+  }
+}

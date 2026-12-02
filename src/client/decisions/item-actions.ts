@@ -22,6 +22,12 @@ export interface ItemOperations {
   followUp(text: string): Promise<boolean>
   /** Retract an answer; the item is drawn from the record the Host returns, whatever the Host did about the thread. */
   retract(answerId: DecisionAnswerId): Promise<void>
+  /** Archive an open item without creating a marker. */
+  archive(): Promise<boolean>
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 /**
@@ -62,6 +68,21 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
       onUi({ pending: 'retract', notice: null })
       const result = await actions.cancelAnswer({ itemId: item.id, answerId })
       onUi(result.ok ? { pending: null, record: result.value.item } : { pending: null, notice: 'failed' })
+    },
+    archive: async () => {
+      onUi({ pending: 'archive', notice: null, noticeText: undefined })
+      try {
+        const result = await actions.archive({ itemId: item.id })
+        if (!result.ok) {
+          onUi({ pending: null, notice: 'failed', noticeText: result.error.message })
+          return false
+        }
+      } catch (error: unknown) {
+        onUi({ pending: null, notice: 'failed', noticeText: messageOf(error) })
+        return false
+      }
+      onUi({ pending: null })
+      return true
     },
   }
 }

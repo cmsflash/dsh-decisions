@@ -82,5 +82,5 @@ it('retracts an answer and draws the record the Host returns, with no line whate
     expect(b.actions.cancelAnswer).toHaveBeenCalledExactlyOnceWith({ itemId: item.id, answerId: 'dua_1' })
     expect(b.onUi.mock.calls).toEqual([[{ pending: 'retract', notice: null }], [{ pending: null, record: item }]])
   }
-  expect(Object.keys(bench().operations)).toEqual(['answerOption', 'answerText', 'followUp', 'retract'])
+  expect(Object.keys(bench().operations)).toEqual(['answerOption', 'answerText', 'followUp', 'retract', 'archive'])
 })

@@ -18,7 +18,7 @@ export function swallowClicks(item: HTMLElement): () => void {
   }
   surface.addEventListener('click', swallow, true)
   const done = (): void => {
-    window.clearTimeout(timer)
+    clearTimeout(timer)
     surface.removeEventListener('click', swallow, true)
   }
   const timer = window.setTimeout(done, SWALLOW_MS)

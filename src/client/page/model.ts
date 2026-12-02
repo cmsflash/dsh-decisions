@@ -1,6 +1,6 @@
 /** Pure catalog derivations for the page across threads. */
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { ItemSummary, QaFamilyRecord } from '../../host/types.ts'
+import type { ArchivedItemRecord, ItemSummary, QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogState } from '../contract.ts'
 import { liveQuestions, newAnswerCount, urgencyRank } from '../data/catalog.ts'
@@ -15,6 +15,14 @@ export interface DecisionGroup {
   readonly title: string
   readonly depth: number
   readonly items: readonly ItemSummary[]
+}
+
+/** Loaded archived records grouped under the same thread nesting as live rows. */
+export interface ArchiveRecordGroup {
+  readonly sessionId: SessionId
+  readonly title: string
+  readonly depth: number
+  readonly items: readonly ArchivedItemRecord[]
 }
 
 /** Exact open-decision totals for the page heading. */
@@ -93,6 +101,46 @@ function orderedIds(sessions: SessionListState, wanted: ReadonlySet<SessionId>):
   return known
 }
 
+function nestGroups<T>(
+  items: ReadonlyMap<SessionId, readonly T[]>, sessions: SessionListState, parents: Readonly<Record<SessionId, SessionId>>,
+): { sessionId: SessionId; title: string; depth: number; items: readonly T[] }[] {
+  const children = new Map<SessionId | undefined, SessionId[]>()
+  for (const id of orderedIds(sessions, new Set(items.keys()))) {
+    const parent = parents[id]
+    const owner = parent !== undefined && parent !== id && items.has(parent) ? parent : undefined
+    const siblings = children.get(owner)
+    if (siblings === undefined) children.set(owner, [id])
+    else siblings.push(id)
+  }
+  const groups: { sessionId: SessionId; title: string; depth: number; items: readonly T[] }[] = []
+  const visited = new Set<SessionId>()
+  const walk = (id: SessionId, depth: number): void => {
+    visited.add(id)
+    groups.push({ sessionId: id, title: pageThreadTitle(sessions, id), depth, items: items.get(id) as readonly T[] })
+    for (const child of children.get(id) ?? []) walk(child, depth + 1)
+  }
+  for (const id of children.get(undefined) ?? []) walk(id, 0)
+  for (const id of items.keys()) {
+    if (!visited.has(id)) groups.push({ sessionId: id, title: pageThreadTitle(sessions, id), depth: 0, items: items.get(id) as readonly T[] })
+  }
+  return groups
+}
+
+/**
+ * Group loaded archive pages by thread without changing their within-thread order.
+ * @param records - the loaded records, newest first.
+ * @param sessions - sidebar order and titles.
+ * @param parents - sidebar child-to-parent links.
+ * @returns one group per thread, nested whenever its parent also has loaded records.
+ */
+export function archivedItemGroups(
+  records: readonly ArchivedItemRecord[], sessions: SessionListState, parents: Readonly<Record<SessionId, SessionId>>,
+): ArchiveRecordGroup[] {
+  const items = new Map<SessionId, ArchivedItemRecord[]>()
+  for (const record of records) items.set(record.sessionId, [...items.get(record.sessionId) ?? [], record])
+  return nestGroups(items, sessions, parents)
+}
+
 /**
  * Group open decisions under their threads, retaining sidebar order and parent nesting where both rows have items.
  * @param state - the shared catalog.
@@ -118,28 +166,7 @@ export function decisionGroups(
     const selected = summaries.filter(item => listedDecision(item, filter, seen)).sort(byUrgencyThenAge)
     if (selected.length > 0) items.set(sessionId, selected)
   }
-  const children = new Map<SessionId | undefined, SessionId[]>()
-  for (const id of orderedIds(sessions, new Set(items.keys()))) {
-    const parent = parents[id]
-    const owner = parent !== undefined && parent !== id && items.has(parent) ? parent : undefined
-    const siblings = children.get(owner)
-    if (siblings === undefined) children.set(owner, [id])
-    else siblings.push(id)
-  }
-  const groups: DecisionGroup[] = []
-  const visited = new Set<SessionId>()
-  const walk = (id: SessionId, depth: number): void => {
-    visited.add(id)
-    groups.push({ sessionId: id, title: pageThreadTitle(sessions, id), depth, items: items.get(id) as ItemSummary[] })
-    for (const child of children.get(id) ?? []) walk(child, depth + 1)
-  }
-  for (const id of children.get(undefined) ?? []) walk(id, 0)
-  for (const id of items.keys()) {
-    if (!visited.has(id)) {
-      groups.push({ sessionId: id, title: pageThreadTitle(sessions, id), depth: 0, items: items.get(id) as ItemSummary[] })
-    }
-  }
-  return groups
+  return nestGroups(items, sessions, parents)
 }
 
 /**

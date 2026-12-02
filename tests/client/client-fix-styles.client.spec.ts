@@ -45,7 +45,9 @@ const sheets = stylesheets().map(path => ({ path, rules: rules(readFileSync(path
 
 it('finds the stylesheets of every area', () => {
   expect(sheets.map(sheet => sheet.path.slice(SOURCE.length + 1)).sort()).toEqual([
+    'client/archive/archive.module.css',
     'client/decisions/decisions.module.css', 'client/page/page.module.css', 'client/qa/qa.module.css',
+    'client/shared/ArchiveButton.module.css',
     'client/shared/InlineInput.module.css', 'client/shared/ItemMarkdown.module.css',
   ])
   expect(sheets.every(sheet => sheet.rules.length > 0)).toBe(true)
@@ -73,6 +75,9 @@ it('gives every control the user taps at least 44 px under a coarse pointer', ()
     }
   }
   const targets = [
+    'client/archive/archive.module.css .disclosure', 'client/archive/archive.module.css .recordToggle',
+    'client/archive/archive.module.css .action', 'client/archive/archive.module.css .more',
+    'client/shared/ArchiveButton.module.css .control',
     'client/decisions/decisions.module.css .button', 'client/decisions/decisions.module.css .markerButton',
     'client/page/page.module.css .filter', 'client/page/page.module.css .filterActive', 'client/page/page.module.css .summaryToggle',
     'client/page/page.module.css .openThread', 'client/page/page.module.css .button',

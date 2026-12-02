@@ -12,6 +12,8 @@ export interface ItemUi {
   readonly notice: ItemNotice | null
   /** The latest record a request returned; shown until the fetched body is newer. */
   readonly record: DecisionRecord | null
+  /** Host-supplied failure text, when the ordinary localized notice needs more detail. */
+  readonly noticeText?: string | undefined
 }
 
 /** View state of a decision nothing was done to. */

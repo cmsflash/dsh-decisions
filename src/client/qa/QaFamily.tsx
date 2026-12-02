@@ -1,14 +1,12 @@
 /** One Q&A family: its questions and answers as the file writes them, and the line that asks a follow-up. */
-import { useMemo, useState, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { familyMarkdown, joined } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import { InlineInput } from '../shared/InlineInput.tsx'
-import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
-import { answeredEntries, qaWords } from '../shared/words.ts'
+import { QaEntries } from './QaEntries.tsx'
 import css from './qa.module.css'
 
 /** Props of one Q&A family. */
@@ -18,9 +16,12 @@ export interface QaFamilyProps {
   readonly t: TranslateNS<'decisions'>
   readonly labels: MarkdownLabels
   readonly actions: DecisionsActions
+  readonly onEmptyArchive: () => void
 }
 
-type Failure = 'qa.archived' | 'qa.sendFailed' | null
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
 
 /**
  * Render one Q&A family.
@@ -28,31 +29,47 @@ type Failure = 'qa.archived' | 'qa.sendFailed' | null
  * @returns each question that was not dropped with its answer, and the follow-up line. A question the thread has not
  * answered or dispatched has no answer line.
  */
-export function QaFamily(props: QaFamilyProps): ReactElement {
+export function QaFamily(props: QaFamilyProps): ReactElement | null {
   const { item, label, t, labels, actions } = props
-  const [failure, setFailure] = useState<Failure>(null)
-  const words = useMemo(() => qaWords(t), [t])
-  const answered = answeredEntries(item.entries)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [archiving, setArchiving] = useState(false)
+  const [archived, setArchived] = useState(false)
   const followUp = async (text: string): Promise<void> => {
     setFailure(null)
     try {
       const result = await actions.followUp({ itemId: item.id, text, from: 'view', clientTimeZone: browserTimeZone() })
       if (result.ok && result.value.outcome === 'recorded') return
-      setFailure(result.ok && result.value.outcome === 'archived' ? 'qa.archived' : 'qa.sendFailed')
+      setFailure(result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed'))
     } catch {
-      setFailure('qa.sendFailed')
+      setFailure(t('qa.sendFailed'))
     }
     throw new Error('the follow-up was not recorded')
   }
+  if (archived) return null
+  const archive = async (): Promise<boolean> => {
+    setFailure(null)
+    setArchiving(true)
+    try {
+      const result = await actions.archive({ itemId: item.id })
+      if (!result.ok) {
+        setFailure(result.error.message)
+        return false
+      }
+    } catch (error: unknown) {
+      setFailure(messageOf(error))
+      return false
+    } finally {
+      setArchiving(false)
+    }
+    setArchived(true)
+    return true
+  }
   return (
     <article className={css.item} data-qa={label} data-item-id={item.id}>
-      {familyMarkdown(item, label, words).map(entry => (
-        <section key={entry.index} data-qa-entry={entry.index === 0 ? label : `${label}.${entry.index}`}>
-          <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={labels} />
-        </section>
-      ))}
+      <QaEntries item={item} label={label} t={t} labels={labels}
+        archive={actions.archiveSupported ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
       <InlineInput placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
-      {failure !== null && <div className={css.notice} role="alert">{t(failure)}</div>}
+      {failure !== null && <div className={css.notice} role="alert">{failure}</div>}
     </article>
   )
 }

@@ -2,7 +2,7 @@
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { AreaMount } from '../contract.ts'
+import type { ArchiveKind, AreaMount } from '../contract.ts'
 import { createOpenFile } from '../shared/openFile.ts'
 import { DecisionsPage, type DecisionsPageInjected } from './DecisionsPage.tsx'
 import { DecisionsPanelIcon } from './DecisionsPanelIcon.tsx'
@@ -27,9 +27,16 @@ export const mountPageArea: AreaMount = (ctx, deps) => {
       hooks: {
         catalog: deps.catalog.state,
       },
-      keyedHooks: { bodies: key => deps.bodies.of(SessionId(key)) },
+      keyedHooks: {
+        bodies: key => deps.bodies.of(SessionId(key)),
+        archive: key => deps.archives.of({ kind: key as ArchiveKind }),
+      },
       requests: deps.actions,
       refresh: (sessionId) => { deps.bodies.refresh(sessionId) },
+      openArchive: (kind) => { deps.archives.open({ kind }) },
+      closeArchive: (kind) => { deps.archives.close({ kind }) },
+      moreArchive: (kind) => { deps.archives.more({ kind }) },
+      restoreArchive: (kind, itemId) => deps.archives.restore({ kind }, itemId),
       openItem: deps.openItem,
       openFile: (sessionId, path, options) => { openFile(sessionId)(path, options) },
       openExternalLink: (url) => { window.open(url, '_blank', 'noopener,noreferrer') },

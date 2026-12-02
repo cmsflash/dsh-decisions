@@ -98,7 +98,24 @@
 }
 
 .item {
+  position: relative;
   min-width: 0;
+}
+
+.item[data-archivable] > [data-archive-control] {
+  position: absolute;
+  z-index: 1;
+  top: 32px;
+  right: 0;
+}
+
+.item[data-archivable]:first-child > [data-archive-control] {
+  top: 0;
+}
+
+.item[data-archivable] h2 {
+  box-sizing: border-box;
+  padding-right: 32px;
 }
 
 /* The bordered list of option rows under the "Options." label, with the text box as its last row. */
@@ -213,6 +230,18 @@
 }
 
 @media (pointer: coarse) {
+  .item[data-archivable] > [data-archive-control] {
+    top: 22px;
+  }
+
+  .item[data-archivable]:first-child > [data-archive-control] {
+    top: -10px;
+  }
+
+  .item[data-archivable] h2 {
+    padding-right: 52px;
+  }
+
   .markerButton {
     min-height: 44px;
   }

@@ -5,7 +5,9 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogState } from '../../src/client/contract.ts'
 import { urgencyRank } from '../../src/client/data/catalog.ts'
 import {
-  archivedGroups, decisionGroups, nestedSessionIds, openAge, openTotals, qaMatches, qaSessionIds, qaTotals, reportGroups, seenWith } from '../../src/client/page/model.ts'
+  archivedGroups, archivedItemGroups, decisionGroups, nestedSessionIds, openAge, openTotals, qaMatches, qaSessionIds, qaTotals, reportGroups, seenWith,
+} from '../../src/client/page/model.ts'
+import { archivedDecision } from './archive-fixtures.client.ts'
 import { OTHER, SID, summary } from './view-read-fixtures.client.ts'
 
 const THIRD = SessionId('session-three')
@@ -156,4 +158,13 @@ it('adds newly listed ids to what a visit has seen, and returns the same set whe
   expect([...seen]).toEqual(['dui_1', 'dui_2'])
   expect(seenWith(seen, groups)).toBe(seen)
   expect(seenWith(seen, [])).toBe(seen)
+})
+
+it('groups loaded archive records by sidebar order and nesting without sorting within a thread', () => {
+  const first = archivedDecision(1)
+  const second = archivedDecision(2, { sessionId: OTHER })
+  expect(archivedItemGroups([second, first], sessions(), { [OTHER]: SID })).toEqual([
+    { sessionId: SID, title: 'Manager', depth: 0, items: [first] },
+    { sessionId: OTHER, title: 'Report title', depth: 1, items: [second] },
+  ])
 })

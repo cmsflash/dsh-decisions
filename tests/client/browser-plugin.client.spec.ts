@@ -43,7 +43,7 @@ it('mounts the Remote, registers the copy, gives every area the same dependencie
   expect(areas.calls.map(call => call.area)).toEqual(['decisions', 'qa', 'page'])
   const deps = areas.calls[0]!.deps as AreaDeps
   for (const call of areas.calls) expect(call.deps).toBe(deps)
-  expect(Object.keys(deps)).toEqual(['catalog', 'bodies', 'actions', 'extensions', 'openItem'])
+  expect(Object.keys(deps)).toEqual(['catalog', 'archives', 'bodies', 'actions', 'extensions', 'openItem'])
   expect(locale.bind('decisions')('view.decisions')).toBe('Decisions')
   expect(locale.bind('decisions')('view.qa')).toBe('Q&A')
   await dispose()

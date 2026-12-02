@@ -8,6 +8,8 @@ import type { ThreadBodiesState } from '../contract.ts'
 import type { DecisionsViewInjected } from '../decisions/DecisionsView.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { liveQuestions } from '../data/catalog.ts'
+import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { qaMarkdownLabels } from './markdown.ts'
 import { QaFamily } from './QaFamily.tsx'
@@ -28,7 +30,8 @@ export type QaViewProps = ConvViewProps & InjectFace<QaViewInjected> & PropsLoca
 /** The families the view lists: those not dropped that still have a question, by number. */
 function listed(items: readonly ItemRecord[]): QaFamilyRecord[] {
   return items
-    .filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live' && item.entries.some(entry => entry.dropped === undefined))
+    .filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live'
+      && item.entries.some(entry => entry.dropped === undefined))
     .sort((a, b) => a.number - b.number)
 }
 
@@ -54,6 +57,7 @@ export function QaView(props: QaViewProps): ReactElement {
   const toolbar = props.useToolbar(identity)
   const panels = props.usePanels(identity)
   const labels = useMemo(() => qaMarkdownLabels(t), [t])
+  const archiveFocus = useArchiveFocus()
   const view = bodies.view
   const [titleHover, setTitleHover] = useState(false)
   const receipt = answerReceipt(view)
@@ -92,15 +96,22 @@ export function QaView(props: QaViewProps): ReactElement {
           {items.length > 0 && <ViewCount kind="qa">{t('qa.liveCount', { count: liveCount })}</ViewCount>}
           {items.length === 0 && <ItemMarkdown text={t('qa.empty')} labels={labels} />}
           {items.map(item => (
-            <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests} />
+            <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests}
+              onEmptyArchive={archiveFocus.focusArchive} />
           ))}
         </ItemDocument>
+        {requests.archivedSupported && (
+          <ArchivedItems scope={{ kind: 'qa', sessionId }} supported useArchive={props.useArchive}
+            open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
+            t={t} letterFor={() => letter} openFile={(_id, path, options) => { props.openFile?.(path, options) }}
+            openExternalLink={props.openExternalLink} />
+        )}
       </>
     )
   }
   return (
     <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
-      <div className={css.root} data-qa-view="">
+      <div ref={archiveFocus.root} className={css.root} data-qa-view="">
         <div className={css.scroll}>
           <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
             {extensionToolbar}

@@ -6,7 +6,7 @@ import { itemMarkdownLabels } from '../shared/ItemMarkdown.tsx'
 
 /** What every expanded page item reads from its owning surface. */
 export type PageItemFace = Pick<ViewExtensionRuntime,
-  'bodies' | 'statuses' | 'requests' | 'refresh' | 'openItem' | 'openFile' | 'openExternalLink' | 't'>
+  'bodies' | 'statuses' | 'requests' | 'refresh' | 'focusArchive' | 'openItem' | 'openFile' | 'openExternalLink' | 't'>
 
 /** Placeholder shown before a keyed body source has its first snapshot. */
 export const EMPTY_THREAD_BODIES: ThreadBodiesState = { status: 'loading', view: undefined }

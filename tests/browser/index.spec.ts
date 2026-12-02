@@ -735,6 +735,124 @@ describe('Decisions browser suite', () => {
     expect(decision(await fixture.thread(sessionId), 1).answers[0]?.words).toBe('A')
     expect(fakemodelRequests(fixture)).toBe(2)
   })
+  it.each([
+    { kind: 'decision', global: false, label: 'D1', tab: 'Decisions' },
+    { kind: 'qa', global: false, label: 'Q1', tab: 'Q&A' },
+    { kind: 'decision', global: true, label: 'D1', tab: 'Decisions' },
+    { kind: 'qa', global: true, label: 'Q1', tab: 'Q&A' },
+  ] as const)('archives and restores a $kind without waking the thread (global: $global)', async ({ kind, global, label, tab }) => {
+    const { sessionId } = await seeded({
+      decisions: [importedDecision(1, 'Archive without a turn')],
+      questions: [importedQuestion(1, 'Archive question without a turn?')],
+    })
+    const page = fixture.page
+    const requestCount = fakemodelRequests(fixture)
+    const targetId = (await fixture.thread(sessionId)).items.find(item => item.kind === kind && item.number === 1)?.id ?? ''
+    expect(targetId).not.toBe('')
+    if (global) await fixture.openGlobal()
+    else await fixture.openTab(tab)
+    await page.getByRole('button', { name: `Archive ${label}`, exact: true }).first().click()
+    await expect.poll(() => page.getByRole('button', { name: global ? 'Archived items (1)' : 'Archived (1)', exact: true }).count()).toBe(1)
+    expect(fakemodelRequests(fixture)).toBe(requestCount)
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    await page.getByRole('button', { name: global ? 'Archived items (1)' : 'Archived (1)', exact: true }).click()
+    await page.getByRole('button', { name: `Restore ${label}`, exact: true }).click()
+    await expect.poll(() => page.locator(`[data-item-id="${targetId}"], [data-page-item="${targetId}"]`).count()).toBeGreaterThan(0)
+    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent ?? '')).toContain(label)
+    await expect.poll(() => page.getByRole('button', { name: global ? 'Archived items (1)' : 'Archived (1)', exact: true }).count()).toBe(0)
+    const view = await fixture.thread(sessionId)
+    expect(view.items.some(item => item.kind === kind && item.number === 1)).toBe(true)
+    expect(fakemodelRequests(fixture)).toBe(requestCount)
+    if (global) {
+      const summary = kind === 'decision' ? '1 open in 1 threads; 0 waiting on a Report' : 'Live questions: 1; threads: 1; with new answers: 0'
+      expect(await page.getByText(summary).count()).toBeGreaterThan(0)
+    } else {
+      await expect.poll(() => page.locator(`[data-view-count="${kind === 'decision' ? 'decisions' : 'qa'}"]`).textContent()).toBe(`${kind === 'decision' ? 'Open decisions' : 'Live questions'}: 1`)
+    }
+  }, 90_000)
+
+  it('keeps a done decision for the visit, lists only its archive after reload, and restores it live', async () => {
+    const { sessionId } = await seeded({ decisions: [importedDecision(1, 'Publish the rollout'), importedDecision(2, 'Formatting reference')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    expect(await page.getByRole('button', { name: /^Archived \(/u }).count()).toBe(0)
+    const item = page.locator('[data-decision="D1"]')
+    fixture.model.script = [
+      toolReply('update_decision', { id: 'D1', action: 'acting', consequence: 'Publishing the rollout.' }),
+      toolReply('update_decision', { id: 'D1', action: 'done', consequence: 'Published the rollout.' }),
+      textReply(),
+    ]
+    const top = (await item.boundingBox())!.y
+    await item.locator('[data-option="A"]').click()
+    await item.locator('[data-marker="carried_out"]').waitFor({ timeout: 30_000 })
+    expect(await item.locator('[data-marker="carried_out"]').innerText()).toBe('D1 · A · Published the rollout.')
+    expect(Math.abs((await item.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 1')
+    await expect.poll(() => page.getByRole('button', { name: 'Archived (1)', exact: true }).count()).toBe(1)
+    await page.reload({ waitUntil: 'load' })
+    await fixture.openTab('Decisions')
+    expect(await page.locator('[data-decision="D1"]').count()).toBe(0)
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).click()
+    const row = page.locator('[data-archive-item]').filter({ has: page.getByRole('button', { name: 'Restore D1', exact: true }) })
+    expect(await row.count()).toBe(1)
+    expect(await row.innerText()).toContain('Done ')
+    await row.getByRole('button', { name: 'D1. Publish the rollout', exact: true }).click()
+    expect(await row.locator('h2').innerText()).toBe('D1. Publish the rollout')
+    await plainParagraph(page, '[data-archive-item] [data-item-document] p', '[data-decision="D2"] p')
+    expect(await row.innerText()).toContain('Published the rollout.')
+    expect(await row.locator('[data-option], textarea').count()).toBe(0)
+    await row.getByRole('button', { name: 'Restore D1', exact: true }).click()
+    await page.locator('[data-decision="D1"] h2').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 2')
+    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent)).toBe('D1. Publish the rollout')
+    expect(decision(await fixture.thread(sessionId), 1).state).toBe('open')
+  }, 90_000)
+
+  it('drops a question family, finds it in Q&A archive and restores it by number', async () => {
+    const { sessionId } = await seeded({ questions: [importedQuestion(1, 'Drop this family?')] })
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    fixture.model.script = [toolReply('drop_items', { ids: ['Q1'], words: 'Drop Q1' }), textReply()]
+    await fixture.prompt(sessionId, 'Drop Q1')
+    await fixture.waitModel('Drop Q1')
+    await expect.poll(() => page.getByRole('button', { name: 'Archived (1)', exact: true }).count()).toBe(1)
+    expect(await page.locator('[data-qa="Q1"]').count()).toBe(0)
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).click()
+    expect(await page.locator('[data-archive-item]').innerText()).toContain('Dropped ')
+    await page.getByRole('button', { name: 'Restore Q1', exact: true }).click()
+    await page.locator('[data-qa="Q1"]').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.locator('[data-view-count="qa"]').textContent()).toBe('Live questions: 1')
+    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent)).toContain('Q1')
+    expect((await fixture.thread(sessionId)).items.some(item => item.kind === 'qa' && item.number === 1 && item.state === 'live')).toBe(true)
+  }, 90_000)
+
+  it('keeps archive and restore controls 44px at 390px with no horizontal overflow', async () => {
+    await seeded({
+      decisions: [importedDecision(1, 'Touch archive decision with a long but wrapping title')],
+      questions: [importedQuestion(1, 'Touch archive question with a long but wrapping question?')], touch: true,
+    })
+    const page = fixture.page
+    await fixture.openTab('Decisions', page, true)
+    const archive = page.getByRole('button', { name: 'Archive D1', exact: true })
+    expect(await archive.evaluate(button => [button.getBoundingClientRect().width, button.getBoundingClientRect().height])).toEqual([44, 44])
+    await archive.tap()
+    const disclosure = page.getByRole('button', { name: 'Archived (1)', exact: true })
+    expect(await disclosure.evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    await disclosure.tap()
+    const restore = page.getByRole('button', { name: 'Restore D1', exact: true })
+    expect(await restore.evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await restore.tap()
+    await page.locator('[data-decision="D1"]').waitFor({ timeout: 30_000 })
+    await fixture.openTab('Q&A', page, true)
+    const archiveQa = page.getByRole('button', { name: 'Archive Q1', exact: true })
+    expect(await archiveQa.evaluate(button => button.getBoundingClientRect().height)).toBe(44)
+    await archiveQa.tap()
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).tap()
+    await page.getByRole('button', { name: 'Restore Q1', exact: true }).tap()
+    await page.locator('[data-qa="Q1"]').waitFor({ timeout: 30_000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

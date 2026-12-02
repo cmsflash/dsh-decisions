@@ -3,30 +3,67 @@ import { useMemo, useState, type ReactElement } from 'react'
 import { IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { familyMarkdown, joined } from '../../host/markdown.ts'
-import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
-import { answeredEntries, qaWords } from '../shared/words.ts'
+import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { QaEntries } from '../qa/QaEntries.tsx'
 import css from './page.module.css'
 import { qaMatches } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 
 const BATCH_SIZE = 20
 
-function QaFamilyResult({ item, label, t }: { readonly item: QaFamilyRecord; readonly label: string; readonly t: PageItemFace['t'] }): ReactElement {
-  const labels = useMemo(() => pageMarkdownLabels(t), [t])
-  const words = useMemo(() => qaWords(t), [t])
-  const answered = answeredEntries(item.entries)
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function QaFamilyResult({ item, label, face }: {
+  readonly item: QaFamilyRecord
+  readonly label: string
+  readonly face: PageItemFace
+}): ReactElement | null {
+  const [expanded, setExpanded] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [removed, setRemoved] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const labels = useMemo(() => pageMarkdownLabels(face.t), [face.t])
+  if (removed) return null
+  const title = item.entries[0]?.question ?? item.about ?? label
+  const heading = expanded ? label : `${label}. ${title}`
+  const archive = async (): Promise<boolean> => {
+    setFailure(null)
+    setPending(true)
+    try {
+      const result = await face.requests.archive({ itemId: item.id })
+      if (!result.ok) {
+        setFailure(result.error.message)
+        return false
+      }
+    } catch (error: unknown) {
+      setFailure(messageOf(error))
+      return false
+    } finally {
+      setPending(false)
+    }
+    setRemoved(true)
+    return true
+  }
   return (
-    <details className={css.qaFamily}>
-      <summary>{`${label}. ${item.entries[0]?.question ?? item.about ?? label}`}</summary>
-      <ItemDocument>
-        {familyMarkdown(item, label, words).map(entry => (
-          <section key={entry.index} data-qa-entry={entry.index}>
-            <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={labels} />
-          </section>
-        ))}
-      </ItemDocument>
-    </details>
+    <article className={css.summaryRow} data-page-item={item.id}>
+      <div className={css.summaryHeading}>
+        <button type="button" className={css.summaryToggle} aria-label={heading} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
+          <span className={css.itemLabel}>{heading}</span>
+        </button>
+        <button type="button" className={css.openThread} onClick={() => { face.openItem(item.sessionId) }}>{face.t('page.openThread')}</button>
+        {!expanded && face.requests.archiveSupported && (
+          <ArchiveButton itemId={item.id} label={label} t={face.t} pending={pending} onArchive={archive} onEmpty={face.focusArchive} />
+        )}
+      </div>
+      {failure !== null && <div className={css.notice} role="alert">{failure}</div>}
+      <div className={css.expanded} hidden={!expanded}><ItemDocument>
+          <QaEntries item={item} label={label} t={face.t} labels={labels}
+            entryIds="index" archive={expanded && face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined} />
+      </ItemDocument></div>
+    </article>
   )
 }
 
@@ -52,12 +89,7 @@ function QaThread({ sessionId, title, query, face }: {
     <ItemMarkdownScope openFile={openFile} openExternalLink={face.openExternalLink}>
       <section className={css.threadGroup}>
         <h3 className={css.threadTitle}>{title}</h3>
-        {families.map(item => (
-          <div key={item.id}>
-            <QaFamilyResult item={item} label={`${letter}${item.number}`} t={face.t} />
-            <button type="button" className={css.openThread} onClick={() => { face.openItem(sessionId) }}>{face.t('page.openThread')}</button>
-          </div>
-        ))}
+        {families.map(item => <QaFamilyResult key={item.id} item={item} label={`${letter}${item.number}`} face={face} />)}
       </section>
     </ItemMarkdownScope>
   )

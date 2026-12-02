@@ -4,12 +4,15 @@ import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-sto
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { verbatim } from '../../host/markdown.ts'
+import type { DecisionItemId } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AreaDeps, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps,
+  AreaDeps, ArchiveListState, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps,
 } from '../contract.ts'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { listedOpenDecisions } from '../data/catalog.ts'
+import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { DecisionItem } from './DecisionItem.tsx'
 import css from './decisions.module.css'
@@ -27,6 +30,7 @@ export interface DecisionsViewInjected {
     title: ObservableSnapshot<string>
     toolbar: ObservableSnapshot<readonly ExtensionEntry<ComponentType<ViewExtensionProps>>[]>
     panels: ObservableSnapshot<readonly ExtensionEntry<ComponentType<ViewExtensionProps>>[]>
+    archive: ObservableSnapshot<ArchiveListState>
   }
   /** Open a local file link of an item; while absent, local links stay text. */
   openFile: ((path: string, options?: { line?: number }) => void) | undefined
@@ -36,6 +40,10 @@ export interface DecisionsViewInjected {
   requests: DecisionsActions
   /** Fetch this thread's item bodies again. */
   refresh: () => void
+  openArchive: () => void
+  closeArchive: () => void
+  moreArchive: () => void
+  restoreArchive: (itemId: DecisionItemId) => Promise<boolean>
 }
 
 /** Additional sources the Decisions view supplies to page extensions. */
@@ -78,6 +86,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
     wrap: t('decisions.markdown.wrap'), unwrap: t('decisions.markdown.unwrap'), footnotes: t('decisions.markdown.footnotes'),
   }), [t])
+  const archiveFocus = useArchiveFocus()
   const view = bodies.view
   const all = useMemo(() => (view?.items ?? []).map(item => item.kind === 'decision' ? latestRecord(item, ui[item.id]?.record) : item), [view, ui])
   const items = shownDecisions(all, seen)
@@ -119,9 +128,15 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
           {items.length === 0 && <ItemMarkdown text={t('decisions.empty')} labels={labels} />}
           {items.map(item => (
             <DecisionItem key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} from="view"
-              ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests} />
+              ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests}
+              onEmptyArchive={archiveFocus.focusArchive} />
           ))}
         </ItemDocument>
+        {requests.archivedSupported && (
+          <ArchivedItems scope={{ kind: 'decision', sessionId }} supported useArchive={props.useArchive}
+            open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
+            t={t} letterFor={() => letter} openFile={props.openFileThread} openExternalLink={props.openExternalLink} />
+        )}
       </>
     )
   }
@@ -129,11 +144,12 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
     catalog: props.useCatalog, sessions: props.useSessions, workspaces: props.useWorkspaces, statuses: props.useSessionStatus,
     bodies: props.useThreadBodies, includeReports: props.useReportPreferences,
     setIncludeReports: props.setIncludeReports, requests, refresh: props.refreshThread, openItem: props.openItem,
+    focusArchive: archiveFocus.focusArchive,
     openFile: props.openFileThread, openExternalLink: props.openExternalLink, t,
   }
   return (
     <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
-      <div className={css.root} data-decisions-view="">
+      <div ref={archiveFocus.root} className={css.root} data-decisions-view="">
         <div className={css.scroll}>
           <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
             {toolbar.length > 0 && (

@@ -32,12 +32,12 @@ const TYPED = [
 function item(overrides: Partial<DecisionRecord> = {}) {
   return render(
     <DecisionItem item={decision(8, overrides)} label="D8" t={t} labels={labels} from="view" ui={IDLE_ITEM} onUi={() => {}}
-      requests={{} as DecisionsActions} />,
+      requests={{} as DecisionsActions} onEmptyArchive={() => {}} />,
   )
 }
 
 function family(record: QaFamilyRecord) {
-  return render(<QaFamily item={record} label="Q1" t={t} labels={labels} actions={{} as DecisionsActions} />)
+  return render(<QaFamily item={record} label="Q1" t={t} labels={labels} actions={{} as DecisionsActions} onEmptyArchive={() => {}} />)
 }
 
 it.each(TYPED)('shows a follow-up question exactly as it was typed: %s', (typed) => {

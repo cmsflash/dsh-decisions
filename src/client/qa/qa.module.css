@@ -89,7 +89,36 @@
 }
 
 .item {
+  position: relative;
   min-width: 0;
+}
+
+.qaEntry,
+.qaEntryWithControl {
+  position: relative;
+  min-width: 0;
+}
+
+.qaEntryWithControl > [data-archive-control] {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  right: 0;
+}
+
+.qaEntryWithControl > div > div > p:first-child {
+  box-sizing: border-box;
+  padding-right: 32px;
+}
+
+@media (pointer: coarse) {
+  .qaEntryWithControl > [data-archive-control] {
+    top: 6px;
+  }
+
+  .qaEntryWithControl > div > div > p:first-child {
+    padding-right: 52px;
+  }
 }
 
 /* The conversation's scroll body is the scroller and the docked composer lies over its bottom edge: a control that

@@ -1,4 +1,4 @@
-/** The emitted Web bundle is app-hosted only and keeps its five stylesheets private per file. */
+/** The emitted Web bundle is app-hosted only and keeps its stylesheets private per file. */
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -74,10 +74,13 @@ it('emits CSS Modules selectors, including the macOS page clearance, with no wra
 
 it('gives repeated class names within each file distinct names between files', async () => {
   const bundle = await readFile(new URL('../../lib/client.js', import.meta.url), 'utf8')
-  for (const file of ['decisions/decisions.module.css', 'qa/qa.module.css', 'page/page.module.css', 'shared/ItemMarkdown.module.css', 'shared/InlineInput.module.css']) {
+  for (const file of [
+    'archive/archive.module.css', 'decisions/decisions.module.css', 'qa/qa.module.css', 'page/page.module.css',
+    'shared/ArchiveButton.module.css', 'shared/ItemMarkdown.module.css', 'shared/InlineInput.module.css',
+  ]) {
     expect(bundle).toContain(`src/client/${file}`)
   }
-  for (const prefix of ['decisions_', 'qa_', 'page_', 'ItemMarkdown_', 'InlineInput_']) {
+  for (const prefix of ['archive_', 'decisions_', 'qa_', 'page_', 'ArchiveButton_', 'ItemMarkdown_', 'InlineInput_']) {
     expect(bundle).toContain(`"${prefix}`)
   }
 })

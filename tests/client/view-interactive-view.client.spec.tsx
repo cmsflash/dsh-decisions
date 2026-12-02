@@ -7,7 +7,7 @@ import type { ConversationFocus } from '@deepseek-ai/dsh-client-ui-conversation/
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { DecisionRecord, ItemRecord } from '../../src/host/types.ts'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi, type Mock } from 'vitest'
 import type { CatalogState, DecisionsActions, ThreadBodiesState } from '../../src/client/contract.ts'
 import { DecisionsView, type DecisionsViewInjected, type DecisionsViewProps } from '../../src/client/decisions/DecisionsView.tsx'
 import { formatTime } from '../../src/client/decisions/format.ts'
@@ -16,8 +16,9 @@ import { createDecisionsViewStore } from '../../src/client/decisions/view-store.
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { SWALLOW_MS } from '../../src/client/shared/swallowClicks.ts'
-import { decision, followUp, SID, threadSummary } from './view-read-fixtures.client.ts'
+import { decision, followUp, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 import { answer, ANSWERED_AT, delivery, FAILED, ok } from './view-interactive-fixtures.client.ts'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 afterEach(() => {
   cleanup()
@@ -37,6 +38,20 @@ const settle = (): Promise<void> => act(async () => { await Promise.resolve() })
 const afterSend = (): Promise<void> => act(async () => { await new Promise((resolve) => { setTimeout(resolve, SWALLOW_MS + 20) }) })
 
 type BenchRequest = { view: string; focus: ConversationFocus }
+interface MockActions {
+  archiveSupported: boolean
+  archivedSupported: boolean
+  archive: Mock<DecisionsActions['archive']>
+  archived: Mock<DecisionsActions['archived']>
+  archivedCount: Mock<DecisionsActions['archivedCount']>
+  restore: Mock<DecisionsActions['restore']>
+  answer: Mock<DecisionsActions['answer']>
+  cancelAnswer: Mock<DecisionsActions['cancelAnswer']>
+  followUp: Mock<DecisionsActions['followUp']>
+  ask: Mock<DecisionsActions['ask']>
+  markSeen: Mock<DecisionsActions['markSeen']>
+  enable: Mock<DecisionsActions['enable']>
+}
 
 function bench(initial: ThreadBodiesState, options: { hover?: boolean; viewRequest?: BenchRequest | null } = {}) {
   vi.stubGlobal('matchMedia', () => ({ matches: options.hover === false, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -45,10 +60,14 @@ function bench(initial: ThreadBodiesState, options: { hover?: boolean; viewReque
   const status = createSnapshotStore(new Map<string, { running: boolean | undefined }>())
   const extensions = createViewExtensions()
   const store = createDecisionsViewStore().create()
-  const requests = {
+  const requests: MockActions = {
+    archiveSupported: false, archivedSupported: false,
+    archive: vi.fn<DecisionsActions['archive']>(), archived: vi.fn<DecisionsActions['archived']>(),
+    archivedCount: vi.fn<DecisionsActions['archivedCount']>(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn<DecisionsActions['answer']>(), cancelAnswer: vi.fn<DecisionsActions['cancelAnswer']>(),
-    followUp: vi.fn<DecisionsActions['followUp']>(), enable: vi.fn<DecisionsActions['enable']>(),
-  }
+    followUp: vi.fn<DecisionsActions['followUp']>(), ask: vi.fn<DecisionsActions['ask']>(),
+    markSeen: vi.fn<DecisionsActions['markSeen']>(), enable: vi.fn<DecisionsActions['enable']>(),
+  } satisfies MockActions
   const completeViewRequest = vi.fn()
   const props = {
     t, sessionId: SID, refresh: vi.fn(), openExternalLink: vi.fn(), openFile: vi.fn(), requests, actions: store.actions,
@@ -59,7 +78,7 @@ function bench(initial: ThreadBodiesState, options: { hover?: boolean; viewReque
   } as never as DecisionsViewProps
   const view = render(<DecisionsView {...props} />)
   const run = (running: boolean | undefined): void => { act(() => { status.set(new Map([[SID, { running }]])) }) }
-  return { view, props, bodies, store, requests, completeViewRequest, extensions, run }
+  return { view, props, bodies, catalog, store, requests, completeViewRequest, extensions, run }
 }
 
 it('sends the bare letter of a clicked option whatever is in the box, and shows the row pending until the request returns', async () => {
@@ -337,6 +356,24 @@ it('keeps an answer the thread finished in its row for the rest of the visit', (
   expect(document.querySelector('[data-decision="D7"]')).toBeNull()
 })
 
+it('removes an archived decision locally and renders it again when the stream restores the same id', async () => {
+  const b = bench(ready(decision(7)))
+  b.requests.archiveSupported = true
+  b.requests.archive = vi.fn(async () => ok({ ...decision(7), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D7' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-decision="D7"]')).toBeNull() })
+  act(() => {
+    b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+    b.bodies.set(ready())
+  })
+  expect(document.querySelector('[data-decision="D7"]')).toBeNull()
+  act(() => {
+    b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(7)]]]) })
+    b.bodies.set(ready(decision(7)))
+  })
+  expect(await screen.findByRole('heading', { level: 2, name: 'D7. Decision 7' })).toBeTruthy()
+})
+
 it('declares the view store on the tab registration and injects the requests', async () => {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
@@ -344,9 +381,10 @@ it('declares the view store on the tab registration and injects the requests', a
   ctx.slots.register({ name: 'root', children: { 'conversation.view': { kind: 'list', scope: 'session' } } } as never, () => null)
   ctx.provide('sessions', { list: createSnapshotStore({ byId: {} }) } as never)
   ctx.provide('locale', { bind: () => t } as never)
+  const archive = archiveDeps()
   const deps = {
     catalog: { state: createSnapshotStore({}), start: () => () => {} }, bodies: { of: () => createSnapshotStore({}), refresh: () => {} },
-    actions: { answer: vi.fn() }, extensions: createViewExtensions(), openItem: vi.fn(),
+    actions: { answer: vi.fn() }, archives: archive.source, extensions: createViewExtensions(), openItem: vi.fn(),
   }
   await ctx.plugin({ inject: ['slots', 'sessions', 'locale'], apply: (inner: Context) => { mountDecisionsArea(inner, deps as never) } }).await()
   const entry = ctx.slots.entries('conversation.view')[0]!

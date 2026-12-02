@@ -8,11 +8,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type {} from '@dsh-external/dsh-decisions/remote'
+import type {} from '../host/remote-contribution.ts'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import type { AreaDeps, AreaMount } from './contract.ts'
 import { createActions } from './data/actions.ts'
 import { createCatalogSource } from './data/catalog.ts'
+import { createArchiveSource } from './data/archive.ts'
 import { createThreadBodies } from './data/threads.ts'
 import { mountDecisionsArea } from './decisions/mount.ts'
 import { createViewExtensions } from './extensions.ts'
@@ -45,8 +46,10 @@ export async function mountDecisions(ctx: Context, contribution: TypertRemoteCon
 function registerUi(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('decisions', dictionaries), 'decisions: locale')
   const catalog = createCatalogSource(ctx)
+  const archives = createArchiveSource(ctx, catalog)
   const deps: AreaDeps = {
     catalog,
+    archives,
     bodies: createThreadBodies(ctx, catalog),
     actions: createActions(ctx),
     extensions: createViewExtensions(),
@@ -54,5 +57,6 @@ function registerUi(ctx: Context): void {
       ctx.uiWorkspace.openSession(sessionId)
     },
   }
+  ctx.effect(() => archives.start(), 'decisions: archive refresh')
   for (const mount of AREAS) mount(ctx, deps)
 }

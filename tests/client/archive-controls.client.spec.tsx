@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+/** Archive controls on live items, their guard, focus and localization. */
+import { useState } from 'react'
+import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { DecisionItem } from '../../src/client/decisions/DecisionItem.tsx'
+import { IDLE_ITEM, type ItemUi } from '../../src/client/decisions/view-store.ts'
+import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
+import { DecisionSummaryRow } from '../../src/client/page/DecisionRows.tsx'
+import { QaFamily } from '../../src/client/qa/QaFamily.tsx'
+import { itemMarkdownLabels } from '../../src/client/shared/ItemMarkdown.tsx'
+import { focusItemHeading, focusRestoredHeading, useArchiveFocus } from '../../src/client/shared/archive-focus.ts'
+import { itemId, decision, SID, summary } from './view-read-fixtures.client.ts'
+import { qaFamily } from './qa-view-fixtures.client.ts'
+import { archivedDecision } from './archive-fixtures.client.ts'
+import { answer, ok } from './view-interactive-fixtures.client.ts'
+import { pageBench } from './global-page-fixtures.client.tsx'
+import type { CatalogState, DecisionsActions } from '../../src/client/contract.ts'
+import type { DecisionRecord } from '../../src/host/types.ts'
+import { dictionaries } from '../../src/client/locales/index.ts'
+
+const t = makeTranslate(dictionaries.en)
+const labels = itemMarkdownLabels({ copy: 'Copy', copied: 'Copied', code: 'Code', wrap: 'Wrap', unwrap: 'Unwrap', footnotes: 'Footnotes' })
+const failed = (message: string) => ({ ok: false, error: { message } }) as never
+
+function actions(supported = true) {
+  return {
+    archiveSupported: supported, archivedSupported: supported,
+    archive: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn(),
+    answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
+  } as DecisionsActions
+}
+
+function completeFace(b: ReturnType<typeof pageBench>) {
+  return { ...b.face, t, focusArchive: vi.fn(), openItem: b.openItem, openFile: b.openFile, openExternalLink: b.openExternalLink, refresh: b.refresh }
+}
+
+function DecisionHarness({ record, requests, onEmpty }: {
+  readonly record: DecisionRecord
+  readonly requests: DecisionsActions
+  readonly onEmpty: () => void
+}) {
+  const [ui, setUi] = useState<ItemUi>(IDLE_ITEM)
+  return <DecisionItem item={record} label={`D${record.number}`} t={t} labels={labels} from="view" ui={ui}
+    onUi={patch => { setUi(current => ({ ...current, ...patch })) }} requests={requests} onEmptyArchive={onEmpty} />
+}
+
+function DecisionList({ requests }: { readonly requests: DecisionsActions }) {
+  const [items, setItems] = useState<Record<string, ItemUi>>({})
+  return <div data-decisions-view="">{[decision(1), decision(2)].map(record => (
+    <DecisionItem key={record.id} item={record} label={`D${record.number}`} t={t} labels={labels} from="view"
+      ui={items[record.id] ?? IDLE_ITEM} onUi={patch => { setItems(current => ({ ...current, [record.id]: { ...IDLE_ITEM, ...current[record.id], ...patch } })) }}
+      requests={requests} onEmptyArchive={() => {}} />
+  ))}</div>
+}
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  document.body.replaceChildren()
+})
+
+it('archives an open decision at once, removes it without a marker, and focuses the disclosure when it was last', async () => {
+  const requests = actions()
+  requests.archive = vi.fn(async () => ok(archivedDecision(1)))
+  const onEmpty = vi.fn()
+  render(<DecisionHarness record={decision(1)} requests={requests} onEmpty={onEmpty} />)
+  const button = screen.getByRole('button', { name: 'Archive D1' })
+  fireEvent.click(button)
+  await vi.waitFor(() => { expect(document.querySelector('[data-decision="D1"]')).toBeNull() })
+  expect(requests.archive).toHaveBeenCalledExactlyOnceWith({ itemId: itemId('dui_1') })
+  expect(onEmpty).toHaveBeenCalledOnce()
+})
+
+it('keeps an open decision with the Host reason on either archive failure', async () => {
+  vi.useFakeTimers()
+  const requests = actions()
+  requests.archive = vi.fn()
+    .mockResolvedValueOnce(failed('The thread is archived.'))
+    .mockRejectedValueOnce(new Error('offline'))
+  render(<DecisionHarness record={decision(1)} requests={requests} onEmpty={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('The thread is archived.') })
+  await vi.advanceTimersByTimeAsync(501)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+  expect(document.querySelector('[data-decision="D1"]')).toBeTruthy()
+  expect(requests.archive).toHaveBeenCalledTimes(2)
+})
+
+it('ignores a second quick archive click after a row moves and focuses the next heading', async () => {
+  vi.useFakeTimers()
+  const requests = actions()
+  requests.archive = vi.fn(async () => ok(archivedDecision(1)))
+  render(<DecisionList requests={requests} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.advanceTimersByTimeAsync(100)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D2' }))
+  await vi.waitFor(() => { expect(requests.archive).toHaveBeenCalledOnce() })
+  expect(document.querySelector('[data-decision="D1"]')).toBeNull()
+  expect(document.activeElement?.textContent).toBe('D2. Decision 2')
+  expect(screen.queryByRole('button', { name: 'Archive D2' })).not.toHaveProperty('disabled', true)
+})
+
+it('uses the Q&A first line for the same action and keeps its failure line', async () => {
+  const requests = actions()
+  requests.archive = vi.fn(async () => ok({ ...qaFamily(1), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const }))
+  const onEmpty = vi.fn()
+  render(<QaFamily item={qaFamily(1, { entries: [
+    { index: 0, question: 'First?', askedAt: '2026-11-28T10:00:00.000Z', askedIn: 'chat' },
+    { index: 1, question: 'Second?', askedAt: '2026-11-28T11:00:00.000Z', askedIn: 'chat' },
+  ] })} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={onEmpty} />)
+  expect(screen.getAllByRole('button', { name: 'Archive Q1' })).toHaveLength(1)
+  expect(document.querySelector('[data-qa-entry="Q1.1"] [data-archive-control]')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-qa="Q1"]')).toBeNull() })
+  expect(onEmpty).toHaveBeenCalledOnce()
+  cleanup()
+  const failing = actions()
+  failing.archive = vi.fn().mockResolvedValueOnce(failed('Cannot archive Q1'))
+  render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={failing} onEmptyArchive={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Cannot archive Q1') })
+  expect(document.querySelector('[data-qa="Q1"]')).toBeTruthy()
+})
+
+it('omits controls on unsupported Hosts and held markers, and has distinct localized copy in all eight locales', () => {
+  const archivedThread = pageBench()
+  archivedThread.actions.archiveSupported = true
+  render(<DecisionSummaryRow summary={summary(1)} archived {...completeFace(archivedThread)} />)
+  expect(screen.queryByRole('button', { name: 'Archive D1' })).toBeNull()
+  cleanup()
+  render(<>
+    <DecisionHarness record={decision(1)} requests={actions(false)} onEmpty={vi.fn()} />
+    <DecisionHarness record={decision(2, { state: 'answered', answers: [answer()] })} requests={actions()} onEmpty={vi.fn()} />
+  </>)
+  expect(screen.queryByRole('button', { name: /Archive D/u })).toBeNull()
+  for (const [locale, dictionary] of Object.entries(dictionaries)) {
+    expect(dictionary['archive.action'].length).toBeGreaterThan(0)
+    expect(dictionary['archive.action']).not.toBe('archive.action')
+    expect(dictionary['archive.pageLabel']).not.toBe(dictionary['page.archivedSection'])
+    expect(dictionary['archive.restore'].length).toBeGreaterThan(0)
+    expect(locale).not.toBe('')
+  }
+})
+
+it('puts Open in thread before Archive on a collapsed global decision, and archives from the expanded heading too', async () => {
+  const b = pageBench()
+  b.setBodies(SID, [decision(1)])
+  b.actions.archiveSupported = true
+  b.actions.archive = vi.fn(async () => ok(archivedDecision(1)))
+  const face = completeFace(b)
+  render(<DecisionSummaryRow summary={summary(1)} {...face} />)
+  const buttons = screen.getAllByRole('button').map(button => button.textContent || button.getAttribute('aria-label'))
+  expect(buttons.indexOf('Open in thread')).toBeLessThan(buttons.indexOf('Archive D1'))
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.getAllByRole('button', { name: 'Archive D1' })).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-page-item="dui_1"]')).toBeNull() })
+  expect(b.actions.archive).toHaveBeenCalledExactlyOnceWith({ itemId: 'dui_1' })
+})
+
+it('keeps a collapsed global decision and shows an archive error instead of removing it', async () => {
+  const b = pageBench()
+  b.setBodies(SID, [decision(1)])
+  b.actions.archiveSupported = true
+  b.actions.archive = vi.fn().mockResolvedValueOnce(failed('Archive refused')).mockRejectedValueOnce(new Error('offline'))
+  render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Archive refused') })
+  expect(document.querySelector('[data-page-item="dui_1"]')).toBeTruthy()
+  cleanup()
+  const second = pageBench()
+  second.setBodies(SID, [decision(1)])
+  second.actions.archiveSupported = true
+  second.actions.archive = b.actions.archive
+  render(<DecisionSummaryRow summary={summary(1)} {...completeFace(second)} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+})
+
+it('archives a global Q&A row collapsed and expanded, with Open in thread before the icon', async () => {
+  const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Question?' } )]]]) }
+  const b = pageBench(state)
+  b.actions.archiveSupported = true
+  b.actions.archivedSupported = false
+  b.actions.archive = vi.fn(async () => ok({ ...qaFamily(1), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const }))
+  b.setBodies(SID, [qaFamily(1)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  const controls = screen.getAllByRole('button').map(button => button.textContent || button.getAttribute('aria-label'))
+  expect(controls.indexOf('Open in thread')).toBeLessThan(controls.indexOf('Archive Q1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Q1. Question 0?' }))
+  expect(screen.getAllByRole('button', { name: 'Archive Q1' })).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-page-item]')).toBeNull() })
+  expect(b.actions.archive).toHaveBeenCalledExactlyOnceWith({ itemId: 'dui_qa_1' })
+})
+
+function FocusHarness({ withArchive }: { readonly withArchive: boolean }) {
+  const focus = useArchiveFocus()
+  return <section ref={focus.root}>
+    <button type="button" onClick={focus.focusArchive}>Empty</button>
+    {withArchive && <button type="button" data-archive-disclosure="decision">Archived</button>}
+  </section>
+}
+
+it('focuses the disclosure when it appears and covers every live heading target', async () => {
+  const view = render(<FocusHarness withArchive={false} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Empty' }))
+  expect(document.activeElement?.textContent).not.toBe('Archived')
+  view.rerender(<FocusHarness withArchive />)
+  await vi.waitFor(() => { expect(document.activeElement?.textContent).toBe('Archived') })
+  expect(focusRestoredHeading(itemId('missing'))).toBe(false)
+  const lone = document.createElement('article')
+  document.body.append(lone)
+  expect(focusItemHeading(lone)).toBe(false)
+  const live = document.createElement('article')
+  live.dataset.itemId = 'dui_live'
+  live.innerHTML = '<section data-qa-entry="Q1"><strong>Q1 (time).</strong></section>'
+  document.body.append(live)
+  expect(focusRestoredHeading('dui_live' as never)).toBe(true)
+  expect(document.activeElement?.textContent).toBe('Q1 (time).')
+  expect(focusRestoredHeading(itemId('missing'))).toBe(false)
+})

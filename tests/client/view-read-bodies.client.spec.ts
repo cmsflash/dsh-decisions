@@ -21,7 +21,8 @@ function bench() {
   })
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  ctx.provide('remote', { decisions: { thread } })
+  const item = vi.fn()
+  ctx.provide('remote', { decisions: { thread, item } })
   const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
   const bodies = createThreadBodies(ctx, { state, start: () => () => {} })
   const frame = (next: Parameters<typeof applyFrame>[1]): void => { state.set(applyFrame(state.getSnapshot(), next)) }
@@ -30,7 +31,7 @@ function bench() {
     await pending[index]!.promise
     await Promise.resolve()
   }
-  return { bodies, thread, frame, settle }
+  return { bodies, thread, item, frame, settle }
 }
 
 const view = (...numbers: number[]): ThreadView => ({ thread: threadSummary(), items: numbers.map(number => decision(number)) })
@@ -126,4 +127,44 @@ it('forgets a thread nobody watches: no refetch, no late result, and a fresh fet
   await b.settle(1, ok(view(2)))
   expect(source.getSnapshot()).toEqual({ status: 'ready', view: view(2) })
   again()
+})
+
+it('keeps a previously shown finished decision with its final consequence while the live thread omits it', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  source.subscribe(() => {})
+  await b.settle(0, ok(view(1, 2)))
+  b.item.mockResolvedValueOnce({ ok: true, value: {
+    ...decision(1, {
+      state: 'answered', answers: [{ id: 'dua_1' as never, at: 'now', words: 'A', options: ['A'], revision: 1, givenIn: 'view' }],
+      consequence: { status: 'done', text: 'Published the rollout', at: 'later' }, updatedAt: 'later',
+    }),
+    archivedAt: 'later', archivedReason: 'done',
+  } })
+  b.frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'later' }) })
+  expect(b.item).toHaveBeenCalledExactlyOnceWith({ id: itemId('dui_1'), withArchive: true })
+  await b.settle(1, ok(view(2, 3)))
+  expect(source.getSnapshot().status).toBe('ready')
+  expect(source.getSnapshot().view?.items.map(item => item.id)).toEqual(['dui_1', 'dui_2', 'dui_3'])
+  expect(source.getSnapshot().view?.items[0]).toMatchObject({ state: 'answered', consequence: { status: 'done', text: 'Published the rollout' } })
+  b.frame({ type: 'item-removed', id: itemId('dui_1'), sessionId: SID })
+  await b.settle(2, ok(view(2, 3)))
+  expect(b.item).toHaveBeenCalledOnce()
+  expect(source.getSnapshot().view?.items.map(item => item.id)).toEqual(['dui_2', 'dui_3'])
+})
+
+it('retains the previous held body when the opt-in finished-item read fails', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  source.subscribe(() => {})
+  await b.settle(0, ok(view(1)))
+  b.item.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/unavailable', message: 'down' } })
+  b.frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'later' }) })
+  await b.settle(1, ok(view(2)))
+  expect(source.getSnapshot().status).toBe('error')
+  expect(source.getSnapshot().view?.items).toEqual(view(1, 2).items)
+  b.item.mockResolvedValueOnce({ ok: true, value: null })
+  b.frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'latest' }) })
+  await b.settle(2, ok(view(2)))
+  expect(source.getSnapshot().view?.items).toEqual(view(2).items)
 })

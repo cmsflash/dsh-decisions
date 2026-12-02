@@ -9,7 +9,8 @@ import css from './page.module.css'
 function face(runtime: ViewExtensionRuntime) {
   return {
     bodies: runtime.bodies, statuses: runtime.statuses,
-    requests: runtime.requests, refresh: runtime.refresh, openItem: runtime.openItem, openFile: runtime.openFile,
+    requests: runtime.requests, refresh: runtime.refresh, focusArchive: runtime.focusArchive,
+    openItem: runtime.openItem, openFile: runtime.openFile,
     openExternalLink: runtime.openExternalLink, t: runtime.t,
   }
 }

@@ -8,6 +8,7 @@ import type { DecisionsActions } from '../contract.ts'
 import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
+import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { decisionWords } from '../shared/words.ts'
 import { AnswerMarker } from './AnswerMarker.tsx'
 import css from './decisions.module.css'
@@ -38,6 +39,10 @@ export interface DecisionItemProps {
   readonly onUi: (patch: Partial<ItemUi>) => void
   /** The requests of the `decisions` Remote. */
   readonly requests: DecisionsActions
+  /** Focus the Archived disclosure when this was the view's last open item. */
+  readonly onEmptyArchive: () => void
+  /** Remove an owning global summary row when the archive request succeeds. */
+  readonly onRemoved?: (() => void) | undefined
 }
 
 /**
@@ -46,10 +51,11 @@ export interface DecisionItemProps {
  * @returns the item as the file writes it, with its options as buttons and its two boxes; or, once answered, the one
  * line that retracts the answer on a click and brings the item back as it was.
  */
-export function DecisionItem(props: DecisionItemProps): ReactElement {
+export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const { item, label, t, ui, labels } = props
   const [optionDraft, setOptionDraft] = useState('')
   const [followDraft, setFollowDraft] = useState('')
+  const [archived, setArchived] = useState(false)
   const marker = markerOf(item)
   const words = useMemo(() => decisionWords(t), [t])
   const markdown = decisionMarkdown(item, label, words)
@@ -77,10 +83,12 @@ export function DecisionItem(props: DecisionItemProps): ReactElement {
   }, [place, busy])
   const cancelSwallow = useRef<() => void>(() => {})
   useEffect(() => () => { cancelSwallow.current() }, [])
-  const notice = ui.notice !== null && <div className={css.notice} role="alert">{t(NOTICE_KEY[ui.notice])}</div>
+  const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
   const shell = (state: string, children: ReactNode): ReactElement => (
-    <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}>{children}{notice}</article>
+    <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
+      data-archivable={props.requests.archiveSupported && state === 'open' ? '' : undefined}>{children}{notice}</article>
   )
+  if (archived) return null
   if (marker.kind !== 'open') {
     return shell('answered', (
       <AnswerMarker marker={marker} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
@@ -92,6 +100,17 @@ export function DecisionItem(props: DecisionItemProps): ReactElement {
   }
   return shell('open', (
     <>
+      {props.requests.archiveSupported && (
+        <ArchiveButton itemId={item.id} label={label} t={t} pending={ui.pending === 'archive'}
+          onArchive={async () => {
+            const archived = await operations.archive()
+            if (archived) {
+              setArchived(true)
+              props.onRemoved?.()
+            }
+            return archived
+          }} onEmpty={props.onEmptyArchive} />
+      )}
       <ItemMarkdown text={joined([markdown.heading, markdown.comment, markdown.context, `**${words.options}**`])} labels={labels} headed />
       <OptionList item={item} t={t} labels={labels} pending={ui.pending} draft={optionDraft} onDraft={setOptionDraft}
         onOption={(letter) => {

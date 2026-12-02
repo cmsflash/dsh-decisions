@@ -1,6 +1,6 @@
 /** Bind generated Remote descriptors to the source-tested browser lifecycle. */
 import type { Context } from '@deepseek-ai/cordis'
-import remote from '@dsh-external/dsh-decisions/remote'
+import remote from '../host/remote-contribution.ts'
 import { mountDecisions } from './mount.ts'
 export { inject } from './mount.ts'
 

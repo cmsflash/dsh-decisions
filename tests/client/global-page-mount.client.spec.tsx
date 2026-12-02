@@ -18,6 +18,7 @@ import { mountPageArea } from '../../src/client/page/mount.ts'
 import { ReportItems } from '../../src/client/page/ReportItems.tsx'
 import { OTHER, SID } from './view-read-fixtures.client.ts'
 import { t } from './global-page-fixtures.client.tsx'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 afterEach(cleanup)
 
@@ -35,10 +36,12 @@ async function mounted() {
   ctx.provide('locale', { bind: () => t } as never)
   const catalogState = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
   const bodiesSource = createSnapshotStore<ThreadBodiesState>({ status: 'loading', view: undefined })
+  const archive = archiveDeps()
   const deps = {
     catalog: { state: catalogState, start: vi.fn() },
     bodies: { of: vi.fn(() => bodiesSource), refresh: vi.fn() },
     actions: { drop: vi.fn() },
+    archives: archive.source,
     extensions: createViewExtensions(),
     openItem: vi.fn(),
   }
@@ -80,6 +83,14 @@ it('injects catalog, keyed bodies and all page actions without binding a session
   expect(face.requests).toBe(b.deps.actions)
   face.refresh(SID)
   expect(b.deps.bodies.refresh).toHaveBeenCalledExactlyOnceWith(SID)
+  face.openArchive('decision')
+  face.closeArchive('decision')
+  face.moreArchive('decision')
+  await face.restoreArchive('decision', 'dui_1' as never)
+  expect(b.deps.archives.open).toHaveBeenCalledExactlyOnceWith({ kind: 'decision' })
+  expect(b.deps.archives.close).toHaveBeenCalledExactlyOnceWith({ kind: 'decision' })
+  expect(b.deps.archives.more).toHaveBeenCalledExactlyOnceWith({ kind: 'decision' })
+  expect(b.deps.archives.restore).toHaveBeenCalledExactlyOnceWith({ kind: 'decision' }, 'dui_1')
   expect(face.openItem).toBe(b.deps.openItem)
   if (face.openFile === undefined) throw new Error('file opener is missing')
   face.openFile(SID, 'notes.md')
@@ -105,9 +116,10 @@ it('provides new Decisions-view runtime methods to page extensions', async () =>
   ctx.provide('locale', { bind: () => t } as never)
   const catalogState = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
   const bodiesSource = createSnapshotStore<ThreadBodiesState>({ status: 'loading', view: undefined })
+  const archive = archiveDeps()
   const deps = {
     catalog: { state: catalogState, start: vi.fn() }, bodies: { of: vi.fn(() => bodiesSource), refresh: vi.fn() },
-    actions: { enable: vi.fn() }, extensions: createViewExtensions(), openItem: vi.fn(),
+    actions: { enable: vi.fn() }, archives: archive.source, extensions: createViewExtensions(), openItem: vi.fn(),
   }
   const fiber = ctx.plugin({ inject: ['slots', 'sessions', 'locale', 'sidebarRight'], apply: (inner: Context) => { mountDecisionsArea(inner, deps as never) } })
   await fiber.await()

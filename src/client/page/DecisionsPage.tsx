@@ -5,23 +5,34 @@ import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/c
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { CatalogState, DecisionsActions, ThreadBodiesState, AreaDeps } from '../contract.ts'
+import type { ArchiveKind, ArchiveListState, CatalogState, DecisionsActions, ThreadBodiesState, AreaDeps } from '../contract.ts'
+import type { DecisionItemId } from '../../host/types.ts'
 import { DecisionSummaryRow, depthStyle } from './DecisionRows.tsx'
 import {
-  archivedGroups, decisionGroups, openTotals, pageThreadTitle, qaSessionIds, qaTotals, seenWith, type DecisionFilter, type DecisionGroup,
+  archivedGroups, archivedItemGroups, decisionGroups, openTotals, pageThreadTitle, qaSessionIds, qaTotals, seenWith,
+  type DecisionFilter, type DecisionGroup,
 } from './model.ts'
 import css from './page.module.css'
 import { QaResults } from './QaResults.tsx'
 import type { PageItemFace } from './shared.ts'
+import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { useArchiveFocus } from '../shared/archive-focus.ts'
 
 /** What the page area injects into its root panel. */
 export interface DecisionsPageInjected {
   readonly hooks: {
     readonly catalog: ObservableSnapshot<CatalogState>
   }
-  readonly keyedHooks: { readonly bodies: (key: string) => ObservableSnapshot<ThreadBodiesState> }
+  readonly keyedHooks: {
+    readonly bodies: (key: string) => ObservableSnapshot<ThreadBodiesState>
+    readonly archive: (key: string) => ObservableSnapshot<ArchiveListState>
+  }
   readonly requests: DecisionsActions
   readonly refresh: (sessionId: SessionId) => void
+  readonly openArchive: (kind: ArchiveKind) => void
+  readonly closeArchive: (kind: ArchiveKind) => void
+  readonly moreArchive: (kind: ArchiveKind) => void
+  readonly restoreArchive: (kind: ArchiveKind, itemId: DecisionItemId) => Promise<boolean>
   readonly openItem: AreaDeps['openItem']
   readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink: (url: string) => void
@@ -44,6 +55,7 @@ function namedGroups(groups: readonly DecisionGroup[], sessions: SessionListStat
  */
 export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const { t } = props
+  const archiveFocus = useArchiveFocus()
   const catalog = props.useCatalog(state => state)
   const sessions = props.useSessions(state => state)
   const workspaces = props.useWorkspaces(state => state)
@@ -64,10 +76,19 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const face: PageItemFace = {
     bodies: props.useBodies, statuses: props.useSessionStatus, requests: props.requests,
     refresh: props.refresh, openItem: props.openItem, openFile: props.openFile, openExternalLink: props.openExternalLink, t,
+    focusArchive: archiveFocus.focusArchive,
   }
+  const archiveFor = (kind: ArchiveKind): ReactElement | null => props.requests.archivedSupported ? (
+    <ArchivedItems scope={{ kind }} supported={props.requests.archivedSupported} useArchive={selector => props.useArchive(kind, selector)}
+      open={() => { props.openArchive(kind) }} close={() => { props.closeArchive(kind) }} more={() => { props.moreArchive(kind) }}
+      restore={itemId => props.restoreArchive(kind, itemId)} t={t}
+      letterFor={sessionId => catalog.threads.get(sessionId)?.letters[kind] ?? (kind === 'decision' ? 'D' : 'Q')}
+      groups={items => archivedItemGroups(items, sessions, workspaces.sessionParents ?? {})}
+      openItem={props.openItem} openFile={props.openFile} openExternalLink={props.openExternalLink} />
+  ) : null
   const titleOf = (sessionId: SessionId): string => pageThreadTitle(sessions, sessionId)
   return (
-    <section className={css.page} aria-label={t('page.panel')} data-decisions-page="">
+    <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
       <div className={css.pageScroll}>
         <div className={css.pageContent}>
           <div className={css.pageHeading}>
@@ -93,6 +114,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
                   {group.items.map(item => <DecisionSummaryRow key={item.id} summary={item} {...face} />)}
                 </section>
               ))}
+              {archiveFor('decision')}
               {archiveGroups.length > 0 && (
                 <details className={css.archiveSection}>
                   <summary>{t('page.archivedSection', { count: archiveGroups.length })}</summary>
@@ -119,6 +141,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
             <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
               <div className={css.pageHeading}><p>{t('page.qaSummary', { ...liveQa })}</p></div>
               <QaResults sessionIds={qaIds} titleOf={titleOf} face={face} />
+              {archiveFor('qa')}
             </div>
           )}
         </div>

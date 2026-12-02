@@ -11,6 +11,7 @@ import type { DecisionsViewInjected } from '../../src/client/decisions/Decisions
 import { mountDecisionsArea } from '../../src/client/decisions/mount.ts'
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 const SID = SessionId('session-one')
 
@@ -41,10 +42,12 @@ async function mounted(options: {
   ctx.provide('locale', { bind: () => makeTranslate(dictionaries.en) } as never)
   const catalog = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
   const bodies = createSnapshotStore({ status: 'loading', view: undefined })
+  const archive = archiveDeps()
   const deps = {
     catalog: { state: catalog, start: vi.fn() },
     bodies: { of: vi.fn(() => bodies), refresh: vi.fn() },
     actions: { enable: vi.fn() },
+    archives: archive.source,
     extensions: createViewExtensions(),
     openItem: vi.fn(),
   }

@@ -12,11 +12,17 @@ import { answeredEntries, decisionWords } from '../shared/words.ts'
 import css from './page.module.css'
 import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
+import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
 
 /** Props of one expanded decision body. */
 export interface ExpandedDecisionProps extends PageItemFace {
   readonly summary: ItemSummary
   readonly archived?: boolean
+  readonly onRemoved?: (() => void) | undefined
 }
 
 function decisionBody(state: ThreadBodiesState, summary: ItemSummary): DecisionRecord | undefined {
@@ -61,7 +67,8 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
   } else {
     content = (
       <DecisionItem item={record} label={summary.label} t={props.t} labels={labels} from="page" ui={ui}
-        onUi={(patch) => { setUi(current => ({ ...current, ...patch })) }} requests={props.requests} />
+        onUi={(patch) => { setUi(current => ({ ...current, ...patch })) }} requests={props.requests}
+        onEmptyArchive={props.focusArchive} onRemoved={props.onRemoved} />
     )
   }
   const openFile = props.openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
@@ -79,12 +86,34 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
  * @param props - summary, its thread, and the shared item face.
  * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's place.
  */
-export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement {
+export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement | null {
   const { summary } = props
   const [expanded, setExpanded] = useState(false)
+  const [archivePending, setArchivePending] = useState(false)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
+  const [removed, setRemoved] = useState(false)
   const age = openAge(summary.raisedAt, Date.now())
   const settled = props.archived !== true && summary.state !== 'open'
   const row = useRef<HTMLElement>(null)
+  if (removed) return null
+  const archive = async (): Promise<boolean> => {
+    setArchiveError(null)
+    setArchivePending(true)
+    try {
+      const result = await props.requests.archive({ itemId: summary.id })
+      if (!result.ok) {
+        setArchiveError(result.error.message)
+        return false
+      }
+    } catch (error: unknown) {
+      setArchiveError(messageOf(error))
+      return false
+    } finally {
+      setArchivePending(false)
+    }
+    setRemoved(true)
+    return true
+  }
   return (
     <article ref={row} className={`${css.summaryRow}${settled ? ` ${css.settled}` : ''}`} data-page-item={summary.id}>
       {!settled && (
@@ -96,6 +125,10 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement {
           <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
             {props.t('page.openThread')}
           </button>
+          {!expanded && props.archived !== true && props.requests.archiveSupported && (
+            <ArchiveButton itemId={summary.id} label={summary.label} t={props.t} pending={archivePending}
+              onArchive={archive} onEmpty={props.focusArchive} />
+          )}
         </div>
       )}
       {!settled && (
@@ -108,7 +141,8 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement {
           <span>{props.t(`page.move.${summary.move}`)}</span>
         </div>
       )}
-      {(expanded || settled) && <ExpandedDecision {...props} />}
+      {archiveError !== null && <div className={css.notice} role="alert">{archiveError}</div>}
+      {(expanded || settled) && <ExpandedDecision {...props} onRemoved={() => { setRemoved(true) }} />}
     </article>
   )
 }

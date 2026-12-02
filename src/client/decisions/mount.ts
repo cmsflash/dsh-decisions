@@ -38,6 +38,7 @@ export const mountDecisionsArea: AreaMount = (ctx, deps) => {
         },
         toolbar: deps.extensions.toolbar.entries,
         panels: deps.extensions.panels.entries,
+        archive: deps.archives.of({ kind: 'decision', sessionId }),
         reportPreferences: reports.state,
       },
       keyedHooks: {
@@ -50,6 +51,10 @@ export const mountDecisionsArea: AreaMount = (ctx, deps) => {
       openExternalLink: (url) => { window.open(url, '_blank', 'noopener,noreferrer') },
       requests: deps.actions,
       refresh: () => { deps.bodies.refresh(sessionId) },
+      openArchive: () => { deps.archives.open({ kind: 'decision', sessionId }) },
+      closeArchive: () => { deps.archives.close({ kind: 'decision', sessionId }) },
+      moreArchive: () => { deps.archives.more({ kind: 'decision', sessionId }) },
+      restoreArchive: itemId => deps.archives.restore({ kind: 'decision', sessionId }, itemId),
       refreshThread: (id) => { deps.bodies.refresh(id) },
     }),
   }, DecisionsView))
