@@ -1,5 +1,5 @@
 /** The emitted Web bundle is app-hosted only and keeps its five stylesheets private per file. */
-import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
@@ -36,9 +36,10 @@ it('inlines only the pure runtime helpers absent from the app module table and r
   expect(Object.keys(provenance.inlinedSources).sort()).toEqual(sources.map(source => source.slice('dsh:/'.length)).sort())
 
   const { checkout } = JSON.parse(await readFile(new URL('../../.dsh/checkout.json', import.meta.url), 'utf8'))
-  const sha = spawnSync('git', ['-C', checkout, 'rev-parse', 'HEAD'], { encoding: 'utf8' })
-  expect(sha.status).toBe(0)
-  expect(provenance.checkoutCommit).toBe(sha.stdout.trim())
+  for (const [name, expected] of Object.entries(provenance.inlinedSources)) {
+    const text = await readFile(path.join(checkout, name), 'utf8')
+    expect(createHash('sha256').update(text).digest('hex'), name).toBe(expected)
+  }
 })
 
 it('contains no selected checkout path or home directory anywhere in committed lib', async () => {

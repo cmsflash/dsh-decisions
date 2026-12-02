@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { isDeepStrictEqual } from 'node:util'
 import { existsSync } from 'node:fs'
 import { cp, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -24,11 +25,15 @@ export async function compareBuildOutputs(committed, rebuilt) {
   const names = [...new Set([...left, ...right].map(relative))].sort()
   const differences = []
   for (const name of names) {
+    if (name === 'checkout.json') continue
     const [a, b] = [path.join(committed, name), path.join(rebuilt, name)]
     if (!existsSync(a)) differences.push(`added ${name}`)
     else if (!existsSync(b)) differences.push(`removed ${name}`)
     else if (!Buffer.from(await readFile(a)).equals(await readFile(b))) differences.push(`changed ${name}`)
   }
+  const oldProvenance = JSON.parse(await readFile(path.join(committed, 'checkout.json'), 'utf8'))
+  const newProvenance = JSON.parse(await readFile(path.join(rebuilt, 'checkout.json'), 'utf8'))
+  if (!isDeepStrictEqual(oldProvenance.inlinedSources, newProvenance.inlinedSources)) differences.push('changed checkout.json')
   return differences
 }
 
@@ -109,4 +114,9 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.reso
     const differences = await runBuild(checkout)
     console.log(`[dsh-decisions] published lib atomically (${differences.length} changed entries)`)
   }
+}
+
+/** Reject generated artifacts whose bytes or inlined inputs differ from the committed output. */
+export function rejectBuildDifferences(differences) {
+  if (differences.length > 0) throw new Error(`The client bundle was built against a different DSH source: rebuild with \`pnpm run build --checkout <tree>\` and commit\n${differences.join('\n')}`)
 }

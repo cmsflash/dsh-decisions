@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkoutArgument, generatePaths } from './paths.mjs'
 import { verifyClientFreshness } from './build-provenance.mjs'
-import { runBuild } from './build.mjs'
+import { rejectBuildDifferences, runBuild } from './build.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const checkout = checkoutArgument()
@@ -23,7 +23,7 @@ run(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.tests.host.json'])
 run(process.execPath, [tsc, '--noEmit', '-p', 'tsconfig.tests.client.json'])
 if (existsSync(path.join(root, 'lib/checkout.json'))) await verifyClientFreshness(checkout)
 const differences = await runBuild(checkout, { publish: false })
-if (differences.length > 0) throw new Error(`The client bundle was built against a different DSH source: rebuild with \`pnpm run build --checkout <tree>\` and commit\n${differences.join('\n')}`)
+rejectBuildDifferences(differences)
 const hasBaseline = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: root, stdio: 'ignore' }).status === 0
 if (hasBaseline) {
   run('git', ['diff', '--exit-code', 'lib'])

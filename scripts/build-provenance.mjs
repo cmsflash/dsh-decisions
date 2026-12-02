@@ -84,5 +84,5 @@ export async function verifyClientFreshness(checkout) {
     for (const value of forbidden) if (text.includes(value)) leaks.push(`${path.relative(root, file)} contains ${value}`)
   }
   if (leaks.length > 0) throw new Error(`Committed client artifacts name a local checkout or home directory:\n${leaks.join('\n')}`)
-  console.log(`[dsh-decisions] client source content matches ${provenance.checkoutCommit.slice(0, 12)}; artifact paths are checkout-independent`)
+  console.log(`[dsh-decisions] lib was built against ${provenance.checkoutCommit}; inlined sources from this checkout are identical; artifact paths are checkout-independent`)
 }
