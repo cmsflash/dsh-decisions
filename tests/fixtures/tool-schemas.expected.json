@@ -1,0 +1,537 @@
+[
+  {
+    "name": "answer_question",
+    "description": "Answer one recorded question, or replace the answer it has: a question (Q5), a follow-up to one (Q4.3), or a follow-up under a decision (D3.2). A message `D15 follow-up: \"…\"` or `Q4 follow-up: \"…\"` is recorded already under the next number: answer it with the id the message names.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the question. The id of a decision (D15), or of a question that is answered itself (Q4), stands for the one follow-up there still unanswered; with several, the call is refused and lists their ids."
+        },
+        "answer": {
+          "type": "string",
+          "description": "Markdown."
+        },
+        "dispatched_to": {
+          "type": "string",
+          "description": "Title of the thread working on the answer, when you cannot answer yet. Use instead of `answer`."
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "drop_items",
+    "description": "Record a drop the user typed in chat. Dropping a question drops its follow-ups.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "description": "Labels such as D19, Q3, Q3.1.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "words": {
+          "type": "string",
+          "description": "The user's message verbatim."
+        },
+        "at": {
+          "type": "string",
+          "description": "Time of the user's message, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00."
+        }
+      },
+      "required": [
+        "ids",
+        "words"
+      ]
+    }
+  },
+  {
+    "name": "log_call",
+    "description": "Log a call you made yourself within your scope, or an instruction the user gave that no decision covers.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "`call` or `instruction`.",
+          "enum": [
+            "call",
+            "instruction"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "The call or instruction in a few words."
+        },
+        "text": {
+          "type": "string",
+          "description": "The call, or the user's words verbatim."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why, in one line."
+        },
+        "at": {
+          "type": "string",
+          "description": "When the call was made or the instruction given, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00."
+        },
+        "replaces": {
+          "type": "integer",
+          "description": "Number of an earlier logged entry this one replaces, such as 14 for S14."
+        }
+      },
+      "required": [
+        "kind",
+        "title",
+        "text"
+      ]
+    }
+  },
+  {
+    "name": "raise_decision",
+    "description": "Raise a decision only the user can make. The Host assigns its number and letters the options A, B, C in the order given.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The choice in a few words."
+        },
+        "context": {
+          "type": "string",
+          "description": "Markdown. What is true now, with evidence, and what prompted the item."
+        },
+        "options": {
+          "type": "array",
+          "description": "At least two. Each has `text` (Markdown), optional `draft_reply` (the exact text this option posts) and optional `irreversible` (true when choosing it posts, merges, launches or deletes something).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "draft_reply": {
+                "type": "string"
+              },
+              "irreversible": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "recommendation": {
+          "type": "object",
+          "description": "`option` (a letter) and `reason`.",
+          "additionalProperties": false,
+          "properties": {
+            "option": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "option",
+            "reason"
+          ]
+        },
+        "comment": {
+          "type": "object",
+          "description": "Only for an item about a comment someone posted: `author`, `date`, `url` of the exact thread, and `text` verbatim.",
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "author",
+            "date",
+            "url",
+            "text"
+          ]
+        },
+        "waiting_on": {
+          "type": "string",
+          "description": "Title of the thread still working on this item, while the user has nothing to do yet."
+        },
+        "urgency": {
+          "type": "object",
+          "description": "`tier` (now, soon, no_clock, low) and `reason` in one line.",
+          "additionalProperties": false,
+          "properties": {
+            "tier": {
+              "type": "string",
+              "enum": [
+                "now",
+                "soon",
+                "no_clock",
+                "low"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tier"
+          ]
+        },
+        "replaces": {
+          "type": "array",
+          "description": "Ids of open decisions this one supersedes, for example when splitting one. They close as superseded.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "origin": {
+          "type": "object",
+          "description": "Thread and id this item came from, when handed over or relayed.",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "thread",
+            "label"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "context",
+        "options",
+        "recommendation"
+      ]
+    }
+  },
+  {
+    "name": "read_decisions",
+    "description": "List decisions, questions and logged calls with their ids, or read one in full.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Returns that item in full, in the layout the user sees."
+        },
+        "state": {
+          "type": "string",
+          "description": "`open` (default), `answered`, `closed` or `all`.",
+          "enum": [
+            "open",
+            "answered",
+            "closed",
+            "all"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "description": "`decision`, `qa` or `log`.",
+          "enum": [
+            "decision",
+            "qa",
+            "log"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "description": "`own` (default), or `reports`: open items of threads nested under this one, read only.",
+          "enum": [
+            "own",
+            "reports"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Page size (default 20, at most 50)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "The cursor from the previous page."
+        }
+      }
+    }
+  },
+  {
+    "name": "record_answer",
+    "description": "Record an answer to a decision that the user typed in chat or gave through another thread. An answer given in a view is recorded already and arrives as `D3: A` or `D3: \"…\"`; recording that one changes nothing. Until you record `acting`, a new answer replaces the earlier one.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the decision, such as D3."
+        },
+        "words": {
+          "type": "string",
+          "description": "The user's message verbatim."
+        },
+        "options": {
+          "type": "array",
+          "description": "The option letters the message chose, if any.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "at": {
+          "type": "string",
+          "description": "Time of the user's message, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00."
+        },
+        "relayed_from": {
+          "type": "string",
+          "description": "The thread the answer was given in, when not this one."
+        }
+      },
+      "required": [
+        "id",
+        "words"
+      ]
+    }
+  },
+  {
+    "name": "record_question",
+    "description": "Record one question the user typed in chat, sent from the Q&A view as `QA: \"…\"`, or sent through another thread. The Host assigns its id. A `QA: \"…\"` message may hold several questions: record each with its own call. A `D15 follow-up: \"…\"` or `Q4 follow-up: \"…\"` message is recorded already: answer it with answer_question and do not record it again.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "words": {
+          "type": "string",
+          "description": "The user's question verbatim, without the `QA:` and the quotes around it."
+        },
+        "asked_at": {
+          "type": "string",
+          "description": "Time of the user's message, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00."
+        },
+        "under": {
+          "type": "string",
+          "description": "Id of the decision (D12) or question (Q3) this one follows up on. Omit for a new question."
+        },
+        "answer": {
+          "type": "string",
+          "description": "Markdown. Your answer, when you have it now."
+        },
+        "dispatched_to": {
+          "type": "string",
+          "description": "Title of the thread working on the answer. Use instead of `answer`."
+        },
+        "about": {
+          "type": "string",
+          "description": "What the question concerns, for example a PR number."
+        },
+        "origin": {
+          "type": "object",
+          "description": "Thread and id this question came from, when relayed.",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "thread",
+            "label"
+          ]
+        }
+      },
+      "required": [
+        "words",
+        "asked_at"
+      ]
+    }
+  },
+  {
+    "name": "revise_decision",
+    "description": "Rewrite a decision that is still open. A field you leave out keeps its value; the fields have the form raise_decision gives them.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the open decision, such as D12."
+        },
+        "title": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "description": "The whole new list; the Host letters it again.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "draft_reply": {
+                "type": "string"
+              },
+              "irreversible": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "text"
+            ]
+          }
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "option": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "option",
+            "reason"
+          ]
+        },
+        "comment": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "author": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "author",
+            "date",
+            "url",
+            "text"
+          ]
+        },
+        "waiting_on": {
+          "type": "string",
+          "description": "An empty string clears it."
+        },
+        "urgency": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tier": {
+              "type": "string",
+              "enum": [
+                "now",
+                "soon",
+                "no_clock",
+                "low"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "tier"
+          ]
+        },
+        "origin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "thread": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "thread",
+            "label"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "name": "update_decision",
+    "description": "Record what you do about a decision: the step you are about to take on its answer, the result, a close without an answer, or a reopening.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Id of the decision, such as D3."
+        },
+        "action": {
+          "type": "string",
+          "description": "`acting`: before the first step that cannot be undone; fails if the answer was retracted. `done`: nothing more is owed on the answer. `close`: the decision ends without an answer. `reopen`: an answered or closed decision is open again.",
+          "enum": [
+            "acting",
+            "done",
+            "close",
+            "reopen"
+          ]
+        },
+        "consequence": {
+          "type": "string",
+          "description": "With `acting` or `done`: what you are about to do or did (commit, link, post). With `close` or `reopen`: why, in a sentence."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Required with `close`.",
+          "enum": [
+            "moot",
+            "handed_over",
+            "withdrawn"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "action",
+        "consequence"
+      ]
+    }
+  }
+]

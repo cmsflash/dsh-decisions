@@ -1,0 +1,37 @@
+/** Per-thread state of the Decisions view that is not stored on the Host: requests in flight and their outcomes. */
+import { type EngineStoreHandle } from '@deepseek-ai/dsh-client-store';
+import type { DecisionRecord } from '../../host/types.ts';
+/** The line an item shows after a request did not do what was asked. */
+export type ItemNotice = 'stale' | 'archived' | 'failed';
+/** View state of one decision. */
+export interface ItemUi {
+    /** The request in flight: `option:A`, `text`, `followUp` or `retract`. */
+    readonly pending: string | null;
+    readonly notice: ItemNotice | null;
+    /** The latest record a request returned; shown until the fetched body is newer. */
+    readonly record: DecisionRecord | null;
+}
+/** View state of a decision nothing was done to. */
+export declare const IDLE_ITEM: ItemUi;
+/** View state by item id. */
+export interface DecisionsViewState {
+    items: Record<string, ItemUi>;
+}
+/** Declared write set of the view store. */
+type DecisionsViewActions = {
+    setItem: (draft: DecisionsViewState, itemId: string, patch: Partial<ItemUi>) => void;
+};
+/**
+ * Declare the per-thread store of the Decisions view.
+ * @returns the store handle.
+ */
+export declare function createDecisionsViewStore(): EngineStoreHandle<DecisionsViewState, DecisionsViewActions>;
+/**
+ * Pick the version of a decision to draw.
+ * @param fetched - the body the thread fetch returned.
+ * @param returned - the record the latest request returned, if any.
+ * @returns the one updated last; the returned record on a tie.
+ */
+export declare function latestRecord(fetched: DecisionRecord, returned: DecisionRecord | null | undefined): DecisionRecord;
+export {};
+//# sourceMappingURL=view-store.d.ts.map

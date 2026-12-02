@@ -1,0 +1,10 @@
+{
+  "extends": "./.dsh/tsconfig.declarations.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "types": ["node"]
+  },
+  "include": ["tests/host/**/*.ts", "tests/fixtures/types/**/*.d.ts"]
+}

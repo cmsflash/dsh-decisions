@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "decision",
+    "id": "dui_000000000000400080000000000000fa",
+    "sessionId": "session-example-12",
+    "number": 1,
+    "title": "Atlas example filler decision 12",
+    "context": "Atlas example filler decision 12: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "waitingOn": "Riley example",
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_000000000000400080000000000000fc",
+        "at": "2030-02-01T00:05:49.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "chat"
+      }
+    ],
+    "urgency": {
+      "tier": "now",
+      "reason": "Invented filler urgency."
+    },
+    "links": {
+      "origin": {
+        "thread": "Atlas relay example",
+        "label": "Q12"
+      }
+    },
+    "raisedAt": "2030-02-01T00:05:47.000Z",
+    "updatedAt": "2030-02-01T00:05:51.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:05:48.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:05:50.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      }
+    ]
+  }
+}

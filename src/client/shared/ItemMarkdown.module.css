@@ -1,0 +1,48 @@
+/* The declarations of the file viewer's Markdown document (`MarkdownBody.module.css` `.document`). */
+.document {
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: var(--dsw-font, inherit);
+  white-space: normal;
+}
+
+/* The Markdown sheet removes the outer margins of a document's first and last block. A piece is a run of blocks from
+   the middle of a document, so it carries the 16px a paragraph, list or table has there; adjoining pieces collapse
+   them as adjoining blocks do. */
+.piece {
+  min-width: 0;
+  margin: 16px 0;
+}
+
+.count {
+  font: var(--dsw-font-markdown-base);
+  color: var(--dsw-alias-label-primary);
+}
+
+.count[data-view-count='qa'] {
+  margin-top: 0;
+}
+
+/* A piece that starts with the item's heading has the heading's 32px above it. */
+.headed {
+  margin-top: 32px;
+}
+
+/* The first block of a document has no margin above it. */
+.document > .piece:first-child,
+.document > :first-child > .headed {
+  margin-top: 0;
+}
+
+/* A file name that opens its file stays a word of its line: the link's 2px hit-area borders above and below would make
+   its line 28px tall. */
+.piece button[class*='fileLink'] {
+  border-top-width: 0;
+  border-bottom-width: 0;
+  line-height: inherit;
+}
+
+.piece button[class*='fileLink'] > svg {
+  height: 1em;
+  vertical-align: -0.15em;
+}

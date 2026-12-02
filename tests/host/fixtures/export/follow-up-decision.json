@@ -1,0 +1,38 @@
+{
+  "kind": "decision",
+  "id": "dui_00000000000000000000000000000008",
+  "sessionId": "session-one",
+  "number": 8,
+  "title": "Choose the artifact retention policy",
+  "context": "The worker stores one current manifest and one previous generation. Keeping a third copy uses unnecessary space; deleting the previous generation makes rollback harder.",
+  "options": [
+    { "letter": "A", "text": "Keep the current and previous manifests.", "draftReply": "Keep exactly two generations and test rollback." },
+    { "letter": "B", "text": "Keep only the current manifest." },
+    { "letter": "C", "text": "Change nothing while the storage study runs." }
+  ],
+  "recommendation": { "option": "A", "reason": "It preserves rollback at a bounded cost." },
+  "revision": 2,
+  "followUps": [
+    {
+      "index": 1,
+      "question": "Does this cover the log files too?",
+      "askedAt": "2026-11-29T05:30:00.000Z",
+      "askedIn": "view",
+      "answer": "No. The log files already have their own retention policy.",
+      "answeredAt": "2026-11-29T05:45:00.000Z"
+    },
+    {
+      "index": 2,
+      "question": "Can the storage owner confirm the estimate?",
+      "askedAt": "2026-11-29T06:04:00.000Z",
+      "askedIn": "chat",
+      "dispatchedTo": "Storage Owner"
+    }
+  ],
+  "state": "open",
+  "answers": [],
+  "links": {},
+  "raisedAt": "2026-11-29T05:14:00.000Z",
+  "updatedAt": "2026-11-29T06:04:00.000Z",
+  "history": [{ "at": "2026-11-29T05:14:00.000Z", "by": "thread", "what": "raised" }]
+}

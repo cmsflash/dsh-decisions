@@ -1,0 +1,306 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* The one scroller is a flex child of the page, so it fills exactly the panel below the shell's reserved
+   top inset (the frame floats the phone's Back control over that inset) instead of relying on a
+   percentage-height chain. */
+.pageScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
+}
+
+.pageContent {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 48px) 48px;
+}
+
+:global([data-platform='darwin']) .pageContent {
+  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
+}
+
+.pageHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-bottom: 20px;
+}
+
+.pageHeading h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.pageHeading p {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.filter,
+.filterActive {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.filterActive {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+@media (hover: hover) {
+  .filter:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+.threadGroup {
+  min-width: 0;
+  margin: 18px 0 0 calc(var(--page-depth, 0) * 20px);
+}
+
+.threadTitle,
+.sectionTitle {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.summaryRow {
+  min-width: 0;
+  padding: 8px;
+  margin: 16px 0 32px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l4);
+}
+
+.summaryHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 10px;
+}
+
+.summaryToggle {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 200px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemLabel {
+  flex: none;
+  font-weight: 500;
+}
+
+.itemTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.openThread,
+.button {
+  flex: none;
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-interactive-bg-hover);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.openThread:disabled,
+.button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.summaryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 2px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.expanded {
+  min-width: 0;
+  margin-top: 10px;
+}
+
+.settled {
+  padding: 0;
+  border-bottom: 0;
+}
+
+.settled .expanded {
+  margin-top: 0;
+}
+
+.settled [data-item-document] {
+  padding: 0;
+}
+
+/* On a narrow screen the expanded item takes back the row's inset, so its text is as wide as the file viewer's. */
+@media (max-width: 640px) {
+  .expanded {
+    margin-inline: -20px;
+  }
+
+  .settled .expanded {
+    margin-inline: 0;
+  }
+}
+
+.notice,
+.archivedNotice,
+.loadingNote,
+.qaLoading {
+  margin: 8px 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.notice {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--dsw-specific-sidebar-fill);
+}
+
+.empty,
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: 24px;
+  color: var(--dsw-alias-label-secondary);
+  text-align: center;
+}
+
+.archiveSection {
+  margin-top: 24px;
+  border-top: 0.5px solid var(--dsw-alias-border-l4);
+  padding-top: 12px;
+}
+
+.archiveSection > summary {
+  cursor: pointer;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.includeReports {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reportPanel {
+  margin-top: 24px;
+  border-top: 0.5px solid var(--dsw-alias-border-l4);
+  padding-top: 12px;
+}
+
+.searchField {
+  margin: 16px 0;
+  min-width: 0;
+}
+
+.qaFamily {
+  margin: 8px 0;
+  padding: 8px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l4);
+}
+
+.qaFamily > summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .summaryToggle:hover,
+  .openThread:hover,
+  .button:hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (pointer: coarse) {
+  .searchField input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageContent {
+    padding-inline: 12px;
+  }
+
+  .threadGroup {
+    margin-left: calc(var(--page-depth, 0) * 10px);
+  }
+
+  .summaryToggle {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .filter,
+  .filterActive,
+  .summaryToggle,
+  .openThread,
+  .button {
+    min-height: 44px;
+  }
+
+  .archiveSection > summary,
+  .qaFamily > summary {
+    padding-block: 11px;
+  }
+}

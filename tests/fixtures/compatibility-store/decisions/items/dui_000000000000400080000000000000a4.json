@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "qa",
+    "id": "dui_000000000000400080000000000000a4",
+    "sessionId": "session-example-04",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "Can a question family be dropped?",
+        "askedAt": "2030-02-01T00:04:22.000Z",
+        "askedIn": "chat"
+      }
+    ],
+    "state": "dropped",
+    "links": {},
+    "raisedAt": "2030-02-01T00:04:21.000Z",
+    "updatedAt": "2030-02-01T00:04:26.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:04:23.000Z",
+        "by": "user",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:24.000Z",
+        "by": "user",
+        "what": "dropped",
+        "note": "Drop this invented question."
+      }
+    ]
+  }
+}

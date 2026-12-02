@@ -1,0 +1,125 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+}
+
+.scroll {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-padding-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+}
+
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--dsh-chat-content-width) + 24px);
+  min-width: 0;
+  margin: 0 auto;
+}
+
+/* The document container pads its own text by the viewer's 12px; what stands beside it keeps the same inset. */
+.chrome {
+  padding: 0 12px;
+}
+
+.toolbar {
+  display: flex;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+
+.button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+}
+
+.skeleton {
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.item {
+  min-width: 0;
+}
+
+/* The conversation's scroll body is the scroller and the docked composer lies over its bottom edge: a control that
+   takes focus stops above the dock instead of under it. */
+.root :focus {
+  scroll-margin-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+}
+
+.column {
+  position: relative;
+}
+
+.title > div {
+  margin-top: 0;
+}
+
+@media (hover: hover) {
+  /* The view's controls lie over the end of the title line and show while the pointer is on the title or the focus is in them. */
+  .column[data-titled] > .toolbar {
+    position: absolute;
+    top: 10px;
+    right: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .column[data-titled][data-title-hover] > .toolbar,
+  .column[data-titled] > .toolbar:hover,
+  .column[data-titled] > .toolbar:focus-within {
+    opacity: 1;
+  }
+}

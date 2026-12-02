@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "decision",
+    "id": "dui_0000000000004000800000000000001a",
+    "sessionId": "session-example-01",
+    "number": 1,
+    "title": "Atlas example revised storage choice",
+    "comment": {
+      "author": "Rin",
+      "date": "2030-01-01T00:00:02.000Z",
+      "url": "https://example.com/atlas/comment/1",
+      "text": "Riley prefers the invented Atlas example."
+    },
+    "context": "Atlas example storage choice: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 2,
+    "followUps": [
+      {
+        "index": 1,
+        "question": "Which invented workspace contains the example?",
+        "askedAt": "2030-01-01T00:00:32.000Z",
+        "askedIn": "view",
+        "origin": {
+          "thread": "Billing relay example",
+          "label": "Q4"
+        },
+        "delivery": {
+          "requestId": "request-example-atlas-pending",
+          "stage": "recorded"
+        }
+      },
+      {
+        "index": 2,
+        "question": "Why use the Atlas example?",
+        "askedAt": "2030-01-01T00:00:36.000Z",
+        "askedIn": "page",
+        "answer": "It is invented and stable.",
+        "answeredAt": "2030-01-01T00:00:36.000Z"
+      },
+      {
+        "index": 3,
+        "question": "Who will check the example?",
+        "askedAt": "2030-01-01T00:00:40.000Z",
+        "askedIn": "chat",
+        "dispatchedTo": "Riley example"
+      }
+    ],
+    "waitingOn": "Riley example",
+    "state": "open",
+    "answers": [],
+    "urgency": {
+      "tier": "now",
+      "reason": "The example decision is urgent."
+    },
+    "links": {
+      "origin": {
+        "thread": "Atlas relay example",
+        "label": "Q9"
+      }
+    },
+    "raisedAt": "2030-01-01T00:00:25.000Z",
+    "updatedAt": "2030-01-01T00:00:42.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:00:26.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:00:27.000Z",
+        "by": "thread",
+        "what": "rewritten",
+        "previous": {
+          "title": "Atlas example storage choice",
+          "comment": {
+            "author": "Rin",
+            "date": "2030-01-01T00:00:02.000Z",
+            "url": "https://example.com/atlas/comment/1",
+            "text": "Riley prefers the invented Atlas example."
+          },
+          "context": "Atlas example storage choice: invented context for Rin and Riley.",
+          "options": [
+            {
+              "letter": "A",
+              "text": "Use the Atlas example.",
+              "draftReply": "Rin will use the Atlas example.",
+              "irreversible": true
+            },
+            {
+              "letter": "B",
+              "text": "Use the Billing example."
+            }
+          ],
+          "recommendation": {
+            "option": "A",
+            "reason": "The Atlas example is deterministic and public-safe."
+          }
+        }
+      },
+      {
+        "at": "2030-01-01T00:00:28.000Z",
+        "by": "thread",
+        "what": "waiting_on",
+        "note": "Riley example"
+      },
+      {
+        "at": "2030-01-01T00:00:29.000Z",
+        "by": "thread",
+        "what": "urgency",
+        "note": "now"
+      },
+      {
+        "at": "2030-01-01T00:00:33.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D1.1"
+      },
+      {
+        "at": "2030-01-01T00:00:37.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D1.2"
+      },
+      {
+        "at": "2030-01-01T00:00:41.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D1.3"
+      }
+    ]
+  }
+}

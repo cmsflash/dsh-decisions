@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "qa",
+    "id": "dui_000000000000400080000000000000b3",
+    "sessionId": "session-example-05",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "Which notices persist?",
+        "askedAt": "2030-02-01T00:04:44.000Z",
+        "askedIn": "view"
+      }
+    ],
+    "state": "dropped",
+    "links": {},
+    "raisedAt": "2030-02-01T00:04:43.000Z",
+    "updatedAt": "2030-02-01T00:04:48.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:04:45.000Z",
+        "by": "user",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:46.000Z",
+        "by": "user",
+        "what": "dropped"
+      }
+    ]
+  }
+}

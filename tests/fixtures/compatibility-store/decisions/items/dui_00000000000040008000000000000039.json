@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000039",
+    "sessionId": "session-example-02",
+    "number": 2,
+    "title": "Billing example sent answer",
+    "context": "Billing example sent answer: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_0000000000004000800000000000003b",
+        "at": "2030-01-01T00:01:18.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-billing-sent",
+          "stage": "sent",
+          "sentAt": "2030-01-01T00:01:18.000Z"
+        }
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:01:16.000Z",
+    "updatedAt": "2030-01-01T00:01:20.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:01:17.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:01:19.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      }
+    ]
+  }
+}

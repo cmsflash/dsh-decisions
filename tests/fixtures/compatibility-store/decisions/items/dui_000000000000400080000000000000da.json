@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "log",
+    "id": "dui_000000000000400080000000000000da",
+    "sessionId": "session-example-08",
+    "number": 1,
+    "entryKind": "instruction",
+    "title": "Billing example log 8",
+    "text": "This log entry is entirely invented.",
+    "reason": "Invented instruction history.",
+    "at": "2030-02-01T00:05:20.000Z",
+    "loggedAt": "2030-02-01T00:05:20.000Z"
+  }
+}

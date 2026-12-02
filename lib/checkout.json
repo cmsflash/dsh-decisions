@@ -1,0 +1,10 @@
+{
+  "checkoutCommit": "19ce2ab77893682c832902f8d98bc75454024233",
+  "inlinedSources": {
+    "packages/core/session/src/types.ts": "472cb66f8b40847cad4a37c7678094c7e2ef6141749d3c302f450137a603a218",
+    "packages/typert/protocol/src/remote-info.ts": "e89fc959e61271aa57366b8c64a56278099e58e7d82936a2fc305398e507f79d",
+    "packages/util/brand/src/index.ts": "f9d6da858d7308117227dcc2306ce7246b7309b2ae22d413d289cbae51e83e98",
+    "packages/util/workspace-path/src/file-address.ts": "e54979d7970c09a777d9917a098ab0de8768c60dd198a97167480ffde9bc8f7c",
+    "packages/util/workspace-path/src/index.ts": "5bb8494cfd96e3fc1bad32db98c51c6247aaa5ef558956a4d12a12ca3cdbfb3d"
+  }
+}

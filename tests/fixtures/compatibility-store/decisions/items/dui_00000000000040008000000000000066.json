@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000066",
+    "sessionId": "session-example-03",
+    "number": 4,
+    "title": "Atlas example full history",
+    "context": "Rin revised this invented history.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 2,
+    "followUps": [
+      {
+        "index": 1,
+        "question": "Is the first follow-up answered?",
+        "askedAt": "2030-01-01T00:02:33.000Z",
+        "askedIn": "page",
+        "answer": "Yes, in the example.",
+        "answeredAt": "2030-01-01T00:02:33.000Z"
+      },
+      {
+        "index": 2,
+        "question": "Is the second follow-up pending?",
+        "askedAt": "2030-01-01T00:02:37.000Z",
+        "askedIn": "chat"
+      }
+    ],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_0000000000004000800000000000006b",
+        "at": "2030-01-01T00:02:41.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 2,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-atlas-history-first",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:02:41.000Z",
+          "readAt": "2030-01-01T00:02:41.000Z"
+        }
+      },
+      {
+        "id": "dua_0000000000004000800000000000006e",
+        "at": "2030-01-01T00:02:48.000Z",
+        "words": "B",
+        "options": [
+          "B"
+        ],
+        "revision": 2,
+        "givenIn": "relay",
+        "relayedFrom": "Billing relay example"
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:02:28.000Z",
+    "updatedAt": "2030-01-01T00:02:50.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:02:29.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:02:30.000Z",
+        "by": "thread",
+        "what": "rewritten",
+        "previous": {
+          "title": "Atlas example full history",
+          "context": "Atlas example full history: invented context for Rin and Riley.",
+          "options": [
+            {
+              "letter": "A",
+              "text": "Use the Atlas example.",
+              "draftReply": "Rin will use the Atlas example.",
+              "irreversible": true
+            },
+            {
+              "letter": "B",
+              "text": "Use the Billing example."
+            }
+          ],
+          "recommendation": {
+            "option": "A",
+            "reason": "The Atlas example is deterministic and public-safe."
+          }
+        }
+      },
+      {
+        "at": "2030-01-01T00:02:34.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D4.1"
+      },
+      {
+        "at": "2030-01-01T00:02:38.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D4.2"
+      },
+      {
+        "at": "2030-01-01T00:02:42.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-01-01T00:02:45.000Z",
+        "by": "thread",
+        "what": "reopened",
+        "note": "Rin reopened the example decision."
+      },
+      {
+        "at": "2030-01-01T00:02:49.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "B"
+      }
+    ],
+    "stateNote": "Rin reopened the example decision."
+  }
+}

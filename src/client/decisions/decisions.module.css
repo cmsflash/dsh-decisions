@@ -1,0 +1,251 @@
+/* The view owns its scroll; the docked composer overlays its bottom edge. */
+.root {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+}
+
+.scroll {
+  box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 0 16px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-padding-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+}
+
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--dsh-chat-content-width) + 24px);
+  min-width: 0;
+  margin: 0 auto;
+}
+
+/* The document container pads its own text by the viewer's 12px; what stands beside it keeps the same inset. */
+.chrome {
+  padding: 0 12px;
+}
+
+.toolbar {
+  display: flex;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice {
+  margin-bottom: 8px;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  padding: 8px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.unused {
+  margin: 16px 0;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.unused p {
+  margin: 0 0 12px;
+}
+
+.button {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-xs-13);
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .button:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+}
+
+.skeleton {
+  height: 72px;
+  margin-bottom: 12px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.item {
+  min-width: 0;
+}
+
+/* The bordered list of option rows under the "Options." label, with the text box as its last row. */
+.options {
+  margin: 16px 0;
+  padding: 0;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  list-style: none;
+}
+
+.optionRow + .optionRow {
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+/* The text box is a row of the list: the list's border is its frame. */
+.optionRow > form {
+  margin: 0;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+
+/* An option row is a button, not text of the document: it cannot be selected, so a press or a double-click on it
+   selects nothing and a selection dragged across it leaves it out. */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.option[aria-disabled='true'] {
+  cursor: default;
+}
+
+.option[aria-busy='true'] {
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.letter {
+  flex: none;
+  font: var(--dsw-font-markdown-base);
+  font-weight: 600;
+}
+
+.optionText {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The option's text is the row's own line: the paragraph margins of a document piece do not apply inside a row. */
+.optionText > div {
+  margin: 0;
+}
+
+.option:focus-visible,
+.markerButton:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: -2px;
+}
+
+.marker,
+.markerButton {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  font: var(--dsw-font-markdown-base);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.markerButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.undo {
+  flex: none;
+}
+
+.markerButton:disabled {
+  cursor: default;
+}
+
+.item > .notice {
+  margin: 16px 0;
+}
+
+@media (hover: hover) {
+  .option:not([aria-disabled='true']):hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .markerButton:not(:disabled):hover {
+    color: var(--dsw-alias-label-primary);
+  }
+}
+
+@media (pointer: coarse) {
+  .markerButton {
+    min-height: 44px;
+  }
+}
+
+/* The conversation's scroll body is the scroller and the docked composer lies over its bottom edge: a control that
+   takes focus stops above the dock instead of under it. */
+.root :focus {
+  scroll-margin-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+}
+
+.column {
+  position: relative;
+}
+
+.title > div {
+  margin-top: 0;
+}
+
+@media (hover: hover) {
+  /* The view's controls lie over the end of the title line and show while the pointer is on the title or the focus is in them. */
+  .column[data-titled] > .toolbar {
+    position: absolute;
+    top: 10px;
+    right: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+  }
+
+  .column[data-titled][data-title-hover] > .toolbar,
+  .column[data-titled] > .toolbar:hover,
+  .column[data-titled] > .toolbar:focus-within {
+    opacity: 1;
+  }
+}

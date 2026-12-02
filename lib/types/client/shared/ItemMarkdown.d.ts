@@ -1,0 +1,53 @@
+/** Markdown of an item, rendered with the component and container styles of the file viewer. */
+import type { ReactElement, ReactNode } from 'react';
+import { type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
+/** Copy of the Markdown chrome, from the caller's dictionary. */
+export interface ItemMarkdownCopy {
+    readonly copy: string;
+    readonly copied: string;
+    readonly code: string;
+    readonly wrap: string;
+    readonly unwrap: string;
+    readonly footnotes: string;
+}
+/**
+ * Build the labels `MarkdownText` requires.
+ * @param copy - localized strings for code fences and footnotes.
+ * @returns the complete Markdown chrome copy.
+ */
+export declare function itemMarkdownLabels(copy: ItemMarkdownCopy): MarkdownLabels;
+/**
+ * Scope link handling for every `ItemMarkdown` below.
+ * @param props.openFile - opens a local link; without it local links stay text.
+ * @param props.openExternalLink - opens an HTTP(S) link; without it the anchor keeps its native behavior.
+ * @param props.children - the view.
+ * @returns the scoped tree.
+ */
+export declare function ItemMarkdownScope(props: {
+    readonly openFile?: ((path: string, options?: {
+        line?: number;
+    }) => void) | undefined;
+    readonly openExternalLink?: ((url: string) => void) | undefined;
+    readonly children: ReactNode;
+}): ReactElement;
+/**
+ * Hold items in the file viewer's document container.
+ * @param props.children - the items.
+ * @returns the container, with the padding and font family of the viewer's Markdown document.
+ */
+export declare function ItemDocument(props: {
+    readonly children: ReactNode;
+}): ReactElement;
+/**
+ * Render one piece of an item's Markdown as the file viewer renders a document.
+ * @param props.text - Markdown source.
+ * @param props.labels - Markdown chrome copy; keep its identity stable across renders.
+ * @param props.headed - whether the piece starts with the item's heading.
+ * @returns the rendered piece in a block whose margins are those its first and last block have inside a document.
+ */
+export declare function ItemMarkdown(props: {
+    readonly text: string;
+    readonly labels: MarkdownLabels;
+    readonly headed?: boolean;
+}): ReactElement;
+//# sourceMappingURL=ItemMarkdown.d.ts.map

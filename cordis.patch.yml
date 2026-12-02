@@ -1,0 +1,5 @@
+- insert:
+    - id: decisions
+      name: '@dsh-external/dsh-decisions'
+      config:
+        timeZone: America/Los_Angeles

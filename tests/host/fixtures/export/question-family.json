@@ -1,0 +1,41 @@
+{
+  "kind": "qa",
+  "id": "dui_00000000000000000000000000001003",
+  "sessionId": "session-one",
+  "number": 3,
+  "entries": [
+    {
+      "index": 0,
+      "question": "Can the page total include nested work?",
+      "askedAt": "2026-11-29T05:14:00.000Z",
+      "askedIn": "chat",
+      "answer": "Yes. Sum the direct value with every descendant's value; changing a parent moves the whole subtotal.",
+      "answeredAt": "2026-11-29T05:14:00.000Z"
+    },
+    {
+      "index": 1,
+      "question": "Should the estimate be reviewed?",
+      "askedAt": "2026-11-29T06:04:00.000Z",
+      "askedIn": "view",
+      "dispatchedTo": "Review Thread"
+    },
+    {
+      "index": 2,
+      "question": "Dropped scratch question",
+      "askedAt": "2026-11-29T06:14:00.000Z",
+      "askedIn": "chat",
+      "dropped": { "at": "2026-11-29T06:14:00.000Z", "by": "user" }
+    },
+    {
+      "index": 3,
+      "question": "What if the review has not started?",
+      "askedAt": "2026-11-29T06:24:00.000Z",
+      "askedIn": "chat"
+    }
+  ],
+  "state": "live",
+  "links": {},
+  "raisedAt": "2026-11-29T05:14:00.000Z",
+  "updatedAt": "2026-11-29T06:24:00.000Z",
+  "history": []
+}

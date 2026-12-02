@@ -1,0 +1,78 @@
+/* A text line of the document in the type and line height of Markdown body text. The hairline under it is a shadow,
+   so the line is exactly as tall as a line of text. */
+.box {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin: 16px 0;
+  box-shadow: 0 0.5px 0 var(--dsw-alias-border-l2);
+  scroll-margin-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+}
+
+li > .box {
+  margin: 0;
+}
+
+.box:focus-within {
+  box-shadow: 0 0.5px 0 var(--dsw-alias-state-business-primary);
+}
+
+.area {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-height: 12em;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  font: var(--dsw-font-markdown-base);
+}
+
+.area::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* On touch the line itself is the 44px target: the text keeps its 24px line and gains 10px above and below. */
+@media (pointer: coarse) {
+  .area {
+    padding-block: 10px;
+    font-size: 16px;
+  }
+}
+
+.send {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: none;
+  color: var(--dsw-alias-state-business-primary);
+  cursor: pointer;
+}
+
+.send:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: default;
+}
+
+.send:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .send {
+    width: 44px;
+    height: 44px;
+  }
+}

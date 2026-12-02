@@ -1,0 +1,11 @@
+{
+  "extends": "./.dsh/tsconfig.declarations.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["tests/client/**/*.ts", "tests/client/**/*.tsx", "tests/browser/**/*.ts", "src/client/css-modules.d.ts"]
+}

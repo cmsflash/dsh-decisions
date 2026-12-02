@@ -1,0 +1,70 @@
+/** The `drop_items` tool. */
+import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { DecisionsError } from '../errors.ts'
+import { textOutput, type ToolDeps } from './deps.ts'
+import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem } from './shared.ts'
+
+/** Name the model calls the tool by. */
+export const DROP_ITEMS = 'drop_items'
+
+const DESCRIPTION = 'Record a drop the user typed in chat. Dropping a question drops its follow-ups.'
+
+const parameters = {
+  ids: { type: 'array', items: { type: 'string' }, required: true, description: 'Labels such as D19, Q3, Q3.1.' },
+  words: { type: 'string', required: true, description: 'The user\'s message verbatim.' },
+  at: { type: 'string', description: 'Time of the user\'s message, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00.' },
+} as const
+
+type Args = InferArgs<typeof parameters>
+
+function listed(labels: readonly string[]): string {
+  return labels.length === 1 ? `${labels[0]}` : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`
+}
+
+async function drop(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{ text: string }> {
+  const sessionId = guardCaller(deps, exec, DROP_ITEMS).id
+  if (args.ids.length === 0) invalid('Give at least one label to drop.')
+  if (args.words.trim() === '') invalid('drop_items needs words: the user\'s message verbatim.')
+  const said = compact({ words: args.words, at: parseTime('at', args.at) })
+  const targets = args.ids.map((id) => {
+    const found = requireItem(deps.store, sessionId, id)
+    if (found.item.kind === 'log') {
+      throw new DecisionsError(
+        `${labelOf(deps.store, found.item)} is a logged call, not a decision or a question.`, 'DECISIONS_UNKNOWN_LABEL',
+      )
+    }
+    const whole = found.entryIndex === undefined
+    const entries = found.item.kind === 'decision' ? found.item.followUps : found.item.entries
+    const gone = whole ? found.item.state === 'dropped' : entries.some(entry => entry.index === found.entryIndex && entry.dropped !== undefined)
+    return { ...found, whole, gone, label: labelOf(deps.store, found.item, whole ? undefined : found.entryIndex) }
+  })
+  const fresh = targets.filter(target => !target.gone)
+  for (const target of fresh) await deps.store.drop(target.item.id, 'thread', target.entryIndex, said)
+  const already = targets.filter(target => target.gone).map(target => target.label)
+  const phrases = fresh.map((target) => {
+    if (target.item.kind !== 'qa' || !target.whole) return target.label
+    const followUps = target.item.entries.filter(entry => entry.index > 0 && entry.dropped === undefined)
+      .map(entry => labelOf(deps.store, target.item, entry.index))
+    return followUps.length === 0 ? target.label : `${target.label} (with ${followUps.join(', ')})`
+  })
+  const sentences = [
+    ...phrases.length === 0 ? [] : [`Dropped ${listed(phrases)}.`],
+    ...already.length === 0 ? [] : [`${listed(already)} ${already.length === 1 ? 'was' : 'were'} already dropped. Nothing changed${phrases.length === 0 ? '' : ' there'}.`],
+  ]
+  return await finish(deps.store, sessionId, sentences.join(' '), deps.timeZone)
+}
+
+/**
+ * Define `drop_items`.
+ * @param deps - the store, the plugin context and resolved settings.
+ * @returns the tool definition.
+ */
+export function dropItemsTool(deps: ToolDeps): ToolDefinition {
+  return defineTool({
+    name: DROP_ITEMS,
+    description: DESCRIPTION,
+    parameters,
+    output: textOutput,
+    execute: (args, exec) => drop(deps, args, exec),
+  })
+}

@@ -1,0 +1,1 @@
+Produced by building the plugin and then invoking `node tests/fixtures/generate-store.mjs`, which writes invented durable records through `DecisionStore` with the real Storage, StorageJSON, StorageDomain, and `decisionsDomain` setup.

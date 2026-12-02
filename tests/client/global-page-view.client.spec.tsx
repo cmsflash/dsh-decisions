@@ -1,0 +1,325 @@
+// @vitest-environment jsdom
+/** The global page, its item actions, Q&A search, archived section, and Include Reports extension. */
+import { SWALLOW_MS } from '../../src/client/shared/swallowClicks.ts'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { formatTime } from '../../src/client/decisions/format.ts'
+import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
+import { IncludeReports } from '../../src/client/page/IncludeReports.tsx'
+import { ReportItems } from '../../src/client/page/ReportItems.tsx'
+import type { CatalogState } from '../../src/client/contract.ts'
+import { OTHER, SID, decision, summary } from './view-read-fixtures.client.ts'
+import { answer, ANSWERED_AT, delivery, ok } from './view-interactive-fixtures.client.ts'
+import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, extensionBench, family, pageBench, sessionList } from './global-page-fixtures.client.tsx'
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+function catalog(...entries: ReturnType<typeof summary>[]): CatalogState {
+  const itemsBySession = new Map<SessionId, ReturnType<typeof summary>[]>()
+  for (const entry of entries) itemsBySession.set(entry.sessionId, [...(itemsBySession.get(entry.sessionId) ?? []), entry])
+  return { status: 'ready', threads: new Map(), itemsBySession }
+}
+
+const open = (sessionId = SID, number = 1, overrides: Parameters<typeof summary>[1] = {}) => summary(number, { sessionId, ...overrides })
+
+it('computes the header, filters by move, preserves nesting, and answers and opens an item from the page', async () => {
+  const state = catalog(open(SID, 1), open(OTHER, 2, { move: 'report', urgency: 'now' }))
+  const b = pageBench(state, { ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  b.setBodies(SID, [decision(1)])
+  b.actions.answer.mockResolvedValue(ok({ outcome: 'recorded', answerId: 'dua_1' as never,
+    item: decision(1, { state: 'answered', answers: [answer({ delivery: delivery('sent', { sentAt: ANSWERED_AT }) })] }) }))
+  render(<DecisionsPage {...b.props} />)
+  expect(screen.getByText('2 open in 2 threads; 1 waiting on a Report')).toBeTruthy()
+  expect(screen.queryByText('Decision 2')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'All open' }))
+  expect(screen.getByText('Decision 2')).toBeTruthy()
+  expect(document.querySelectorAll('[data-page-item]')[1]?.parentElement?.style.getPropertyValue('--page-depth')).toBe('1')
+  fireEvent.click(screen.getAllByRole('button', { name: 'Open in thread' })[0]!)
+  expect(b.openItem).toHaveBeenCalledExactlyOnceWith(SID)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.getByText('Context of 1.')).toBeTruthy()
+  fireEvent.click(document.querySelector('[data-option="A"]')!)
+  expect(b.actions.answer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ itemId: 'dui_1', option: 'A', from: 'page' }))
+})
+
+it('has no drop control on an expanded row: an item dropped in chat leaves the page at the next frame', () => {
+  const b = pageBench(catalog(open(SID, 1), open(SID, 2)))
+  b.setBodies(SID, [decision(1), decision(2)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.queryByRole('button', { name: /Drop|More actions|restore/u })).toBeNull()
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1, { state: 'dropped', move: 'none' }), open(SID, 2)))
+    b.setBodies(SID, [decision(1, { state: 'dropped', updatedAt: '2026-11-28T13:00:00.000Z' }), decision(2)])
+  })
+  expect([...document.querySelectorAll('[data-page-item]')].map(row => row.getAttribute('data-page-item'))).toEqual(['dui_2'])
+})
+
+
+it('lists archived threads\' decisions and questions read-only, with no drop or restore button', () => {
+  const state = catalog(open(), { ...open(SID, 2), kind: 'qa', state: 'live', label: 'Q2', title: 'Question 2' })
+  const b = pageBench(state, { ...EMPTY_WORKSPACES, archivedSessionIds: [SID] })
+  b.setBodies(SID, [decision(1)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByText('Archived threads (1)'))
+  expect(screen.getByText('Question 2')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.getAllByText('Restore the thread to answer.')).toHaveLength(2)
+  expect(document.querySelector('[data-option]')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Drop|Restore/u })).toBeNull()
+  expect(Object.keys(b.actions)).not.toEqual(expect.arrayContaining(['drop', 'restore']))
+})
+
+
+it('reports body errors and missing records in place and retries', () => {
+  const b = pageBench(catalog(open()))
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.getByRole('status', { name: 'Loading decisions' })).toBeTruthy()
+  act(() => { b.sourceOf(SID).set({ status: 'error', view: undefined }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(b.refresh).toHaveBeenCalledExactlyOnceWith(SID)
+  act(() => { b.setBodies(SID, [], 'error') })
+  fireEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]!)
+  expect(b.refresh).toHaveBeenCalledTimes(2)
+  expect(screen.getByText('This item is no longer available.')).toBeTruthy()
+})
+
+it('searches whole Q&A bodies, renders dispatched and pending entries, and opens their family', () => {
+  const first = { ...open(), kind: 'qa' as const, state: 'live' as const, label: 'Q1', title: 'Question 1', unseenAnswer: true }
+  const second = { ...open(OTHER, 2), kind: 'qa' as const, state: 'live' as const, label: 'Q2', title: 'Question 2' }
+  const archivedId = SessionId('archived-questions')
+  const dropped = { ...open(SID, 3), kind: 'qa' as const, state: 'dropped' as const }
+  const archived = { ...open(archivedId, 4), kind: 'qa' as const, state: 'live' as const, unseenAnswer: true }
+  const b = pageBench(catalog(first, second, dropped, archived), { ...EMPTY_WORKSPACES, archivedSessionIds: [archivedId] })
+  const firstFamily = family()
+  b.setBodies(SID, [firstFamily])
+  b.setBodies(OTHER, [family(OTHER, 2, 'ARM has sixty-four cores.')])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByText('Live questions: 2; threads: 2; with new answers: 1')).toBeTruthy()
+  expect(screen.getAllByText('Q&A bodies from 2 threads in this batch.')).toHaveLength(1)
+  fireEvent.click(screen.getAllByText(/Q1\. What is ISTIO\?/)[0]!)
+  expect(screen.getAllByText('And on ARM?').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('Dispatched to "ARM report".').length).toBeGreaterThan(0)
+  expect(screen.getAllByRole('button', { name: 'Open in thread' })[0] && true).toBe(true)
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search questions and answers' }), { target: { value: 'sixty-four' } })
+  expect(screen.queryByText(/Q1\. What is ISTIO\?/)).toBeNull()
+  expect(screen.getByText(/Q2\. What is ISTIO\?/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Open in thread' }))
+  expect(b.openItem).toHaveBeenCalledExactlyOnceWith(OTHER)
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search questions and answers' }), { target: { value: 'not found' } })
+  expect(screen.queryByText(/Q2\. What is ISTIO\?/)).toBeNull()
+  expect(screen.getByText('Live questions: 2; threads: 2; with new answers: 1')).toBeTruthy()
+  expect(firstFamily.entries[1]?.dispatchedTo).toBe('ARM report')
+})
+
+it('uses count labels at one and clears only the new-answer part when answers are opened', () => {
+  const b = pageBench(catalog(open(SID, 1, { kind: 'qa', state: 'live', unseenAnswer: true })))
+  b.setBodies(SID, [])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByText('Live questions: 1; threads: 1; with new answers: 1')).toBeTruthy()
+  act(() => { b.catalog.set(catalog(open(SID, 1, { kind: 'qa', state: 'live' }))) })
+  expect(screen.getByText('Live questions: 1; threads: 1; with new answers: 0')).toBeTruthy()
+})
+
+it('loads Q&A bodies twenty threads at a time and retries a failed body', () => {
+  const ids = Array.from({ length: 41 }, (_, index) => SessionId(`thread-${index}`))
+  const entries = ids.map((id, index) => ({ ...open(id, index + 1), kind: 'qa' as const, state: 'live' as const, label: `Q${index + 1}` }))
+  const first = ids[0]
+  if (first === undefined) throw new Error('first Q&A thread is missing')
+  const b = pageBench(catalog(...entries))
+  b.sessions.set(sessionList(ids))
+  for (const id of ids.slice(0, 20)) b.setBodies(id, [])
+  b.sourceOf(first).set({ status: 'error', view: undefined })
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByText('Q&A bodies from 20 threads in this batch.')).toBeTruthy()
+  expect(screen.getByText('Load 20 more threads')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(b.refresh).toHaveBeenCalledExactlyOnceWith(first)
+  fireEvent.click(screen.getByRole('button', { name: 'Load 20 more threads' }))
+  expect(screen.getByText('Q&A bodies from 40 threads in this batch.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Load 1 more threads' }))
+  expect(screen.getByText('Q&A bodies from 41 threads in this batch.')).toBeTruthy()
+  expect(screen.getByText(`Loading Thread ${ids[40]}…`)).toBeTruthy()
+})
+
+it('shows page loading, stale and empty states', () => {
+  const b = pageBench({ ...EMPTY_CATALOG, status: 'loading' }, NO_PARENTS_WORKSPACES)
+  const view = render(<DecisionsPage {...b.props} />)
+  expect(screen.getByRole('status', { name: 'Loading decisions' })).toBeTruthy()
+  act(() => { b.catalog.set({ ...EMPTY_CATALOG, status: 'error' }) })
+  expect(screen.getByText('The catalog is disconnected. These rows may be stale.')).toBeTruthy()
+  expect(screen.getByText('No decisions are waiting on you.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'All open' }))
+  expect(screen.getByText('No open decisions.')).toBeTruthy()
+  act(() => { b.catalog.set(EMPTY_CATALOG) })
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByText('Live questions: 0; threads: 0; with new answers: 0')).toBeTruthy()
+  expect(screen.getByText('No live Q&A.')).toBeTruthy()
+  view.unmount()
+})
+
+it('includes Reports with one controlled switch and sends their answers from the page', async () => {
+  const b = extensionBench({ ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  b.catalog.set(catalog(open(OTHER, 3)))
+  b.setBodies(OTHER, [decision(3, { sessionId: OTHER })])
+  b.actions.answer.mockResolvedValue(ok({ outcome: 'recorded', answerId: 'dua_1' as never,
+    item: decision(3, { sessionId: OTHER, state: 'answered', answers: [answer({ delivery: delivery('read', { readAt: ANSWERED_AT }) })] }) }))
+  render(<><IncludeReports sessionId={SID} view="decisions" runtime={b.runtime} /><ReportItems sessionId={SID} view="decisions" runtime={b.runtime} /></>)
+  expect(screen.queryByText('Decision 3')).toBeNull()
+  fireEvent.click(screen.getByRole('switch', { name: 'Include Reports' }))
+  expect(await screen.findByText('D3. Decision 3')).toBeTruthy()
+  expect(screen.getByText('Report thread')).toBeTruthy()
+  fireEvent.click(document.querySelector('[data-option="A"]')!)
+  expect(b.actions.answer).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ itemId: 'dui_3', from: 'page' }))
+  await afterSend()
+  fireEvent.click(screen.getByRole('switch', { name: 'Include Reports' }))
+  expect(screen.queryByText('D3. Decision 3')).toBeNull()
+  render(<ReportItems sessionId={SID} view="qa" runtime={b.runtime} />)
+  expect(screen.queryByText('Reports')).toBeNull()
+})
+
+it('describes unavailable nesting and empty report groups, and hides the switch without Reports', () => {
+  const unavailable = extensionBench(NO_PARENTS_WORKSPACES)
+  unavailable.preferences.set(SID, true)
+  render(<><IncludeReports sessionId={SID} view="decisions" runtime={unavailable.runtime} /><ReportItems sessionId={SID} view="decisions" runtime={unavailable.runtime} /></>)
+  expect(screen.getAllByText('Thread nesting is not available in this composition.')).toHaveLength(2)
+  const plain = extensionBench()
+  render(<IncludeReports sessionId={SID} view="decisions" runtime={plain.runtime} />)
+  expect(screen.queryByRole('switch')).toBeNull()
+  render(<ReportItems sessionId={SID} view="decisions" runtime={plain.runtime} />)
+  expect(screen.queryByText('No open decisions in nested Reports.')).toBeNull()
+  const nested = extensionBench({ ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  render(<><IncludeReports sessionId={SID} view="decisions" runtime={nested.runtime} /><ReportItems sessionId={SID} view="decisions" runtime={nested.runtime} /></>)
+  fireEvent.click(screen.getByRole('switch', { name: 'Include Reports' }))
+  expect(screen.getByText('No open decisions in nested Reports.')).toBeTruthy()
+})
+
+const sent = (number: number, sessionId = SID) => decision(number, {
+  sessionId, state: 'answered', updatedAt: '2026-11-28T13:00:00.000Z', answers: [answer({ delivery: delivery('sent', { sentAt: ANSWERED_AT }) })],
+})
+/** Clicks are ignored for half a second after an answer is sent. */
+const afterSend = (): Promise<void> => act(async () => { await new Promise((resolve) => { setTimeout(resolve, SWALLOW_MS + 20) }) })
+const rows = (): (string | null)[] => [...document.querySelectorAll('[data-page-item]')].map(row => row.getAttribute('data-page-item'))
+
+it('shrinks an item answered on the page to its marker in the same row, and cancels from the marker', async () => {
+  const b = pageBench(catalog(open(SID, 1), open(SID, 2), open(SID, 3)))
+  b.setBodies(SID, [decision(1), decision(2), decision(3)])
+  b.actions.answer.mockResolvedValue(ok({ outcome: 'recorded', answerId: 'dua_1' as never, item: sent(2) }))
+  render(<DecisionsPage {...b.props} />)
+  const toggle = screen.getByRole('button', { name: 'D2. Decision 2' })
+  expect(toggle.textContent).toBe('D2Decision 2')
+  fireEvent.click(toggle)
+  expect(toggle.textContent, 'the expanded item writes the title itself').toBe('D2')
+  expect(screen.getAllByText('Decision 2', { exact: false }).map(node => node.tagName)).toEqual(['H2'])
+  fireEvent.click(document.querySelector('[data-option="A"]')!)
+  await screen.findByRole('button', { name: 'Retract the answer A to D2' })
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1), open(SID, 2, { state: 'answered', move: 'none' }), open(SID, 3)))
+    b.setBodies(SID, [decision(1), sent(2), decision(3)])
+  })
+  expect(rows()).toEqual(['dui_1', 'dui_2', 'dui_3'])
+  const row = document.querySelector<HTMLElement>('[data-page-item="dui_2"]')!
+  expect(row.textContent).toBe('D2 · A')
+  expect(screen.queryByRole('button', { name: 'D2. Decision 2' })).toBeNull()
+  const reopened = decision(2, { answers: [answer({ cancel: { at: ANSWERED_AT, kind: 'undone' } })], updatedAt: '2026-11-28T14:00:00.000Z' })
+  b.actions.cancelAnswer.mockResolvedValue(ok({ outcome: 'undone', item: reopened }))
+  await afterSend()
+  fireEvent.click(screen.getByRole('button', { name: 'Retract the answer A to D2' }))
+  expect(b.actions.cancelAnswer).toHaveBeenCalledExactlyOnceWith({ itemId: 'dui_2', answerId: 'dua_1' })
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1), open(SID, 2), open(SID, 3)))
+    b.setBodies(SID, [decision(1), reopened, decision(3)])
+  })
+  expect(rows()).toEqual(['dui_1', 'dui_2', 'dui_3'])
+  expect(document.querySelector('[data-page-item="dui_2"] button')!.getAttribute('aria-expanded')).toBe('true')
+  expect(document.querySelector('[data-page-item="dui_2"] [data-option="A"]')).toBeTruthy()
+})
+
+it('draws an answer the thread carried out as one plain line in its row, on the page', () => {
+  const done = decision(1, { state: 'answered', answers: [answer()], consequence: { status: 'done', text: 'posted on #7913', at: ANSWERED_AT } })
+  const b = pageBench(catalog(open(SID, 1)))
+  b.setBodies(SID, [decision(1)])
+  render(<DecisionsPage {...b.props} />)
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1, { state: 'answered', move: 'none' })))
+    b.setBodies(SID, [done])
+  })
+  const row = document.querySelector<HTMLElement>('[data-page-item="dui_1"]')!
+  expect(row.textContent).toBe('D1 · A · posted on #7913')
+  expect(row.querySelector('button')).toBeNull()
+})
+
+
+it('keeps a row under "Waiting on me" after a follow-up hands the move to the thread, and drops it from a fresh visit', () => {
+  const b = pageBench(catalog(open(SID, 1), open(SID, 2)))
+  const first = render(<DecisionsPage {...b.props} />)
+  act(() => { b.catalog.set(catalog(open(SID, 1, { move: 'thread' }), open(SID, 2), open(SID, 3, { state: 'answered', move: 'none' }))) })
+  expect(rows()).toEqual(['dui_1', 'dui_2'])
+  expect(screen.getByRole('button', { name: 'D1. Decision 1' })).toBeTruthy()
+  first.unmount()
+  render(<DecisionsPage {...b.props} />)
+  expect(rows()).toEqual(['dui_2'])
+})
+
+it('keeps a Report item answered under Include Reports as its marker, in place', async () => {
+  const b = extensionBench({ ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  b.preferences.set(SID, true)
+  b.catalog.set(catalog(open(OTHER, 3), open(OTHER, 4)))
+  b.setBodies(OTHER, [decision(3, { sessionId: OTHER }), decision(4, { sessionId: OTHER })])
+  render(<ReportItems sessionId={SID} view="decisions" runtime={b.runtime} />)
+  expect(await screen.findByText('D3. Decision 3')).toBeTruthy()
+  act(() => {
+    b.catalog.set(catalog(open(OTHER, 3, { state: 'answered', move: 'none' }), open(OTHER, 4)))
+    b.setBodies(OTHER, [sent(3, OTHER), decision(4, { sessionId: OTHER })])
+  })
+  const items = [...document.querySelectorAll<HTMLElement>('[data-decision]')]
+  expect(items.map(item => item.dataset.decision)).toEqual(['D3', 'D4'])
+  expect(items[0]!.textContent).toBe('D3 · A')
+})
+
+it('says when an item without a date was imported instead of guessing its age', () => {
+  const imported = { ...open(SID, 1), importedAt: '2026-11-20T18:00:00.000Z' }
+  render(<DecisionsPage {...pageBench(catalog(imported, open(SID, 2))).props} />)
+  const [first, second] = [...document.querySelectorAll('[data-page-item]')].map(row => row.textContent)
+  expect(first).toContain(`Imported ${formatTime('2026-11-20T18:00:00.000Z')}`)
+  expect(first).not.toMatch(/ open\b/)
+  expect(second).toMatch(/\d+ [mhd] open/)
+})
+
+it('writes a relayed question\'s origin inside its label in the Q&A results, and no origin on a decision', () => {
+  const links = { origin: { thread: 'Atlas rollout', label: 'D4' } }
+  const b = pageBench(catalog(open(SID, 1), open(OTHER, 2)), { ...EMPTY_WORKSPACES, archivedSessionIds: [OTHER] })
+  b.setBodies(SID, [decision(1, { links })])
+  b.setBodies(OTHER, [decision(2, { sessionId: OTHER, links: { origin: { thread: 'Billing', label: 'D9' } } })])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(document.querySelector('[data-decision="D1"] h2')!.textContent).toBe('D1. Decision 1')
+  fireEvent.click(screen.getByText('Archived threads (1)'))
+  fireEvent.click(screen.getByRole('button', { name: 'D2. Decision 2' }))
+  expect(document.body.textContent).not.toMatch(/Atlas rollout D4|Billing D9/u)
+  cleanup()
+  const question = { ...open(), kind: 'qa' as const, state: 'live' as const, label: 'Q1', title: 'Question 1' }
+  const q = pageBench(catalog(question))
+  const relayed = family()
+  q.setBodies(SID, [{ ...relayed, links: { origin: { thread: 'Atlas rollout', label: 'Q10' } },
+    entries: [relayed.entries[0]!, { ...relayed.entries[1]!, origin: { thread: 'Billing', label: 'Q2' } }] }])
+  render(<DecisionsPage {...q.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect([...document.querySelectorAll('[data-qa-entry] p:first-child > strong')].map(node => node.textContent)).toEqual([
+    expect.stringMatching(/^Q1 \(.+; relayed from Atlas rollout Q10\)\.$/u), expect.stringMatching(/^Q1\.1 \(.+; relayed from Billing Q2\)\.$/u),
+  ])
+})

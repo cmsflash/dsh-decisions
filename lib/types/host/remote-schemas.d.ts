@@ -1,0 +1,91 @@
+/** Structural request parsers shared by the Host methods and the hand-written client contribution. */
+import { z } from 'zod';
+import { SessionId } from '@deepseek-ai/dsh-session/types';
+import type { DecisionAnswerId, DecisionItemId, ImportedDecision, ImportedQuestion } from './types.ts';
+/** Schemas for each method's JSON arguments; `follow` has only transport cancellation. */
+export declare const remoteRequestSchemas: {
+    readonly thread: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+    readonly item: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+    readonly history: z.ZodObject<{
+        sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+        limit: z.ZodExactOptional<z.ZodNumber>;
+        cursor: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly answer: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        revision: z.ZodNumber;
+        option: z.ZodExactOptional<z.ZodString>;
+        text: z.ZodExactOptional<z.ZodString>;
+        from: z.ZodEnum<{
+            view: "view";
+            page: "page";
+        }>;
+        clientTimeZone: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly cancelAnswer: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        answerId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionAnswerId, string>>;
+    }, z.core.$strip>;
+    readonly followUp: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        text: z.ZodString;
+        from: z.ZodEnum<{
+            view: "view";
+            page: "page";
+        }>;
+        clientTimeZone: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly ask: z.ZodObject<{
+        sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+        text: z.ZodString;
+        from: z.ZodEnum<{
+            view: "view";
+            page: "page";
+        }>;
+        clientTimeZone: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly drop: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        entryIndex: z.ZodExactOptional<z.ZodNumber>;
+    }, z.core.$strip>;
+    readonly restore: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        entryIndex: z.ZodExactOptional<z.ZodNumber>;
+    }, z.core.$strip>;
+    readonly markSeen: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+    readonly export: z.ZodObject<{
+        sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+        title: z.ZodExactOptional<z.ZodString>;
+        what: z.ZodEnum<{
+            qa: "qa";
+            log: "log";
+            item: "item";
+            decisions: "decisions";
+        }>;
+        itemId: z.ZodExactOptional<z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>>;
+    }, z.core.$strip>;
+    readonly enable: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+    readonly import: z.ZodObject<{
+        sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+        letters: z.ZodExactOptional<z.ZodObject<{
+            decision: z.ZodExactOptional<z.ZodString>;
+            qa: z.ZodExactOptional<z.ZodString>;
+            log: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strip>>;
+        next: z.ZodObject<{
+            decision: z.ZodNumber;
+            qa: z.ZodNumber;
+            log: z.ZodNumber;
+        }, z.core.$strip>;
+        decisions: z.ZodArray<z.ZodType<ImportedDecision, unknown, z.core.$ZodTypeInternals<ImportedDecision, unknown>>>;
+        questions: z.ZodArray<z.ZodType<ImportedQuestion, unknown, z.core.$ZodTypeInternals<ImportedQuestion, unknown>>>;
+        legacy: z.ZodObject<{
+            migratedAt: z.ZodString;
+            decisionsPath: z.ZodExactOptional<z.ZodString>;
+            qaPath: z.ZodExactOptional<z.ZodString>;
+            logPath: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strip>;
+        dryRun: z.ZodExactOptional<z.ZodBoolean>;
+    }, z.core.$strip>;
+};
+//# sourceMappingURL=remote-schemas.d.ts.map

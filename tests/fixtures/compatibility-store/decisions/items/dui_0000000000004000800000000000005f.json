@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "decision",
+    "id": "dui_0000000000004000800000000000005f",
+    "sessionId": "session-example-03",
+    "number": 3,
+    "title": "Atlas example late cancellation",
+    "context": "Atlas example late cancellation: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "answered",
+    "answers": [
+      {
+        "id": "dua_00000000000040008000000000000061",
+        "at": "2030-01-01T00:02:16.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "view",
+        "delivery": {
+          "requestId": "request-example-atlas-late-answer",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:02:16.000Z",
+          "readAt": "2030-01-01T00:02:16.000Z"
+        },
+        "cancel": {
+          "at": "2030-01-01T00:02:20.000Z",
+          "kind": "too_late",
+          "delivery": {
+            "requestId": "request-example-atlas-late-stop",
+            "stage": "sent",
+            "sentAt": "2030-01-01T00:02:20.000Z"
+          }
+        }
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:02:14.000Z",
+    "updatedAt": "2030-01-01T00:02:26.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:02:15.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:02:17.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-01-01T00:02:21.000Z",
+        "by": "user",
+        "what": "answer_cancelled",
+        "note": "stop"
+      },
+      {
+        "at": "2030-01-01T00:02:25.000Z",
+        "by": "thread",
+        "what": "done",
+        "note": "The example action finished before cancellation."
+      }
+    ],
+    "consequence": {
+      "status": "done",
+      "text": "The example action finished before cancellation.",
+      "at": "2030-01-01T00:02:24.000Z"
+    }
+  }
+}

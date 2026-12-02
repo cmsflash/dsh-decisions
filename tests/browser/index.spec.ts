@@ -1,0 +1,748 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  BrowserFixture, CHAT, clickGuard, gatedReply, importedDecision, importedQuestion, markerGeometry,
+  plainParagraph, textReply, toolReply,
+} from './harness.ts'
+import type { DecisionRecord, ImportedDecision, ImportedQuestion, ThreadView } from '../../src/host/types.ts'
+import type { ModelReply, SessionListValue } from './harness.ts'
+import type { Locator, Page } from 'playwright'
+
+interface SeedOptions {
+  readonly decisions?: ImportedDecision[]
+  readonly questions?: ImportedQuestion[]
+  readonly touch?: boolean
+  readonly initialScript?: ModelReply[]
+  readonly leaveRunning?: boolean
+  readonly restarting?: boolean
+}
+
+let fixture: BrowserFixture
+let serial = 0
+
+beforeEach((context) => { fixture = new BrowserFixture(context) })
+
+afterEach(async () => {
+  const errors = fixture.consoleErrors ?? []
+  if (fixture.task.task.result?.state === 'fail' && fixture.page) {
+    console.error(`[browser failure DOM]\n${(await fixture.page.locator('body').innerText()).slice(0, 8000)}`)
+    await fixture.page.screenshot({ path: `${fixture.home}/failure.png`, fullPage: true }).catch(() => {})
+  }
+  if (fixture.home) await fixture.stop()
+  expect(errors).toEqual([])
+})
+
+async function seeded({ decisions = [], questions = [], touch = false, initialScript, leaveRunning = false, restarting = false }: SeedOptions = {}) {
+  await fixture.start({ touch, restarting })
+  if (initialScript) fixture.model.script = initialScript
+  const title = `Browser T${++serial}`
+  const sessionId = await fixture.newThread(title)
+  await fixture.import(sessionId, { decisions, questions })
+  await fixture.prompt(sessionId, 'Initialize the browser fixture.')
+  await fixture.waitModel('Initialize the browser fixture.')
+  if (!leaveRunning) await expect.poll(async () => {
+    const list = await fixture.api<SessionListValue>('session/list', { _request: {} })
+    return list.items.find(item => item.sessionId === sessionId)?.running
+  }).toBe(false)
+  await fixture.openThread(title, fixture.page, touch)
+  return { sessionId, title }
+}
+
+async function cardBox(root: Page | Locator) {
+  const box = await root.locator('[data-composer-card]').boundingBox()
+  if (!box) throw new Error('No visible composer card')
+  return box
+}
+
+async function bbox(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('Expected the row or marker to be visible for geometry measurement')
+  return box
+}
+
+describe('Decisions browser suite', () => {
+  it('renders ordered badge-free tabs, plain count lines and bordered items', async () => {
+    const { sessionId } = await seeded({
+      decisions: [
+        importedDecision(1, 'Which registry holds the eval images?', {
+          comment: { author: 'Rin', date: 'Jan 14', url: 'https://example.com/comment', text: 'Please pick one.' },
+          options: [
+            { letter: 'A', text: 'Keep GitHub', draftReply: 'Stay.' },
+            { letter: 'B', text: 'Move to Artifact Registry', irreversible: true },
+            { letter: 'C', text: 'Mirror to both' },
+          ],
+          followUps: [
+            { index: 1, question: 'How long does the move take?', answer: 'About two hours.' },
+            { index: 2, question: 'Which follow-up is still owed by the Billing thread?' },
+          ],
+          urgency: { tier: 'low' },
+        }),
+        importedDecision(2, 'Launch the Friday run?', { urgency: { tier: 'now' }, waitingOn: 'Billing' }),
+      ],
+      questions: [importedQuestion(1, 'What is ISTIO?', 'A **service mesh**.')],
+    })
+    const page = fixture.page
+    expect((await page.getByRole('tab').allTextContents()).slice(0, 4)).toEqual(['Chat', 'Decisions', 'Q&A', 'Trajectory'])
+    expect(await page.locator('[data-conversation-tabs]').getByText(/\d+/u).count()).toBe(0)
+    expect(await page.locator('[data-conversation-tabs] [aria-label*="decisions waiting on you"], [data-conversation-tabs] [aria-label^="Questions:"]').count()).toBe(0)
+    await fixture.openTab('Decisions')
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 2')
+    const item = page.locator('[data-decision="D1"]')
+    expect(await item.locator('h2').textContent()).toBe('D1. Which registry holds the eval images?')
+    expect(await item.innerText()).toContain('Rin, Jan 14')
+    expect(await item.innerText()).toContain('Options.')
+    const options = item.locator('[data-option]')
+    expect(await options.count()).toBe(3)
+    expect(await options.evaluateAll(rows => rows.map(row => Math.round(row.getBoundingClientRect().height)))).toEqual([44, 44, 44])
+    expect(await options.first().evaluate(row => [getComputedStyle(row).userSelect, getComputedStyle(row).cursor])).toEqual(['none', 'pointer'])
+    const list = options.first().locator('xpath=ancestor::ul[1]')
+    expect(await list.evaluate(element => getComputedStyle(element).borderTopStyle)).toBe('solid')
+    expect(await list.evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('12px')
+    expect(await list.locator('textarea[placeholder="Say something else…"]').count()).toBe(1)
+    await plainParagraph(page, '[data-view-count="decisions"]', '[data-decision="D2"] p')
+    await fixture.openTab('Q&A')
+    await expect.poll(() => page.locator('[data-view-count="qa"]').textContent()).toBe('Live questions: 1')
+    await plainParagraph(page, '[data-view-count="qa"]', '[data-qa="Q1"] p')
+
+    const emptyTitle = 'Browser empty counts'
+    const emptyId = await fixture.newThread(emptyTitle)
+    await fixture.prompt(emptyId, 'Initialize the empty count view.')
+    await fixture.waitModel('Initialize the empty count view.')
+    await fixture.openThread(emptyTitle)
+    await fixture.openTab('Decisions')
+    expect(await page.locator('[data-view-count="decisions"]').count()).toBe(0)
+    await fixture.openTab('Q&A')
+    expect(await page.locator('[data-view-count="qa"]').count()).toBe(0)
+    expect((await fixture.thread(sessionId)).items).toHaveLength(3)
+  })
+
+  it('answer and read retraction keep the marker in place and deliver exact messages', async () => {
+    const { sessionId } = await seeded({
+      decisions: [importedDecision(1, 'Choose the rollout option'), importedDecision(2, 'Choose the follow-up option')],
+    })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const item = page.locator('[data-decision="D1"]')
+    await item.locator('[data-option="A"]').scrollIntoViewIfNeeded()
+    const before = (await item.boundingBox())!.y
+    await item.locator('[data-option="A"]').dblclick()
+    const marker = item.locator('[data-marker="answered"]')
+    await marker.waitFor({ timeout: 30_000 })
+    expect(await item.getAttribute('data-state')).toBe('answered')
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 1')
+    expect(Math.abs((await item.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate(() => String(getSelection()))).toBe('')
+    await fixture.waitModel('D1: A')
+    await fixture.waitDelivery(sessionId, 'read')
+    const view = await fixture.thread(sessionId)
+    expect(decision(view, 1).answers.map(answer => answer.words)).toEqual(['A'])
+    await clickGuard(page)
+    await marker.click()
+    await item.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 2')
+    expect(Math.abs((await item.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
+    await fixture.waitModel('D1 retracted from A')
+
+    const typed = 'Use "both"\nfor Friday'
+    const other = page.locator('[data-decision="D2"]')
+    const input = other.locator('textarea[placeholder="Say something else…"]')
+    await input.fill(typed)
+    await input.press('Enter')
+    await other.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    await fixture.waitModel(`D2: "${typed}"`)
+    expect(await other.locator('textarea[placeholder="Say something else…"]').count()).toBe(0)
+    expect(fakemodelRequests(fixture)).toBe(4)
+  })
+
+  it('Q&A composer matches chat, keeps drafts, and lists only the scripted record_question', async () => {
+    const { sessionId } = await seeded({
+      questions: [
+        importedQuestion(1, 'What is ISTIO?', 'A service mesh.', [{ index: 1, question: 'Does it work on ARM?' }]),
+        importedQuestion(2, 'Why did the gateway return 502?'),
+      ],
+    })
+    await fixture.requireSeam()
+    const page = fixture.page
+    const chat = page.locator('[data-composer-card] [contenteditable="true"]').first()
+    await chat.fill('Keep this chat draft')
+    const chatBox = await cardBox(page)
+    await fixture.openTab('Q&A')
+    await expect.poll(() => page.locator('[data-view-count="qa"]').textContent()).toBe('Live questions: 2')
+    expect(await page.locator('[data-qa="Q1"]').innerText()).toMatch(/Q1 \(.+\)\./u)
+    expect(await page.locator('[data-qa="Q1"]').innerText()).toContain('A. A service mesh.')
+    const mode = page.locator('[data-composer-mode="decisions-qa"]')
+    await mode.waitFor({ timeout: 30_000 })
+    await expect.poll(async () => JSON.stringify(await cardBox(mode))).toBe(JSON.stringify(chatBox))
+    const editor = mode.locator('[contenteditable="true"]')
+    expect(await editor.getAttribute('aria-label')).toBe('Ask a question…')
+    const controls = await mode.getByRole('button').evaluateAll(buttons => buttons.filter(button => button.getBoundingClientRect().width > 0).map(button => button.getAttribute('aria-label') ?? button.textContent).filter(text => !/^\d+% of context used$/u.test(text)))
+    expect(controls).toEqual(['Send message'])
+    expect(await mode.locator('[data-composer-file-input]').count()).toBe(0)
+    const text = 'How does rollback work?'
+    const held = gatedReply(toolReply('record_question', { words: text, asked_at: '2026-12-01T23:00:00-08:00' }))
+    fixture.model.script = [held, textReply()]
+    await editor.fill(text)
+    await editor.press('Enter')
+    await fixture.waitModel(`QA: "${text}"`)
+    expect(await page.locator('[data-qa]').count()).toBe(2)
+    held.gate.release()
+    await page.locator('[data-qa="Q3"]').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.locator('[data-view-count="qa"]').textContent()).toBe('Live questions: 3')
+    await fixture.openTab('Chat')
+    expect(await page.getByRole('textbox', { name: CHAT, exact: true }).textContent()).toBe('Keep this chat draft')
+    expect((await fixture.thread(sessionId)).items.filter(item => item.kind === 'qa')).toHaveLength(3)
+  })
+
+  it('unread retraction removes the queued answer and delivers neither message', async () => {
+    const initial = gatedReply()
+    const { sessionId } = await seeded({
+      decisions: [importedDecision(1, 'Retract before the model reads')],
+      initialScript: [initial, textReply()], leaveRunning: true,
+    })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const item = page.locator('[data-decision="D1"]')
+    await item.locator('[data-option="A"]').click()
+    const marker = item.locator('[data-marker="answered"]')
+    await marker.waitFor({ timeout: 30_000 })
+    await fixture.waitDelivery(sessionId, 'sent')
+    await clickGuard(page)
+    await marker.click()
+    await item.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    initial.gate.release()
+    await expect.poll(async () => {
+      const list = await fixture.api<SessionListValue>('session/list', { _request: {} })
+      return list.items.find(item => item.sessionId === sessionId)?.running
+    }).toBe(false)
+    const view = await fixture.thread(sessionId)
+    const answer = decision(view, 1).answers[0]!
+    expect(answer.cancel?.kind).toBe('undone')
+    expect(fixture.model.contains('D1: A')).toBe(false)
+    expect(fixture.model.contains('D1 retracted from A')).toBe(false)
+  })
+
+  it('decision follow-up records immediately and answer_question resolves D3.1 in place', async () => {
+    await seeded({ decisions: [importedDecision(1, 'First choice'), importedDecision(2, 'Second choice'), importedDecision(3, 'Third choice')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const item = page.locator('[data-decision="D3"]')
+    const text = 'How long does the move take?'
+    const held = gatedReply(toolReply('answer_question', { id: 'D3.1', answer: 'About two hours, mostly CI changes.' }))
+    fixture.model.script = [held, textReply()]
+    const follow = item.locator('textarea[placeholder="Ask a follow-up…"]')
+    await follow.fill(text)
+    await follow.press('Enter')
+    await fixture.waitModel(`D3 follow-up: "${text}"`)
+    const entry = item.locator('[data-follow-up="1"]')
+    await entry.waitFor({ timeout: 30_000 })
+    expect(await entry.innerText()).not.toContain('A. About two hours')
+    await expect.poll(() => item.getAttribute('data-state')).toBe('open')
+    held.gate.release()
+    await expect.poll(() => entry.innerText()).toContain('A. About two hours, mostly CI changes.')
+    await expect.poll(() => item.getAttribute('data-state')).toBe('open')
+  })
+
+  it('update_decision acting and done leaves one plain carried-out line', async () => {
+    await seeded({ decisions: [importedDecision(1, 'Publish the rollout')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const item = page.locator('[data-decision="D1"]')
+    fixture.model.script = [
+      toolReply('update_decision', { id: 'D1', action: 'acting', consequence: 'Publishing the rollout.' }),
+      toolReply('update_decision', { id: 'D1', action: 'done', consequence: 'Published the rollout.' }),
+      textReply(),
+    ]
+    await item.locator('[data-option="A"]').scrollIntoViewIfNeeded()
+    const before = (await item.boundingBox())!.y
+    await item.locator('[data-option="A"]').click()
+    const marker = item.locator('[data-marker="carried_out"]')
+    await marker.waitFor({ timeout: 30_000 })
+    await expect.poll(async () => Math.abs((await item.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
+    if (process.env.DSH_BROWSER_MEASURE === '1') {
+      console.log(`[marker top 1280 ${fixture.checkout}] ${JSON.stringify({ before, after: (await item.boundingBox())!.y })}`)
+      console.log(`[marker thread 1280 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(item))}`)
+    }
+    expect(await marker.evaluate(element => element.tagName)).toBe('DIV')
+    expect(await marker.innerText()).toBe('D1 · A · Published the rollout.')
+    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 0')
+    expect(await item.getByRole('button').count()).toBe(0)
+    await fixture.waitModel('D1: A')
+  })
+
+  it('loading decisions-md with the real skill tool declares all nine tools on the next request', async () => {
+    const { mkdir, writeFile } = await import('node:fs/promises')
+    const path = await import('node:path')
+    await fixture.start()
+    const skill = path.join(fixture.home, 'agents/skills/decisions-md')
+    await mkdir(skill, { recursive: true })
+    await writeFile(path.join(skill, 'SKILL.md'), [
+      '---', 'name: decisions-md',
+      'description: Keep user-only questions as decisions and Q&A.',
+      '---', '',
+      'Use `raise_decision` for a user-only decision with concrete options.',
+    ].join('\n'))
+    const title = 'Skill load browser'
+    const sessionId = await fixture.newThread(title, { enableTools: false })
+    fixture.model.script = [
+      toolReply('skill', { name: 'decisions-md' }),
+      toolReply('raise_decision', {
+        title: 'Raised through the real skill loader', context: 'The fixture skill is loaded.',
+        options: [{ text: 'Proceed', draft_reply: 'Proceeding.' }, { text: 'Wait' }],
+        recommendation: { option: 'A', reason: 'The nine-tool contract is active.' },
+      }),
+      textReply(),
+    ]
+    await fixture.prompt(sessionId, 'Load decisions-md before raising the decision.')
+    await fixture.waitModel('Load decisions-md before raising the decision.')
+    await expect.poll(() => fixture.model.requests.length).toBeGreaterThanOrEqual(3)
+    expect(fixture.model.requests[1]!.body!.messages!.flatMap(message => message.tool_calls ?? []).map(call => call.function.name)).toEqual(['skill'])
+    const tools = fixture.model.requests[1]!.body!.tools!.map(tool => tool.function?.name ?? tool.name).sort()
+    expect(tools).toEqual(expect.arrayContaining(['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision', 'update_decision']))
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    await fixture.openThread(title)
+    await fixture.openTab('Decisions')
+    await fixture.page.getByText('D1. Raised through the real skill loader', { exact: true }).waitFor({ timeout: 30_000 })
+  }, 90_000)
+
+  it('a failed Q&A send keeps its text and shows the composer toast', async () => {
+    await seeded({ questions: [importedQuestion(1, 'Existing question', 'Existing answer.')] })
+    await fixture.requireSeam()
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    await page.route('**/api/decisions/ask', async route => {
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ type: 'server-response', rpcId: 'browser-failure', result: { ok: false, error: { code: 'browser/deliberate', message: 'Deliberate test failure.' } } }),
+      })
+    })
+    const editor = fixture.page.locator('[data-composer-mode="decisions-qa"] [contenteditable="true"]')
+    await editor.fill('Keep this failed question')
+    await editor.press('Enter')
+    await page.getByText('Could not send the question. Try again.', { exact: true }).waitFor({ timeout: 30_000 })
+    expect(await editor.innerText()).toBe('Keep this failed question')
+    expect(fixture.model.contains('QA: "Keep this failed question"')).toBe(false)
+  })
+
+  it('Q&A mode stays in the main column beside a fullscreen embedded chat', async () => {
+    const { title } = await seeded({
+      questions: [importedQuestion(1, 'Main-column question')],
+      initialScript: [toolReply('subagent', { description: 'Sidebar chat proof', prompt: 'Reply done and call no tools.', name: 'sidebar-proof' })],
+    })
+    await fixture.requireSeam()
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    const switcher = page.getByRole('button', { name: `Switch subagent: ${title}`, exact: true })
+    if (!await switcher.count()) {
+      console.log('[browser] SKIP fullscreen chat: no subagent switcher is available in this composition')
+      fixture.task.skip('no subagent switcher is available')
+    }
+    await switcher.click()
+    const opener = page.getByRole('button', { name: /Open .+ in sidebar$/u }).first()
+    if (!await opener.count()) {
+      console.log('[browser] SKIP fullscreen chat: the subagent row exposes no sidebar chat opener')
+      fixture.task.skip('the subagent row exposes no sidebar chat opener')
+    }
+    await opener.click()
+    await page.locator('[data-sidebar-chat]').waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Fullscreen', exact: true }).click()
+    await page.locator('[data-rightbar-fullscreen]').waitFor({ timeout: 30_000 })
+    const qaInputs = page.getByRole('textbox', { name: 'Ask a question…', exact: true })
+    expect(await qaInputs.count()).toBe(1)
+    expect(await page.locator('[data-composer-mode="decisions-qa"]').count()).toBe(1)
+    expect(await page.locator('[data-sidebar-chat] [data-composer-mode]').count()).toBe(0)
+    expect(await page.locator('[data-sidebar-chat]').getByRole('textbox', { name: CHAT, exact: true }).count()).toBe(1)
+  })
+
+  it('global page groups rows, answers by id, filters Q&A and lists read-only archives', async () => {
+    await fixture.start()
+    const rows = [
+      {
+        title: 'Page manager', decisions: [importedDecision(1, 'Manager choose rollout', { urgency: { tier: 'now' } }), importedDecision(2, 'Wait for evaluation', { waitingOn: 'Evaluation' })],
+        questions: [importedQuestion(1, 'Manager CPU limit?')],
+      },
+      {
+        title: 'Page report', decisions: [importedDecision(1, 'Report choose rollout')],
+        questions: [importedQuestion(1, 'Report CPU limit?')],
+      },
+      {
+        title: 'Archived decisions', decisions: [importedDecision(1, 'Archived rollout')],
+        questions: [importedQuestion(1, 'Archived question?', 'Archived answer.')],
+      },
+    ]
+    const ids = []
+    for (const row of rows) {
+      const sessionId = await fixture.newThread(row.title)
+      await fixture.import(sessionId, { decisions: row.decisions, questions: row.questions })
+      const initial = `Initialize ${row.title}.`
+      await fixture.prompt(sessionId, initial)
+      await fixture.waitModel(initial)
+      await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+      ids.push(sessionId)
+    }
+    const manager = ids[0]!
+    const report = ids[1]!
+    const archived = ids[2]!
+    for (const [sessionId, prompt, answer] of [
+      [manager, 'Answer the manager Q1.', 'Sixteen worker nodes.'],
+      [report, 'Answer the report Q1.', 'ARM has sixty-four cores.'],
+    ] as const) {
+      fixture.model.script = [toolReply('answer_question', { id: 'Q1', answer }), textReply()]
+      await fixture.prompt(sessionId, prompt)
+      await fixture.waitModel(prompt)
+      await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    }
+    await fixture.api('workspace/setSessionParent', { request: { sessionId: report, parentSessionId: manager } })
+    await fixture.api('workspace/archiveSession', { request: { sessionId: archived } })
+    const page = fixture.page
+    await fixture.openGlobal()
+    expect(await page.evaluate(() => {
+      const content = document.querySelector('[data-decisions-page]')?.firstElementChild?.firstElementChild
+      if (!(content instanceof HTMLElement)) throw new Error('Missing the global page content')
+      document.documentElement.setAttribute('data-platform', 'darwin')
+      content.style.setProperty('--dsh-frame-top-clearance', '52px')
+      const padding = getComputedStyle(content).paddingTop
+      document.documentElement.removeAttribute('data-platform')
+      content.style.removeProperty('--dsh-frame-top-clearance')
+      return padding
+    })).toBe('80px')
+    await expect.poll(() => page.getByText('3 open in 2 threads; 1 waiting on a Report').count()).toBe(1)
+    expect(await page.locator('[data-page-item]').count()).toBe(3)
+    const managerView = await fixture.thread(manager)
+    const itemId = decision(managerView, 1).id
+    let row = page.locator(`[data-page-item="${itemId}"]`)
+    await row.getByRole('button', { name: 'D1. Manager choose rollout', exact: true }).click()
+    await row.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    const before = (await bbox(row)).y
+    await row.locator('[data-option="A"]').click()
+    await row.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    expect(await page.locator(`[data-page-item="${itemId}"]`).count()).toBe(1)
+    expect(Math.abs((await bbox(row)).y - before)).toBeLessThanOrEqual(1)
+    expect(await row.locator('[data-marker]').getAttribute('aria-label')).toBe('Retract the answer A to D1')
+    if (process.env.DSH_BROWSER_MEASURE === '1') console.log(`[marker global 1280 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(row))}`)
+    await expect.poll(() => page.getByText('2 open in 2 threads; 1 waiting on a Report').count()).toBe(1)
+    await clickGuard(page)
+    await row.locator('[data-marker="answered"]').click()
+    await row.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.getByText('3 open in 2 threads; 1 waiting on a Report').count()).toBe(1)
+    await fixture.api('decisions/drop', { request: { itemId } })
+    await expect.poll(() => row.count()).toBe(0)
+    await fixture.api('decisions/restore', { request: { itemId } })
+    await expect.poll(() => row.count()).toBe(1)
+
+    const reportView = await fixture.thread(report)
+    const reportId = decision(reportView, 1).id
+    const reportRow = page.locator(`[data-page-item="${reportId}"]`)
+    await reportRow.getByRole('button', { name: 'D1. Report choose rollout', exact: true }).click()
+    await expect.poll(() => reportRow.getByText('Report choose rollout context.').count()).toBe(1)
+    expect(await reportRow.locator('xpath=..').evaluate(element => element.style.getPropertyValue('--page-depth'))).toBe('1')
+    await page.getByText('Archived threads (1)', { exact: true }).click()
+    const archivedId = decision(await fixture.thread(archived), 1).id
+    const archivedRow = page.locator(`[data-page-item="${archivedId}"]`)
+    await archivedRow.getByRole('button', { name: 'D1. Archived rollout', exact: true }).click()
+    await expect.poll(() => archivedRow.getByText('Restore the thread to answer.').count()).toBe(1)
+    expect(await archivedRow.locator('[data-option]').count()).toBe(0)
+
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    await expect.poll(() => page.getByText('Live questions: 2; threads: 2; with new answers: 2').count()).toBe(1)
+    await page.getByRole('searchbox', { name: 'Search questions and answers' }).fill('sixty-four')
+    await expect.poll(() => page.getByText('ARM has sixty-four cores.').count()).toBe(1)
+    expect(await page.getByText('Sixteen worker nodes.').count()).toBe(0)
+    await page.getByRole('button', { name: 'Open in thread', exact: true }).click()
+    await page.locator('[data-conversation-tabs]').waitFor({ timeout: 30_000 })
+    expect(await page.getByRole('tab', { name: 'Chat', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(await page.locator('[data-qa-view]').count()).toBe(0)
+
+    await fixture.openThread('Page manager')
+    await fixture.openTab('Decisions')
+    const include = page.getByRole('switch', { name: 'Include Reports', exact: true })
+    await include.click()
+    await expect.poll(() => include.getAttribute('aria-checked')).toBe('true')
+    await expect.poll(() => page.getByRole('heading', { name: 'Reports', exact: true }).count()).toBe(1)
+    await expect.poll(() => page.getByText('Report choose rollout').count()).toBeGreaterThan(0)
+    const item = page.locator(`[data-item-id="${itemId}"]`)
+    await item.locator('[data-option="A"]').click()
+    await item.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    if (process.env.DSH_BROWSER_MEASURE === '1') console.log(`[marker thread 1280 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(item))}`)
+  }, 90_000)
+
+  it('390px touch rows keep 44px targets with no overflow or paint under Back', async () => {
+    await fixture.start({ touch: true })
+    const sessionId = await fixture.newThread('Touch global')
+    await fixture.import(sessionId, {
+      decisions: Array.from({ length: 14 }, (_, index) => importedDecision(index + 1, `Touch decision ${index + 1}`)),
+    })
+    const archived = await fixture.newThread('Touch archived')
+    await fixture.import(archived, { decisions: [importedDecision(1, 'Archived touch decision')] })
+    await fixture.api('workspace/archiveSession', { request: { sessionId: archived } })
+    const page = fixture.page
+    await fixture.openGlobal(page, true)
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
+    const firstId = decision(await fixture.thread(sessionId), 1).id
+    const firstRow = page.locator(`[data-page-item="${firstId}"]`)
+    await firstRow.getByRole('button', { name: 'D1. Touch decision 1', exact: true }).tap()
+    expect(await firstRow.getByRole('button', { name: 'Open in thread', exact: true }).evaluate(row => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    expect(await page.getByRole('button', { name: 'Waiting on me', exact: true }).evaluate(row => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    expect(await page.getByRole('button', { name: 'All open', exact: true }).evaluate(row => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    expect(await firstRow.locator('[data-option="A"]').evaluate(row => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    await firstRow.locator('[data-option="A"]').tap()
+    await firstRow.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    if (process.env.DSH_BROWSER_MEASURE === '1') console.log(`[marker global 390 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(firstRow))}`)
+    await page.getByText('Archived threads (1)', { exact: true }).tap()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await page.locator('[data-page-item]').evaluateAll(items => items.flatMap(item => [...item.querySelectorAll('*')].filter(node => {
+      if (node.childElementCount || !(node.textContent ?? '').trim()) return false
+      const rect = node.getBoundingClientRect()
+      return rect.width > 0 && (rect.left < 0 || rect.right > innerWidth)
+    }).map(node => ({ id: item.getAttribute('data-page-item'), text: node.textContent, rect: node.getBoundingClientRect().toJSON() }))))).toEqual([])
+    const visibleCovered = () => page.evaluate(() => {
+      const button = [...document.querySelectorAll('button')].find(element => element.getAttribute('aria-label') === 'Back')
+      const scroller = [...document.querySelectorAll('div')].find(element => element.scrollHeight > element.clientHeight + 50 && getComputedStyle(element).overflowY !== 'visible')
+      if (!button || !scroller) return ['missing Back or scroller']
+      const br = button.getBoundingClientRect()
+      const sr = scroller.getBoundingClientRect()
+      const covered = []
+      for (const node of document.querySelectorAll('article[data-page-item] *')) {
+        if (node.childElementCount || !(node.textContent ?? '').trim()) continue
+        const rect = node.getBoundingClientRect()
+        const ix = Math.max(0, Math.min(rect.right, br.right) - Math.max(rect.left, br.left))
+        const iy = Math.max(0, Math.min(rect.bottom, br.bottom, sr.bottom) - Math.max(rect.top, br.top, sr.top))
+        if (ix > 0 && iy > 0) covered.push(node.textContent.trim().slice(0, 40))
+      }
+      return covered
+    })
+    expect(await visibleCovered()).toEqual([])
+    await page.setViewportSize({ width: 390, height: 460 })
+    for (const pixels of [300, 600, 1200] as const) {
+      const before = await page.evaluate((pixels: number) => {
+        const scroller = [...document.querySelectorAll('div')].find(element => element.scrollHeight > element.clientHeight + 50 && getComputedStyle(element).overflowY !== 'visible')
+        const position = scroller?.scrollTop ?? 0
+        if (scroller) scroller.scrollTop += pixels
+        return position
+      }, pixels)
+      expect(before).toBeGreaterThanOrEqual(0)
+      expect(await visibleCovered()).toEqual([])
+    }
+  }, 90_000)
+
+  it('390px touch decisions keep marker and input targets usable in place', async () => {
+    await seeded({ decisions: [importedDecision(1, 'Touch response')], touch: true })
+    const page = fixture.page
+    await fixture.openTab('Decisions', page, true)
+    const item = page.locator('[data-decision="D1"]')
+    const option = item.locator('[data-option="A"]')
+    expect(await option.evaluate(row => row.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    const follow = item.locator('textarea[placeholder="Ask a follow-up…"]')
+    expect(await follow.evaluate(element => getComputedStyle(element).fontSize)).toBe('16px')
+    expect(await follow.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    await option.scrollIntoViewIfNeeded()
+    const before = (await item.boundingBox())!.y
+    await option.tap()
+    const marker = item.locator('[data-marker="answered"]')
+    await marker.waitFor({ timeout: 30_000 })
+    expect(await marker.evaluate(element => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
+    await expect.poll(async () => Math.abs((await item.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
+    if (process.env.DSH_BROWSER_MEASURE === '1') console.log(`[marker top 390 ${fixture.checkout}] ${JSON.stringify({ before, after: (await item.boundingBox())!.y })}`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect(await page.locator('[data-decision]').evaluateAll(items => items.filter(row => row.scrollWidth > row.clientWidth).length)).toBe(0)
+    if (process.env.DSH_BROWSER_MEASURE === '1') console.log(`[marker thread 390 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(item))}`)
+  })
+
+  it.each([false, true])('global markers hold the row top at natural height (touch: %s)', async (touch) => {
+    const { sessionId } = await seeded({ decisions: [importedDecision(1, 'Height parent 1'), importedDecision(2, 'Height parent 2')], touch })
+    const page = fixture.page
+    await fixture.openGlobal(page, touch)
+    const summaries = await fixture.thread(sessionId)
+    const firstId = decision(summaries, 1).id
+    const secondId = decision(summaries, 2).id
+    const first = page.locator(`[data-page-item="${firstId}"]`)
+    const second = page.locator(`[data-page-item="${secondId}"]`)
+    const legacy = await page.addStyleTag({ content: '[data-page-item] { margin: 0; }' })
+    const collapsedBefore = await bbox(first)
+    const collapsedNextBefore = await bbox(second)
+    await legacy.evaluate(style => { style.parentNode?.removeChild(style) })
+    const collapsed = await bbox(first)
+    const collapsedNext = await bbox(second)
+    const pageScrollTop = () => page.evaluate(() => [window.scrollY, document.querySelector<HTMLElement>('.page_pageScroll')?.scrollTop ?? 0])
+    const scrollBefore = await pageScrollTop()
+    console.log(`[collapsed row comparison] ${JSON.stringify({ touch, before: { height: collapsedBefore.height, nextGap: collapsedNextBefore.y - collapsedBefore.y - collapsedBefore.height }, after: { height: collapsed.height, nextGap: collapsedNext.y - collapsed.y - collapsed.height } })}`)
+    if (touch) await first.getByRole('button', { name: 'D1. Height parent 1', exact: true }).tap()
+    else await first.getByRole('button', { name: 'D1. Height parent 1', exact: true }).click()
+    await first.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) }) })
+    const before = await bbox(first)
+    const nextBefore = await bbox(second)
+    if (touch) await first.locator('[data-option="A"]').tap()
+    else await first.locator('[data-option="A"]').click()
+    const marker = first.locator('[data-marker="answered"]')
+    await marker.waitFor()
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) }) })
+    const markerBox = await bbox(marker)
+    const target = touch ? 44 : 24
+    const after = await bbox(first)
+    const next = await bbox(second)
+    const heading = await bbox(first.locator('xpath=preceding-sibling::*[1]'))
+    expect(Math.abs(after.height - target)).toBeLessThanOrEqual(1)
+    expect(Math.abs(markerBox.height - target)).toBeLessThanOrEqual(1)
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(markerBox.y - heading.y - heading.height - 16)).toBeLessThanOrEqual(1)
+    expect(Math.abs(next.y - (markerBox.y + markerBox.height) - 32)).toBeLessThanOrEqual(1)
+    expect(await pageScrollTop()).toEqual(scrollBefore)
+    expect(await page.locator('[data-decisions-page] [data-held-space]').count()).toBe(0)
+    console.log(`[global marker geometry] ${JSON.stringify({ touch, target, before: { height: before.height, top: before.y, nextTop: nextBefore.y }, after: { height: after.height, top: after.y, nextTop: next.y, spaceAbove: markerBox.y - heading.y - heading.height, spaceBelow: next.y - markerBox.y - markerBox.height, scroll: await pageScrollTop() } })}`)
+    await (touch ? second.getByRole('button', { name: 'D2. Height parent 2', exact: true }).tap() : second.getByRole('button', { name: 'D2. Height parent 2', exact: true }).click())
+    const secondBefore = await bbox(second)
+    await expect.poll(() => second.locator('[data-option="B"]').count()).toBe(1)
+    if (touch) await second.locator('[data-option="B"]').tap()
+    else await second.locator('[data-option="B"]').click()
+    const secondMarker = second.locator('[data-marker="answered"]')
+    await secondMarker.waitFor()
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) }) })
+    const together = await bbox(secondMarker)
+    const firstAgain = await bbox(marker)
+    expect(Math.abs(together.height - target)).toBeLessThanOrEqual(1)
+    expect(Math.abs(together.y - secondBefore.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(together.y - firstAgain.y - firstAgain.height - 32)).toBeLessThanOrEqual(1)
+    expect(await pageScrollTop()).toEqual(scrollBefore)
+    console.log(`[adjacent global markers] ${JSON.stringify({ touch, first: firstAgain, second: together, gap: together.y - firstAgain.y - firstAgain.height, secondTopChange: together.y - secondBefore.y })}`)
+    await clickGuard(page)
+    await marker.click()
+    await first.locator('[data-option="A"]').waitFor({ timeout: 30_000 })
+    await page.evaluate(async () => { await document.fonts.ready; await new Promise<void>(resolve => { requestAnimationFrame(() => { resolve() }) }) })
+    await expect.poll(async () => (await bbox(first)).height).toBeCloseTo(before.height, 0)
+    expect(Math.abs((await bbox(first)).y - before.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs((await bbox(second)).y - nextBefore.y)).toBeLessThanOrEqual(1)
+    expect(await pageScrollTop()).toEqual(scrollBefore)
+  })
+
+  it('measures the real gap between two thread markers for the global-row rule', async () => {
+    await seeded({ decisions: [importedDecision(1, 'Thread marker 1'), importedDecision(2, 'Thread marker 2')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    await page.locator('[data-decision="D1"]').locator('[data-option="A"]').click()
+    await clickGuard(page)
+    await page.locator('[data-decision="D2"]').locator('[data-option="B"]').click()
+    await expect.poll(() => page.locator('[data-decisions-view] [data-marker="answered"]').count()).toBe(2)
+    const markers = page.locator('[data-decisions-view] [data-marker="answered"]')
+    const first = await bbox(markers.first())
+    const second = await bbox(markers.last())
+    console.log(`[thread marker gap] ${JSON.stringify({ first, second, gap: second.y - (first.y + first.height) })}`)
+  })
+
+  it('Host restart recovers open thread and global views without a document reload', async () => {
+    const { sessionId, title } = await seeded({
+      decisions: [importedDecision(1, 'Survive the restart'), importedDecision(2, 'Remain open')], restarting: true,
+    })
+    const threadPage = fixture.page
+    await fixture.openTab('Decisions')
+    await expect.poll(() => threadPage.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 2')
+    const globalPage = await fixture.newPage({ restarting: true })
+    await fixture.openGlobal(globalPage)
+    await globalPage.locator('[data-page-item]').first().waitFor({ timeout: 30_000 })
+    const documents: string[][] = []
+    const reopens: string[][] = []
+    for (const [index, page] of [threadPage, globalPage].entries()) {
+      documents[index] = []
+      reopens[index] = []
+      page.on('request', request => { if (request.resourceType() === 'document') documents[index]!.push(request.url()) })
+      page.on('websocket', socket => socket.on('framesent', frame => {
+        if (typeof frame.payload === 'string' && frame.payload.includes('decisions/follow')) reopens[index]!.push(frame.payload)
+      }))
+    }
+    await fixture.host.stop()
+    await fixture.host.start()
+    for (const page of [threadPage, globalPage]) {
+      await page.getByText('Live updates stopped. Reconnecting…', { exact: true }).waitFor({ state: 'detached', timeout: 30_000 })
+      await page.getByText('The catalog is disconnected. These rows may be stale.', { exact: true }).waitFor({ state: 'detached', timeout: 30_000 })
+    }
+    fixture.model.script = [toolReply('raise_decision', {
+      title: 'Raised after restart', context: 'The replacement Host is running.',
+      options: [{ text: 'Proceed', draft_reply: 'Proceeding.' }, { text: 'Wait' }],
+      recommendation: { option: 'A', reason: 'The view recovered.' },
+    }), textReply()]
+    await fixture.prompt(sessionId, 'Raise the post-restart decision.')
+    await fixture.waitModel('Raise the post-restart decision.')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    await expect.poll(() => threadPage.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 3')
+    await threadPage.getByText('D3. Raised after restart', { exact: true }).waitFor({ timeout: 30_000 })
+    await expect.poll(() => globalPage.getByText('3 open in 1 threads; 0 waiting on a Report').count()).toBe(1)
+    expect(documents.flat()).toEqual([])
+    expect(reopens[0]!.length).toBeGreaterThan(0)
+    expect(reopens[1]!.length).toBeGreaterThan(0)
+    await fixture.openThread(title)
+  }, 90_000)
+
+  it('without composer modes Q&A has no bottom input and chat stays ordinary', async () => {
+    const { sessionId } = await seeded({ questions: [importedQuestion(1, 'Base question', 'Base answer.')] })
+    await fixture.requireNoSeam()
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    await page.locator('[data-qa="Q1"]').waitFor({ timeout: 30_000 })
+    await expect.poll(() => page.locator('[data-view-count="qa"]').textContent()).toBe('Live questions: 1')
+    expect(await page.locator('[data-composer-mode="decisions-qa"]').count()).toBe(0)
+    expect(await page.getByRole('textbox', { name: 'Ask a question…', exact: true }).count()).toBe(0)
+    expect(await page.locator('textarea[placeholder="Follow up on Q1…"]').count()).toBe(1)
+    const chat = page.locator('[data-composer-card] [contenteditable="true"]').first()
+    expect(await chat.getAttribute('aria-label')).toBe(CHAT)
+    const typed = 'plain chat remains plain chat'
+    await chat.fill(typed)
+    await chat.press('Enter')
+    await fixture.waitModel(typed)
+    expect(fixture.model.contains(`QA: "${typed}"`)).toBe(false)
+    expect((await fixture.thread(sessionId)).items.filter(item => item.kind === 'qa')).toHaveLength(1)
+  })
+
+  it('tab switches at 100 ms work, while the second click of a double-click sends one answer', async () => {
+    await seeded({ decisions: [importedDecision(1, 'Fast tabs'), importedDecision(2, 'Double-click choice')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const first = page.locator('[data-decision="D1"]')
+    await first.locator('[data-option="A"]').click()
+    await first.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    const sent = Date.now()
+    await page.waitForTimeout(100)
+    await page.getByRole('tab', { name: 'Chat', exact: true }).click()
+    const switched = Date.now() - sent
+    await expect.poll(() => page.getByRole('tab', { name: 'Chat', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(switched).toBeLessThan(400)
+    console.log(`[click timing thread->Chat] ${JSON.stringify({ delayMs: switched })}`)
+    await fixture.openTab('Decisions')
+    await first.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    await page.locator('[data-decision="D2"]').locator('[data-option="B"]').dblclick()
+    await page.locator('[data-decision="D2"]').locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    await fixture.waitModel('D2: B')
+    await expect.poll(() => page.locator('[data-decision="D1"]').getAttribute('data-state')).toBe('answered')
+    await expect.poll(() => page.locator('[data-decision="D2"]').getAttribute('data-state')).toBe('answered')
+    expect(fakemodelRequests(fixture)).toBe(3)
+  })
+
+  it('the global page Q&A tab responds 100 ms after a row answer without retracting it', async () => {
+    const { sessionId } = await seeded({ decisions: [importedDecision(1, 'Global tab timing')] })
+    const page = fixture.page
+    await fixture.openGlobal()
+    const id = decision(await fixture.thread(sessionId), 1).id
+    const row = page.locator(`[data-page-item="${id}"]`)
+    await row.getByRole('button', { name: 'D1. Global tab timing', exact: true }).click()
+    await row.locator('[data-option="A"]').click()
+    await row.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    const sent = Date.now()
+    await page.waitForTimeout(100)
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    const switched = Date.now() - sent
+    await expect.poll(() => page.getByRole('tab', { name: 'Q&A', exact: true }).getAttribute('aria-selected')).toBe('true')
+    expect(switched).toBeLessThan(400)
+    console.log(`[click timing global->Q&A] ${JSON.stringify({ delayMs: switched })}`)
+    await page.getByRole('tab', { name: 'Decisions', exact: true }).click()
+    await expect.poll(() => row.locator('[data-marker="answered"]').count()).toBe(1)
+    expect(decision(await fixture.thread(sessionId), 1).answers[0]?.words).toBe('A')
+    expect(fakemodelRequests(fixture)).toBe(2)
+  })
+})
+
+function fakemodelRequests(fixture: BrowserFixture): number {
+  return fixture.model.requests.filter(request => request.url?.includes('chat/completions')).length
+}
+
+function decision(view: ThreadView, number: number): DecisionRecord {
+  const item = view.items.find(item => item.kind === 'decision' && item.number === number)
+  if (item?.kind !== 'decision') throw new Error(`Missing D${number}`)
+  return item
+}

@@ -1,0 +1,27 @@
+/** What stands in a decision's place: the full item, or the one line of its answer. */
+import type { DecisionAnswer, DecisionRecord } from '../../host/types.ts';
+/** The state of a decision's marker. */
+export type MarkerState =
+/** The full item: not answered, or its answer was retracted. */
+{
+    readonly kind: 'open';
+}
+/** Answered; a click on the marker retracts the answer. */
+ | {
+    readonly kind: 'answered';
+    readonly answer: DecisionAnswer;
+}
+/** The thread declared a step on the answer, which can no longer be retracted; `text` is what it said, possibly empty. */
+ | {
+    readonly kind: 'carried_out';
+    readonly answer: DecisionAnswer;
+    readonly text: string;
+};
+/**
+ * Derive what the view shows in a decision's place.
+ * @param item - the decision.
+ * @returns the marker state. A decision whose answer the user retracted is open again at once, whether or not the
+ * thread has yet stopped.
+ */
+export declare function markerOf(item: DecisionRecord): MarkerState;
+//# sourceMappingURL=marker-state.d.ts.map

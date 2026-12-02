@@ -1,0 +1,128 @@
+/** The page of open decisions and live Q&A across every thread. */
+import { useMemo, useState, type ReactElement } from 'react'
+import { SegmentedControl, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { CatalogState, DecisionsActions, ThreadBodiesState, AreaDeps } from '../contract.ts'
+import { DecisionSummaryRow, depthStyle } from './DecisionRows.tsx'
+import {
+  archivedGroups, decisionGroups, openTotals, pageThreadTitle, qaSessionIds, qaTotals, seenWith, type DecisionFilter, type DecisionGroup,
+} from './model.ts'
+import css from './page.module.css'
+import { QaResults } from './QaResults.tsx'
+import type { PageItemFace } from './shared.ts'
+
+/** What the page area injects into its root panel. */
+export interface DecisionsPageInjected {
+  readonly hooks: {
+    readonly catalog: ObservableSnapshot<CatalogState>
+  }
+  readonly keyedHooks: { readonly bodies: (key: string) => ObservableSnapshot<ThreadBodiesState> }
+  readonly requests: DecisionsActions
+  readonly refresh: (sessionId: SessionId) => void
+  readonly openItem: AreaDeps['openItem']
+  readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
+  readonly openExternalLink: (url: string) => void
+}
+
+/** Root and injected props of the global Decisions page. */
+export type DecisionsPageProps = PropsRuntime<'main'> & InjectFace<DecisionsPageInjected> & PropsLocale<'decisions'>
+
+function namedGroups(groups: readonly DecisionGroup[], sessions: SessionListState): DecisionGroup[] {
+  return groups.map(group => ({
+    ...group,
+    title: pageThreadTitle(sessions, group.sessionId),
+  }))
+}
+
+/**
+ * Render cross-thread decisions and Q&A from the one shared catalog.
+ * @param props - catalog, session/workspace hooks, per-thread body hooks and actions.
+ * @returns both page views, their filters and archived section.
+ */
+export function DecisionsPage(props: DecisionsPageProps): ReactElement {
+  const { t } = props
+  const catalog = props.useCatalog(state => state)
+  const sessions = props.useSessions(state => state)
+  const workspaces = props.useWorkspaces(state => state)
+  const [view, setView] = useState<'decisions' | 'qa'>('decisions')
+  const [filter, setFilter] = useState<DecisionFilter>('waiting')
+  const archived = useMemo(() => new Set(workspaces.archivedSessionIds), [workspaces.archivedSessionIds])
+  const totals = useMemo(() => openTotals(catalog, archived), [catalog, archived])
+  const [seen, setSeen] = useState<Readonly<Record<DecisionFilter | 'archived', ReadonlySet<string>>>>(
+    { waiting: new Set(), all: new Set(), archived: new Set() })
+  const groups = useMemo(() => decisionGroups(catalog, sessions, workspaces.sessionParents ?? {}, archived, filter, seen[filter]),
+    [catalog, sessions, workspaces.sessionParents, archived, filter, seen])
+  const archiveGroups = useMemo(() => namedGroups(archivedGroups(catalog, archived, seen.archived), sessions),
+    [catalog, archived, sessions, seen])
+  const nowSeen = { ...seen, [filter]: seenWith(seen[filter], groups), archived: seenWith(seen.archived, archiveGroups) }
+  if (nowSeen[filter] !== seen[filter] || nowSeen.archived !== seen.archived) setSeen(nowSeen)
+  const qaIds = useMemo(() => qaSessionIds(catalog, archived), [catalog, archived])
+  const liveQa = useMemo(() => qaTotals(catalog, archived), [catalog, archived])
+  const face: PageItemFace = {
+    bodies: props.useBodies, statuses: props.useSessionStatus, requests: props.requests,
+    refresh: props.refresh, openItem: props.openItem, openFile: props.openFile, openExternalLink: props.openExternalLink, t,
+  }
+  const titleOf = (sessionId: SessionId): string => pageThreadTitle(sessions, sessionId)
+  return (
+    <section className={css.page} aria-label={t('page.panel')} data-decisions-page="">
+      <div className={css.pageScroll}>
+        <div className={css.pageContent}>
+          <div className={css.pageHeading}>
+            <h1>{t('page.panel')}</h1>
+            <p>{t('page.summary', { count: totals.decisions, threads: totals.threads, reports: totals.reports })}</p>
+          </div>
+          <SegmentedControl id="decisions-page" value={view} onChange={setView} label={t('page.viewsLabel')}
+            options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
+          {catalog.status === 'loading' && <div className={css.loading} role="status" aria-label={t('page.loading')}><StateDot state="ongoing" /></div>}
+          {catalog.status === 'error' && <div className={css.notice} role="status">{t('page.stale')}</div>}
+          {view === 'decisions' ? (
+            <div id="decisions-page-decisions-panel" role="tabpanel" aria-labelledby="decisions-page-decisions">
+              <div className={css.filters} role="group" aria-label={t('page.filterLabel')}>
+                {(['waiting', 'all'] as const).map(value => (
+                  <button key={value} type="button" className={value === filter ? css.filterActive : css.filter}
+                    aria-pressed={filter === value} onClick={() => { setFilter(value) }}>{t(value === 'waiting' ? 'page.waiting' : 'page.allOpen')}</button>
+                ))}
+              </div>
+              {groups.length === 0 && catalog.status !== 'loading' && <div className={css.empty} role="status">{t(filter === 'waiting' ? 'page.emptyWaiting' : 'page.emptyOpen')}</div>}
+              {groups.map(group => (
+                <section key={group.sessionId} className={css.threadGroup} style={depthStyle(group.depth)}>
+                  <h2 className={css.threadTitle}>{group.title}</h2>
+                  {group.items.map(item => <DecisionSummaryRow key={item.id} summary={item} {...face} />)}
+                </section>
+              ))}
+              {archiveGroups.length > 0 && (
+                <details className={css.archiveSection}>
+                  <summary>{t('page.archivedSection', { count: archiveGroups.length })}</summary>
+                  {archiveGroups.map(group => (
+                    <section key={group.sessionId} className={css.threadGroup}>
+                      <h2 className={css.threadTitle}>{group.title}</h2>
+                      {group.items.map(item => item.kind === 'qa'
+                        ? (
+                          <article key={item.id} className={css.summaryRow}>
+                            <div className={css.summaryHeading}>
+                              <span className={css.itemLabel}>{item.label}</span>
+                              <span className={css.itemTitle}>{item.title}</span>
+                            </div>
+                            <div className={css.archivedNotice}>{t('page.archivedAnswer')}</div>
+                          </article>
+                        )
+                        : <DecisionSummaryRow key={item.id} summary={item} archived {...face} />)}
+                    </section>
+                  ))}
+                </details>
+              )}
+            </div>
+          ) : (
+            <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
+              <div className={css.pageHeading}><p>{t('page.qaSummary', { ...liveQa })}</p></div>
+              <QaResults sessionIds={qaIds} titleOf={titleOf} face={face} />
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

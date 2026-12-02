@@ -1,0 +1,65 @@
+/**
+ * The options of a decision: one bordered list of rows, each a button that sends its letter, and a last row with the
+ * box for an answer in the user's own words.
+ */
+import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
+import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { withoutHeadings } from '../../host/markdown.ts'
+import type { DecisionRecord } from '../../host/types.ts'
+import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
+import css from './decisions.module.css'
+import { OptionBox } from './OptionBox.tsx'
+
+/** Props of the option list. */
+export interface OptionListProps {
+  readonly item: DecisionRecord
+  readonly t: TranslateNS<'decisions'>
+  readonly labels: MarkdownLabels
+  /** The request of the item in flight, for example `option:A`. */
+  readonly pending: string | null
+  readonly onOption: (letter: string) => void
+  readonly draft: string
+  readonly onDraft: (value: string) => void
+  readonly onText: (text: string) => void
+}
+
+/**
+ * Render the options of a decision.
+ * @param props - the decision, the copy and the answer callbacks.
+ * @returns the bordered list. A click, a tap, Enter or Space on a row sends its letter at once; the second click of a
+ * double-click sends nothing, and a click on a link inside a row opens the link. A row's text cannot be selected.
+ */
+export function OptionList(props: OptionListProps): ReactElement {
+  const { item, t } = props
+  const busy = props.pending !== null
+  return (
+    <ul className={css.options}>
+      {item.options.map((option) => {
+        const onClick = (event: MouseEvent<HTMLDivElement>): void => {
+          if (busy || event.detail > 1) return
+          if (event.target instanceof Element && event.target.closest('a, button') !== null) return
+          props.onOption(option.letter)
+        }
+        const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+          if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+          event.preventDefault()
+          if (!busy) props.onOption(option.letter)
+        }
+        return (
+          <li key={option.letter} className={css.optionRow}>
+            <div role="button" tabIndex={0} className={css.option} data-option={option.letter} aria-disabled={busy}
+              aria-busy={props.pending === `option:${option.letter}`} onClick={onClick} onKeyDown={onKeyDown}>
+              <span className={css.letter}>{`(${option.letter})`}</span>
+              <div className={css.optionText}><ItemMarkdown text={withoutHeadings(option.text)} labels={props.labels} /></div>
+            </div>
+          </li>
+        )
+      })}
+      <li className={css.optionRow}>
+        <OptionBox value={props.draft} onChange={props.onDraft} placeholder={t('decisions.optionBox')} sendLabel={t('decisions.send')}
+          busy={busy} onSend={props.onText} />
+      </li>
+    </ul>
+  )
+}

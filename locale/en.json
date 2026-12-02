@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Decisions and Q&A",
+    "description": "Give every thread a Decisions view and a Q&A view backed by a store on the Host, so you answer and follow up there while the thread keeps them through tools."
+  }
+}

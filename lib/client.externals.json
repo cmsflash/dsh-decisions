@@ -1,0 +1,7 @@
+[
+  "@deepseek-ai/dsh-client-store",
+  "@deepseek-ai/dsh-client-ui-primitives/client",
+  "react",
+  "react/jsx-runtime",
+  "zod"
+]

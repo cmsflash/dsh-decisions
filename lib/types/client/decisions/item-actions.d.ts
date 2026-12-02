@@ -1,0 +1,30 @@
+/** The requests one decision sends, and how each outcome changes what the item shows. */
+import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts';
+import type { DecisionsActions } from '../contract.ts';
+import type { ItemUi } from './view-store.ts';
+/** What the item operations need from where the item is mounted. */
+export interface ItemActionDeps {
+    readonly actions: DecisionsActions;
+    /** The surface the item is on. */
+    readonly from: 'view' | 'page';
+    /** Change the item's view state. */
+    readonly onUi: (patch: Partial<ItemUi>) => void;
+}
+/** The operations of one decision. Each settles once the item's view state says what happened. */
+export interface ItemOperations {
+    answerOption(letter: string): Promise<void>;
+    /** @returns whether the answer was recorded, so the box may be cleared. */
+    answerText(text: string): Promise<boolean>;
+    /** @returns whether the question was recorded. */
+    followUp(text: string): Promise<boolean>;
+    /** Retract an answer; the item is drawn from the record the Host returns, whatever the Host did about the thread. */
+    retract(answerId: DecisionAnswerId): Promise<void>;
+}
+/**
+ * Bind the operations of one decision.
+ * @param item - the decision as the item shows it.
+ * @param deps - the actions, the surface and the item's view state setter.
+ * @returns the operations.
+ */
+export declare function itemOperations(item: DecisionRecord, deps: ItemActionDeps): ItemOperations;
+//# sourceMappingURL=item-actions.d.ts.map

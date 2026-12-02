@@ -1,0 +1,15 @@
+{
+  "extends": "./.dsh/tsconfig.declarations.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src/host",
+    "outDir": "lib/host",
+    "declaration": true,
+    "declarationDir": "lib/types",
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src/host/**/*.ts"
+  ]
+}

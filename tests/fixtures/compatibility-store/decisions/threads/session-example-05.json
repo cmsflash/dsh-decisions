@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "record": {
+    "sessionId": "session-example-05",
+    "enabled": true,
+    "enabledAt": "2030-01-01T00:00:05.000Z",
+    "enabledBy": "skill",
+    "letters": {
+      "decision": "D",
+      "qa": "Q",
+      "log": "S"
+    },
+    "next": {
+      "decision": 2,
+      "qa": 2,
+      "log": 2
+    },
+    "notices": [
+      {
+        "at": "2030-02-01T00:04:42.000Z",
+        "what": "restored",
+        "labels": [
+          "D1"
+        ]
+      },
+      {
+        "at": "2030-02-01T00:04:49.000Z",
+        "what": "dropped",
+        "labels": [
+          "Q1"
+        ]
+      },
+      {
+        "at": "2030-02-01T00:04:50.000Z",
+        "what": "answered",
+        "labels": [
+          "D1"
+        ],
+        "answerId": "dua_000000000000400080000000000000ab"
+      },
+      {
+        "at": "2030-02-01T00:04:51.000Z",
+        "what": "asked",
+        "labels": [
+          "Q1"
+        ]
+      },
+      {
+        "at": "2030-02-01T00:04:52.000Z",
+        "what": "retracted",
+        "labels": [
+          "D1"
+        ],
+        "answerId": "dua_000000000000400080000000000000ab"
+      }
+    ],
+    "qaSeenAt": "2030-02-01T00:04:53.000Z"
+  }
+}

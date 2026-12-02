@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "record": {
+    "kind": "log",
+    "id": "dui_000000000000400080000000000000bc",
+    "sessionId": "session-example-05",
+    "number": 1,
+    "entryKind": "call",
+    "title": "Billing example notice call",
+    "text": "Recorded invented notices.",
+    "at": "2030-02-01T00:04:54.000Z",
+    "loggedAt": "2030-02-01T00:04:54.000Z"
+  }
+}

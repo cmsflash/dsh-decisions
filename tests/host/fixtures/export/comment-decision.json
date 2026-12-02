@@ -1,0 +1,28 @@
+{
+  "kind": "decision",
+  "id": "dui_00000000000000000000000000000003",
+  "sessionId": "session-one",
+  "number": 3,
+  "title": "Reply to the service owner",
+  "comment": {
+    "author": "Reviewer One",
+    "date": "Nov 18, 12:27 AM PST",
+    "url": "https://example.test/comments/3",
+    "text": "\"The alert misses one failing route.\""
+  },
+  "context": "The new alert passes its gateway probe while the route serves errors. Rechecking needs one reply, not another incident thread.\n\n| Route | Result |\n|---|---|\n| Public | Healthy |\n| Direct | Failing |",
+  "options": [
+    { "letter": "A", "text": "Start a new thread with the alert finding.", "draftReply": "New thread: the direct probe fails while the gateway probe stays healthy." },
+    { "letter": "B", "text": "Reply in the existing incident thread.", "draftReply": "The direct probe is the repro; the gateway probe cannot see this failure." },
+    { "letter": "C", "text": "Change nothing." }
+  ],
+  "recommendation": { "option": "A", "reason": "It is a new alert finding with a concrete repro." },
+  "revision": 1,
+  "followUps": [],
+  "state": "open",
+  "answers": [],
+  "links": {},
+  "raisedAt": "2026-11-29T05:14:00.000Z",
+  "updatedAt": "2026-11-29T05:14:00.000Z",
+  "history": [{ "at": "2026-11-29T05:14:00.000Z", "by": "thread", "what": "raised" }]
+}

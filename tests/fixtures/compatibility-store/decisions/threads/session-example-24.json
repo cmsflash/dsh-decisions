@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "record": {
+    "sessionId": "session-example-24",
+    "enabled": true,
+    "enabledAt": "2030-01-01T00:00:24.000Z",
+    "enabledBy": "view",
+    "letters": {
+      "decision": "T",
+      "qa": "P",
+      "log": "L"
+    },
+    "next": {
+      "decision": 3,
+      "qa": 2,
+      "log": 4
+    },
+    "notices": [],
+    "qaSeenAt": "2030-02-01T00:07:35.000Z",
+    "legacy": {
+      "migratedAt": "2030-01-01T00:00:15.000Z",
+      "decisionsPath": "/workspaces/example/atlas/decisions.md",
+      "qaPath": "/workspaces/example/atlas/qa.md",
+      "logPath": "/workspaces/example/atlas/decision_log.md"
+    }
+  }
+}
