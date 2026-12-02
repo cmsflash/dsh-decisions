@@ -132,6 +132,18 @@ const logEntryRecord = z.object({
 
 const itemRecord = z.discriminatedUnion('kind', [decisionRecord, qaFamilyRecord, logEntryRecord])
 const questionRecord = z.discriminatedUnion('kind', [decisionRecord, qaFamilyRecord])
+const archiveFields = {
+  archivedAt: z.string(),
+  archivedReason: z.enum(['done', 'closed', 'dropped', 'user']),
+}
+const archivedDecisionRecord = decisionRecord.extend(archiveFields).strict()
+const archivedQaFamilyRecord = qaFamilyRecord.extend(archiveFields).strict()
+const archivedLogEntryRecord = logEntryRecord.extend(archiveFields).strict()
+const archivedItemRecord = z.discriminatedUnion('kind', [archivedDecisionRecord, archivedQaFamilyRecord, archivedLogEntryRecord])
+const readableItemRecord = z.union([itemRecord, archivedItemRecord])
+const readableDecisionRecord = z.union([decisionRecord, archivedDecisionRecord])
+const readableQuestionRecord = z.union([questionRecord, archivedDecisionRecord, archivedQaFamilyRecord])
+const archiveCounts = z.object({ decision: z.number().int().min(0), qa: z.number().int().min(0), log: z.number().int().min(0) }).strict()
 
 const legacy = z.object({
   migratedAt: z.string(),
@@ -145,6 +157,7 @@ const threadSummary = z.object({
   letters: z.object({ decision: letter, qa: letter, log: letter }).strict(),
   qaSeenAt: z.string().exactOptional(),
   legacy: legacy.exactOptional(),
+  archived: archiveCounts,
 }).strict()
 const itemSummary = z.object({
   id: z.string(),
@@ -160,6 +173,8 @@ const itemSummary = z.object({
   raisedAt: z.string(),
   importedAt: z.string().exactOptional(),
   updatedAt: z.string(),
+  archivedAt: z.string().exactOptional(),
+  archivedReason: z.enum(['done', 'closed', 'dropped', 'user']).exactOptional(),
 }).strict()
 
 const follow = z.discriminatedUnion('type', [
@@ -170,19 +185,19 @@ const follow = z.discriminatedUnion('type', [
   z.object({ type: z.literal('thread-removed'), sessionId: z.string() }).strict(),
 ])
 const answer = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), answerId: z.string(), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('stale'), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('not_open'), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('archived'), item: decisionRecord }).strict(),
+  z.object({ outcome: z.literal('recorded'), answerId: z.string(), item: readableDecisionRecord }).strict(),
+  z.object({ outcome: z.literal('stale'), item: readableDecisionRecord }).strict(),
+  z.object({ outcome: z.literal('not_open'), item: readableDecisionRecord }).strict(),
+  z.object({ outcome: z.literal('archived'), item: readableDecisionRecord }).strict(),
 ])
 const cancelAnswer = z.object({
   outcome: z.enum(['undone', 'stop_sent', 'too_late', 'not_cancellable']),
-  item: decisionRecord,
+  item: readableDecisionRecord,
 }).strict()
 const followUp = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), label: z.string(), item: questionRecord }).strict(),
-  z.object({ outcome: z.literal('not_open'), item: questionRecord.nullable() }).strict(),
-  z.object({ outcome: z.literal('archived'), item: questionRecord.nullable() }).strict(),
+  z.object({ outcome: z.literal('recorded'), label: z.string(), item: readableQuestionRecord }).strict(),
+  z.object({ outcome: z.literal('not_open'), item: readableQuestionRecord.nullable() }).strict(),
+  z.object({ outcome: z.literal('archived'), item: readableQuestionRecord.nullable() }).strict(),
   z.object({ outcome: z.literal('sent'), item: z.literal(null) }).strict(),
 ])
 const ask = z.object({ outcome: z.enum(['sent', 'archived']), item: z.literal(null) }).strict()
@@ -191,14 +206,16 @@ const ask = z.object({ outcome: z.enum(['sent', 'archived']), item: z.literal(nu
 export const remoteResultSchemas = {
   follow,
   thread: z.object({ thread: threadSummary.nullable(), items: z.array(itemRecord) }).strict(),
-  item: itemRecord.nullable(),
-  history: z.object({ items: z.array(itemRecord), nextCursor: z.string().exactOptional() }).strict(),
+  item: readableItemRecord.nullable(),
+  history: z.object({ items: z.array(readableItemRecord), nextCursor: z.string().exactOptional() }).strict(),
   answer,
   cancelAnswer,
   followUp,
   ask,
-  drop: itemRecord,
+  drop: readableItemRecord,
   restore: itemRecord,
+  archived: z.object({ items: z.array(archivedItemRecord), nextCursor: z.string().exactOptional() }).strict(),
+  archive: archivedItemRecord,
   markSeen: z.void(),
   export: z.object({ markdown: z.string() }).strict(),
   enable: z.void(),

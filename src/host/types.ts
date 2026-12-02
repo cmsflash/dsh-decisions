@@ -208,6 +208,21 @@ export interface LogEntryRecord {
 export type ItemRecord = DecisionRecord | QaFamilyRecord | LogEntryRecord
 /** Discriminator of a stored item. */
 export type ItemKind = ItemRecord['kind']
+/** Why an item left the live table. */
+export type ArchiveReason = 'done' | 'closed' | 'dropped' | 'user'
+/** Fields added to an archived copy; every field of the live record is retained. */
+export interface ArchiveFields {
+  readonly archivedAt: Instant
+  readonly archivedReason: ArchiveReason
+}
+/** An item in table `archive`, with its live record unchanged except for the two archive fields. */
+export type ArchivedItemRecord = ItemRecord & ArchiveFields
+/** An archived decision, including when a result races with its archival. */
+export type ArchivedDecisionRecord = DecisionRecord & ArchiveFields
+/** An archived question family. */
+export type ArchivedQaFamilyRecord = QaFamilyRecord & ArchiveFields
+/** Number of archived items of each kind. */
+export type ArchiveCounts = Readonly<Record<ItemKind, number>>
 
 /**
  * Something the user did that the thread has not been told yet; reported on the thread's next tool result,
@@ -271,6 +286,9 @@ export interface ItemSummary {
    */
   readonly importedAt?: Instant
   readonly updatedAt: Instant
+  /** Present only on the final change frame that archives an existing row; baselines omit archived items. */
+  readonly archivedAt?: Instant
+  readonly archivedReason?: ArchiveReason
 }
 
 /** The catalog row of one thread. */
@@ -280,6 +298,8 @@ export interface ThreadSummary {
   readonly letters: ThreadRecord['letters']
   readonly qaSeenAt?: Instant
   readonly legacy?: ThreadRecord['legacy']
+  /** Archive counts by item kind; live counts continue to be derived from `ItemSummary[]`. */
+  readonly archived: ArchiveCounts
 }
 
 /** Frames of `decisions/follow`: one baseline, then one frame per stored change, in write order. */
@@ -296,6 +316,25 @@ export interface ThreadView {
   readonly items: readonly ItemRecord[]
 }
 
+/** `decisions/archived`: archived items of one thread, or of every thread when `sessionId` is omitted. */
+export interface ArchiveListRequest {
+  readonly sessionId?: SessionId
+  readonly kind?: ItemKind
+  /** Default 20, capped at 50. */
+  readonly limit?: number
+  /** Opaque cursor returned by the previous page; reuse it only with the same filters. */
+  readonly cursor?: string
+}
+/** One page of archived records, newest `archivedAt` first. */
+export interface ArchiveListView {
+  readonly items: readonly ArchivedItemRecord[]
+  readonly nextCursor?: string
+}
+/** `decisions/archive`: explicitly archive a live item for the user with reason `user`. */
+export interface ArchiveRequest {
+  readonly itemId: DecisionItemId
+}
+
 /** `decisions/answer`. Exactly one of `option` and `text` is given. */
 export interface AnswerRequest {
   readonly itemId: DecisionItemId
@@ -310,8 +349,8 @@ export interface AnswerRequest {
 }
 /** `stale`: the thread rewrote the item; nothing was recorded and `item` is the new version. `archived`: the thread is archived. */
 export type AnswerResult =
-  | { readonly outcome: 'recorded'; readonly answerId: DecisionAnswerId; readonly item: DecisionRecord }
-  | { readonly outcome: 'stale' | 'not_open' | 'archived'; readonly item: DecisionRecord }
+  | { readonly outcome: 'recorded'; readonly answerId: DecisionAnswerId; readonly item: DecisionRecord | ArchivedDecisionRecord }
+  | { readonly outcome: 'stale' | 'not_open' | 'archived'; readonly item: DecisionRecord | ArchivedDecisionRecord }
 
 /** `decisions/cancelAnswer`. */
 export interface CancelAnswerRequest {
@@ -324,7 +363,7 @@ export interface CancelAnswerRequest {
  */
 export interface CancelAnswerResult {
   readonly outcome: 'undone' | 'stop_sent' | 'too_late' | 'not_cancellable'
-  readonly item: DecisionRecord
+  readonly item: DecisionRecord | ArchivedDecisionRecord
 }
 
 /** `decisions/followUp`: a question under a decision or a question family. */
@@ -351,8 +390,8 @@ export interface AskResult {
 }
 /** Result of `followUp`, where `label` is `D7.2` or `Q4.3`; the type `ask` returns is included for callers that handle both. */
 export type QuestionResult =
-  | { readonly outcome: 'recorded'; readonly label: string; readonly item: DecisionRecord | QaFamilyRecord }
-  | { readonly outcome: 'not_open' | 'archived'; readonly item: DecisionRecord | QaFamilyRecord | null }
+  | { readonly outcome: 'recorded'; readonly label: string; readonly item: DecisionRecord | QaFamilyRecord | ArchivedDecisionRecord | ArchivedQaFamilyRecord }
+  | { readonly outcome: 'not_open' | 'archived'; readonly item: DecisionRecord | QaFamilyRecord | ArchivedDecisionRecord | ArchivedQaFamilyRecord | null }
   | AskResult
 
 /** `decisions/drop` and `decisions/restore`. `entryIndex` names one follow-up of a question family; omit it for the whole item. */
@@ -369,7 +408,7 @@ export interface HistoryRequest {
 }
 /** One page of `decisions/history`; `nextCursor` is absent on the last page. */
 export interface HistoryView {
-  readonly items: readonly ItemRecord[]
+  readonly items: readonly (ItemRecord | ArchivedItemRecord)[]
   readonly nextCursor?: string
 }
 
