@@ -1,7 +1,20 @@
 /** Markdown of an item, rendered with the component and container styles of the file viewer. */
+import { createContext, useContext, useMemo } from 'react'
 import type { ReactElement, ReactNode } from 'react'
-import { MarkdownDelegateProvider, MarkdownText, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { MarkdownDelegateProvider, MarkdownText, useMarkdownDelegate } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { MarkdownDelegate, MarkdownFileMentions, MarkdownLabels, MarkdownPathImages } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { fileMediaUrl } from '@deepseek-ai/dsh-util-workspace-path'
 import styles from './ItemMarkdown.module.css'
+
+const FileMentionsContext = createContext<MarkdownFileMentions | undefined>(undefined)
+
+/** Copy chat's local image decoding; unsupported or malformed paths leave the image text. */
+export function localPathMediaUrl(base: string, value: string): string | undefined {
+  let path: string
+  try { path = decodeURIComponent(value.split(/[?#]/u)[0]!) }
+  catch { return undefined }
+  return fileMediaUrl(base, path)
+}
 
 /** Copy of the Markdown chrome, from the caller's dictionary. */
 export interface ItemMarkdownCopy {
@@ -36,13 +49,19 @@ export function itemMarkdownLabels(copy: ItemMarkdownCopy): MarkdownLabels {
  * @returns the scoped tree.
  */
 export function ItemMarkdownScope(props: {
+  readonly delegate?: Readonly<MarkdownDelegate>
+  readonly fileMentions?: MarkdownFileMentions
   readonly openFile?: ((path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink?: ((url: string) => void) | undefined
   readonly children: ReactNode
 }): ReactElement {
+  const outer = useMarkdownDelegate()
   return (
-    <MarkdownDelegateProvider openFile={props.openFile} openExternalLink={props.openExternalLink}>
-      {props.children}
+    <MarkdownDelegateProvider {...outer} {...props.delegate}
+      openFile={props.openFile ?? props.delegate?.openFile ?? outer.openFile}
+      openExternalLink={props.openExternalLink ?? props.delegate?.openExternalLink ?? outer.openExternalLink}
+    >
+      <FileMentionsContext.Provider value={props.fileMentions}>{props.children}</FileMentionsContext.Provider>
     </MarkdownDelegateProvider>
   )
 }
@@ -63,10 +82,19 @@ export function ItemDocument(props: { readonly children: ReactNode }): ReactElem
  * @param props.headed - whether the piece starts with the item's heading.
  * @returns the rendered piece in a block whose margins are those its first and last block have inside a document.
  */
-export function ItemMarkdown(props: { readonly text: string; readonly labels: MarkdownLabels; readonly headed?: boolean }): ReactElement {
+export function ItemMarkdown(props: {
+  readonly text: string
+  readonly labels: MarkdownLabels
+  readonly headed?: boolean
+  readonly fileMentions?: MarkdownFileMentions
+  readonly omitHtml?: boolean
+}): ReactElement {
+  const pathImages = useMemo<MarkdownPathImages>(() => ({ resolve: value => localPathMediaUrl(document.baseURI, value) }), [])
+  const mentioned = useContext(FileMentionsContext)
   return (
     <div className={props.headed === true ? `${styles.piece} ${styles.headed}` : styles.piece}>
-      <MarkdownText text={props.text} labels={props.labels} />
+      <MarkdownText text={props.text} labels={props.labels} pathImages={pathImages} fileMentions={props.fileMentions ?? mentioned}
+        {...(props.omitHtml === undefined ? {} : { omitHtml: props.omitHtml })} />
     </div>
   )
 }

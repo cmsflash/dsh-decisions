@@ -1,6 +1,7 @@
-/** Markdown of an item, rendered with the component and container styles of the file viewer. */
 import type { ReactElement, ReactNode } from 'react';
-import { type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { MarkdownDelegate, MarkdownFileMentions, MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
+/** Copy chat's local image decoding; unsupported or malformed paths leave the image text. */
+export declare function localPathMediaUrl(base: string, value: string): string | undefined;
 /** Copy of the Markdown chrome, from the caller's dictionary. */
 export interface ItemMarkdownCopy {
     readonly copy: string;
@@ -24,6 +25,8 @@ export declare function itemMarkdownLabels(copy: ItemMarkdownCopy): MarkdownLabe
  * @returns the scoped tree.
  */
 export declare function ItemMarkdownScope(props: {
+    readonly delegate?: Readonly<MarkdownDelegate>;
+    readonly fileMentions?: MarkdownFileMentions;
     readonly openFile?: ((path: string, options?: {
         line?: number;
     }) => void) | undefined;
@@ -49,5 +52,7 @@ export declare function ItemMarkdown(props: {
     readonly text: string;
     readonly labels: MarkdownLabels;
     readonly headed?: boolean;
+    readonly fileMentions?: MarkdownFileMentions;
+    readonly omitHtml?: boolean;
 }): ReactElement;
 //# sourceMappingURL=ItemMarkdown.d.ts.map

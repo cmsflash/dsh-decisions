@@ -158,12 +158,22 @@
       "imports": []
     },
     "src/client/shared/ItemMarkdown.tsx": {
-      "bytes": 2880,
+      "bytes": 4353,
       "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
         {
           "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "import-statement",
           "external": true
+        },
+        {
+          "path": "dsh:/packages/util/workspace-path/src/index.ts",
+          "kind": "import-statement",
+          "original": "@deepseek-ai/dsh-util-workspace-path"
         },
         {
           "path": "src/client/shared/ItemMarkdown.module.css",
@@ -1184,7 +1194,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 93715
+      "bytes": 94608
     },
     "lib/client.js": {
       "imports": [
@@ -1210,6 +1220,11 @@
         },
         {
           "path": "@deepseek-ai/dsh-client-store",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -1443,7 +1458,7 @@
           "bytesInOutput": 451
         },
         "dsh:/packages/util/workspace-path/src/index.ts": {
-          "bytesInOutput": 699
+          "bytesInOutput": 995
         },
         "src/client/shared/openFile.ts": {
           "bytesInOutput": 518
@@ -1455,7 +1470,7 @@
           "bytesInOutput": 4281
         },
         "src/client/shared/ItemMarkdown.tsx": {
-          "bytesInOutput": 1164
+          "bytesInOutput": 2185
         },
         "src/client/shared/ItemMarkdown.module.css": {
           "bytesInOutput": 163
@@ -1470,7 +1485,7 @@
           "bytesInOutput": 431
         },
         "src/client/shared/useHeldTop.ts": {
-          "bytesInOutput": 2827
+          "bytesInOutput": 2830
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1563,7 +1578,7 @@
           "bytesInOutput": 1091
         },
         "src/client/page/ReportItems.tsx": {
-          "bytesInOutput": 2385
+          "bytesInOutput": 2387
         },
         "src/client/page/mount.ts": {
           "bytesInOutput": 1314
@@ -1593,7 +1608,7 @@
           "bytesInOutput": 1002
         }
       },
-      "bytes": 183064
+      "bytes": 184386
     }
   }
 }

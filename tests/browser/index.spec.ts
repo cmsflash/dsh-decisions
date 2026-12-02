@@ -6,6 +6,7 @@ import {
 import type { DecisionRecord, ImportedDecision, ImportedQuestion, ThreadView } from '../../src/host/types.ts'
 import type { ModelReply, SessionListValue } from './harness.ts'
 import type { Locator, Page } from 'playwright'
+import { writeFixtureImage } from './image.fixture.ts'
 
 interface SeedOptions {
   readonly decisions?: ImportedDecision[]
@@ -625,6 +626,37 @@ describe('Decisions browser suite', () => {
     const first = await bbox(markers.first())
     const second = await bbox(markers.last())
     console.log(`[thread marker gap] ${JSON.stringify({ first, second, gap: second.y - (first.y + first.height) })}`)
+  })
+
+  it('loads local Markdown images in a decision follow-up and a Q&A answer within the item width', async () => {
+    await fixture.start({ touch: true })
+    const file = await writeFixtureImage(fixture.home)
+    const title = `Browser T${++serial}`
+    const sessionId = await fixture.newThread(title)
+    await fixture.import(sessionId, {
+      decisions: [importedDecision(1, 'Show the saved diagram', {
+        context: 'A local answer diagram supplied by the file service.',
+        followUps: [{ index: 1, question: 'What is shown below?', answer: `![Follow-up figure](<${file}>)` }],
+      })],
+      questions: [importedQuestion(1, 'Where is the diagram?', `![QA figure](<${file}>)`)],
+    })
+    await fixture.prompt(sessionId, 'Initialize the browser fixture.')
+    await fixture.waitModel('Initialize the browser fixture.')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    const page = fixture.page
+    await fixture.openThread(title, page, true)
+    await fixture.openTab('Decisions', page, true)
+    const followed = page.getByRole('img', { name: 'Follow-up figure' })
+    await expect.poll(() => followed.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    expect(await followed.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(512)
+    expect(await followed.getAttribute('src')).toContain('/api/file?path=')
+    expect(await followed.evaluate(image => getComputedStyle(image).maxWidth)).toBe('100%')
+    expect(await page.locator('[data-decision="D1"]').evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true)
+    await fixture.openTab('Q&A', page, true)
+    const question = page.getByRole('img', { name: 'QA figure' })
+    await expect.poll(() => question.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    expect(await page.locator('[data-qa="Q1"]').evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 
   it('Host restart recovers open thread and global views without a document reload', async () => {
