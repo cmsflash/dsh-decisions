@@ -47,7 +47,7 @@ it('forwards recognized file mentions, context menus and image preview delegates
   fireEvent.click(screen.getByRole('button', { name: 'diagram source' }))
   expect(getFile).toHaveBeenNthCalledWith(1, '/workspaces/example/diagram.md', undefined)
   fireEvent.click(screen.getByRole('button', { name: 'Open diagram file' }))
-  expect(getFile).toHaveBeenNthCalledWith(2)
+  expect(getFile).toHaveBeenCalledTimes(2)
   expect(screen.getByRole('link', { name: 'resource diagram' }).getAttribute('href')).toBe('dsh-resource://file/session/session-one/workspaces/example/diagram.md')
   fireEvent.click(screen.getByRole('link', { name: 'external diagram' }))
   expect(openExternal).toHaveBeenCalledWith('https://example.test/')

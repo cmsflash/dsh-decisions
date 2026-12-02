@@ -64,6 +64,8 @@ Local image destinations are decoded once and use the authenticated `/api/file` 
 
 ## Client section
 
+The client result parsers in [remote-results.ts](src/host/remote-results.ts) strip unknown object keys from future Host responses at every depth, while keeping current required fields. Request schemas, Host result generation and the list of client injections are unchanged.
+
 The sidebar entry is called **Decisions**. Thread tabs are Chat, Decisions, Q&A, then Trajectory. Each view shows an ordinary count paragraph, not a tab count, dot or pill: `Open decisions: {count}` and `Live questions: {count}`, shown whenever that visit lists at least one item, including `0` while only markers remain and omitted only in the empty state. The global page shows the same information across threads. "Open in thread" performs ordinary thread navigation; it does not select or scroll to an item.
 
 Answers shrink in place to a marker with the local undo arrow. Clicking it retracts the answer if cancellation is still allowed and returns the item's options. Only clicks in the answered item's own document container are guarded for 500 ms against acting on the marker or a neighbouring option; unrelated controls still respond at once. Follow-up boxes are separate from the bottom composer. The global Q&A heading gives live families and unseen-answer totals. The catalog reopens its stream with capped back-off after a Host restart, keeping the existing rows visible until the new baseline arrives. Its notice says "Live updates stopped. Reconnecting…" instead of asking for a reload.

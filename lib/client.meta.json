@@ -43,7 +43,7 @@
       "format": "esm"
     },
     "src/host/remote-results.ts": {
-      "bytes": 8490,
+      "bytes": 8532,
       "imports": [
         {
           "path": "zod",
@@ -1437,7 +1437,7 @@
           "bytesInOutput": 53
         },
         "src/host/remote-results.ts": {
-          "bytesInOutput": 9978
+          "bytesInOutput": 9938
         },
         "src/client/data/actions.ts": {
           "bytesInOutput": 406
@@ -1608,7 +1608,7 @@
           "bytesInOutput": 1002
         }
       },
-      "bytes": 184386
+      "bytes": 184346
     }
   }
 }

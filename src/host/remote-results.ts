@@ -1,4 +1,7 @@
-/** Client-safe result parsers and JSON Schema codecs for the Decisions Remote methods. */
+/**
+ * Client-safe result parsers and JSON Schema codecs for the Decisions Remote methods.
+ * Result objects strip unknown object keys from future Hosts at every depth.
+ */
 import { z } from 'zod'
 import type { TypertRemoteCodecSpec } from '@deepseek-ai/dsh-typert-protocol'
 
@@ -14,27 +17,27 @@ const delivery = z.object({
   stage: z.enum(['recorded', 'sent', 'read']),
   sentAt: z.string().exactOptional(),
   readAt: z.string().exactOptional(),
-}).strict()
+}).strip()
 
-const origin = z.object({ thread: z.string(), label: z.string() }).strict()
+const origin = z.object({ thread: z.string(), label: z.string() }).strip()
 const links = z.object({
   origin: origin.exactOptional(),
   supersedes: z.array(number).exactOptional(),
   supersededBy: number.exactOptional(),
-}).strict()
+}).strip()
 
 const decisionContent = z.object({
   title: z.string().min(1),
-  comment: z.object({ author: z.string(), date: z.string(), url: z.string(), text: z.string() }).strict().exactOptional(),
+  comment: z.object({ author: z.string(), date: z.string(), url: z.string(), text: z.string() }).strip().exactOptional(),
   context: z.string(),
   options: z.array(z.object({
     letter,
     text: z.string(),
     draftReply: z.string().exactOptional(),
     irreversible: z.boolean().exactOptional(),
-  }).strict()),
-  recommendation: z.object({ option: z.string(), reason: z.string() }).strict(),
-}).strict()
+  }).strip()),
+  recommendation: z.object({ option: z.string(), reason: z.string() }).strip(),
+}).strip()
 
 const qaEntry = z.object({
   index: z.number().int().min(0),
@@ -44,10 +47,10 @@ const qaEntry = z.object({
   answer: z.string().exactOptional(),
   answeredAt: z.string().exactOptional(),
   dispatchedTo: z.string().exactOptional(),
-  dropped: z.object({ at: z.string(), by: actor }).strict().exactOptional(),
+  dropped: z.object({ at: z.string(), by: actor }).strip().exactOptional(),
   origin: origin.exactOptional(),
   delivery: delivery.exactOptional(),
-}).strict()
+}).strip()
 
 const decisionAnswer = z.object({
   id: z.string(),
@@ -63,8 +66,8 @@ const decisionAnswer = z.object({
     kind: z.enum(['undone', 'stop', 'too_late']),
     delivery: delivery.exactOptional(),
     stoppedAt: z.string().exactOptional(),
-  }).strict().exactOptional(),
-}).strict()
+  }).strip().exactOptional(),
+}).strip()
 
 const historyEntry = z.object({
   at: z.string(),
@@ -77,7 +80,7 @@ const historyEntry = z.object({
   note: z.string().exactOptional(),
   entryIndex: z.number().int().min(1).exactOptional(),
   previous: decisionContent.exactOptional(),
-}).strict()
+}).strip()
 
 const decisionRecord = z.object({
   kind: z.literal('decision'),
@@ -93,14 +96,14 @@ const decisionRecord = z.object({
   closeReason: z.enum(['moot', 'handed_over', 'withdrawn', 'superseded']).exactOptional(),
   stateNote: z.string().exactOptional(),
   answers: z.array(decisionAnswer),
-  consequence: z.object({ status: z.enum(['acting', 'done']), text: z.string(), at: z.string() }).strict().exactOptional(),
-  urgency: z.object({ tier: urgencyTier, reason: z.string().exactOptional() }).strict().exactOptional(),
+  consequence: z.object({ status: z.enum(['acting', 'done']), text: z.string(), at: z.string() }).strip().exactOptional(),
+  urgency: z.object({ tier: urgencyTier, reason: z.string().exactOptional() }).strip().exactOptional(),
   links,
   raisedAt: z.string(),
   updatedAt: z.string(),
   closedAt: z.string().exactOptional(),
   history: z.array(historyEntry),
-}).strict()
+}).strip()
 
 const qaFamilyRecord = z.object({
   kind: z.literal('qa'),
@@ -114,7 +117,7 @@ const qaFamilyRecord = z.object({
   raisedAt: z.string(),
   updatedAt: z.string(),
   history: z.array(historyEntry),
-}).strict()
+}).strip()
 
 const logEntryRecord = z.object({
   kind: z.literal('log'),
@@ -128,7 +131,7 @@ const logEntryRecord = z.object({
   at: z.string(),
   replaces: number.exactOptional(),
   loggedAt: z.string(),
-}).strict()
+}).strip()
 
 const itemRecord = z.discriminatedUnion('kind', [decisionRecord, qaFamilyRecord, logEntryRecord])
 const questionRecord = z.discriminatedUnion('kind', [decisionRecord, qaFamilyRecord])
@@ -138,14 +141,14 @@ const legacy = z.object({
   decisionsPath: z.string().exactOptional(),
   qaPath: z.string().exactOptional(),
   logPath: z.string().exactOptional(),
-}).strict()
+}).strip()
 const threadSummary = z.object({
   sessionId: z.string(),
   enabled: z.boolean(),
-  letters: z.object({ decision: letter, qa: letter, log: letter }).strict(),
+  letters: z.object({ decision: letter, qa: letter, log: letter }).strip(),
   qaSeenAt: z.string().exactOptional(),
   legacy: legacy.exactOptional(),
-}).strict()
+}).strip()
 const itemSummary = z.object({
   id: z.string(),
   sessionId: z.string(),
@@ -160,39 +163,39 @@ const itemSummary = z.object({
   raisedAt: z.string(),
   importedAt: z.string().exactOptional(),
   updatedAt: z.string(),
-}).strict()
+}).strip()
 
 const follow = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('baseline'), threads: z.array(threadSummary), items: z.array(itemSummary) }).strict(),
-  z.object({ type: z.literal('item'), item: itemSummary }).strict(),
-  z.object({ type: z.literal('item-removed'), id: z.string(), sessionId: z.string() }).strict(),
-  z.object({ type: z.literal('thread'), thread: threadSummary }).strict(),
-  z.object({ type: z.literal('thread-removed'), sessionId: z.string() }).strict(),
+  z.object({ type: z.literal('baseline'), threads: z.array(threadSummary), items: z.array(itemSummary) }).strip(),
+  z.object({ type: z.literal('item'), item: itemSummary }).strip(),
+  z.object({ type: z.literal('item-removed'), id: z.string(), sessionId: z.string() }).strip(),
+  z.object({ type: z.literal('thread'), thread: threadSummary }).strip(),
+  z.object({ type: z.literal('thread-removed'), sessionId: z.string() }).strip(),
 ])
 const answer = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), answerId: z.string(), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('stale'), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('not_open'), item: decisionRecord }).strict(),
-  z.object({ outcome: z.literal('archived'), item: decisionRecord }).strict(),
+  z.object({ outcome: z.literal('recorded'), answerId: z.string(), item: decisionRecord }).strip(),
+  z.object({ outcome: z.literal('stale'), item: decisionRecord }).strip(),
+  z.object({ outcome: z.literal('not_open'), item: decisionRecord }).strip(),
+  z.object({ outcome: z.literal('archived'), item: decisionRecord }).strip(),
 ])
 const cancelAnswer = z.object({
   outcome: z.enum(['undone', 'stop_sent', 'too_late', 'not_cancellable']),
   item: decisionRecord,
-}).strict()
+}).strip()
 const followUp = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('recorded'), label: z.string(), item: questionRecord }).strict(),
-  z.object({ outcome: z.literal('not_open'), item: questionRecord.nullable() }).strict(),
-  z.object({ outcome: z.literal('archived'), item: questionRecord.nullable() }).strict(),
-  z.object({ outcome: z.literal('sent'), item: z.literal(null) }).strict(),
+  z.object({ outcome: z.literal('recorded'), label: z.string(), item: questionRecord }).strip(),
+  z.object({ outcome: z.literal('not_open'), item: questionRecord.nullable() }).strip(),
+  z.object({ outcome: z.literal('archived'), item: questionRecord.nullable() }).strip(),
+  z.object({ outcome: z.literal('sent'), item: z.literal(null) }).strip(),
 ])
-const ask = z.object({ outcome: z.enum(['sent', 'archived']), item: z.literal(null) }).strict()
+const ask = z.object({ outcome: z.enum(['sent', 'archived']), item: z.literal(null) }).strip()
 
 /** Schemas of successful unary values and each `decisions/follow` stream frame, keyed by method name. */
 export const remoteResultSchemas = {
   follow,
-  thread: z.object({ thread: threadSummary.nullable(), items: z.array(itemRecord) }).strict(),
+  thread: z.object({ thread: threadSummary.nullable(), items: z.array(itemRecord) }).strip(),
   item: itemRecord.nullable(),
-  history: z.object({ items: z.array(itemRecord), nextCursor: z.string().exactOptional() }).strict(),
+  history: z.object({ items: z.array(itemRecord), nextCursor: z.string().exactOptional() }).strip(),
   answer,
   cancelAnswer,
   followUp,
@@ -200,13 +203,13 @@ export const remoteResultSchemas = {
   drop: itemRecord,
   restore: itemRecord,
   markSeen: z.void(),
-  export: z.object({ markdown: z.string() }).strict(),
+  export: z.object({ markdown: z.string() }).strip(),
   enable: z.void(),
   import: z.object({
     outcome: z.enum(['imported', 'dry_run', 'refused']),
     labels: z.array(z.string()),
     problems: z.array(z.string()),
-  }).strict(),
+  }).strip(),
 } as const
 
 /**

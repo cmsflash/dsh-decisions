@@ -1,4 +1,7 @@
-/** Client-safe result parsers and JSON Schema codecs for the Decisions Remote methods. */
+/**
+ * Client-safe result parsers and JSON Schema codecs for the Decisions Remote methods.
+ * Result objects strip unknown object keys from future Hosts at every depth.
+ */
 import { z } from 'zod';
 import type { TypertRemoteCodecSpec } from '@deepseek-ai/dsh-typert-protocol';
 /** Schemas of successful unary values and each `decisions/follow` stream frame, keyed by method name. */
@@ -12,15 +15,15 @@ export declare const remoteResultSchemas: {
                 decision: z.ZodString;
                 qa: z.ZodString;
                 log: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             qaSeenAt: z.ZodExactOptional<z.ZodString>;
             legacy: z.ZodExactOptional<z.ZodObject<{
                 migratedAt: z.ZodString;
                 decisionsPath: z.ZodExactOptional<z.ZodString>;
                 qaPath: z.ZodExactOptional<z.ZodString>;
                 logPath: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         items: z.ZodArray<z.ZodObject<{
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -56,8 +59,8 @@ export declare const remoteResultSchemas: {
             raisedAt: z.ZodString;
             importedAt: z.ZodExactOptional<z.ZodString>;
             updatedAt: z.ZodString;
-        }, z.core.$strict>>;
-    }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"item">;
         item: z.ZodObject<{
             id: z.ZodString;
@@ -94,12 +97,12 @@ export declare const remoteResultSchemas: {
             raisedAt: z.ZodString;
             importedAt: z.ZodExactOptional<z.ZodString>;
             updatedAt: z.ZodString;
-        }, z.core.$strict>;
-    }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"item-removed">;
         id: z.ZodString;
         sessionId: z.ZodString;
-    }, z.core.$strict>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"thread">;
         thread: z.ZodObject<{
             sessionId: z.ZodString;
@@ -108,19 +111,19 @@ export declare const remoteResultSchemas: {
                 decision: z.ZodString;
                 qa: z.ZodString;
                 log: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             qaSeenAt: z.ZodExactOptional<z.ZodString>;
             legacy: z.ZodExactOptional<z.ZodObject<{
                 migratedAt: z.ZodString;
                 decisionsPath: z.ZodExactOptional<z.ZodString>;
                 qaPath: z.ZodExactOptional<z.ZodString>;
                 logPath: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>;
-    }, z.core.$strict>, z.ZodObject<{
+            }, z.core.$strip>>;
+        }, z.core.$strip>;
+    }, z.core.$strip>, z.ZodObject<{
         type: z.ZodLiteral<"thread-removed">;
         sessionId: z.ZodString;
-    }, z.core.$strict>], "type">;
+    }, z.core.$strip>], "type">;
     readonly thread: z.ZodObject<{
         thread: z.ZodNullable<z.ZodObject<{
             sessionId: z.ZodString;
@@ -129,15 +132,15 @@ export declare const remoteResultSchemas: {
                 decision: z.ZodString;
                 qa: z.ZodString;
                 log: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             qaSeenAt: z.ZodExactOptional<z.ZodString>;
             legacy: z.ZodExactOptional<z.ZodObject<{
                 migratedAt: z.ZodString;
                 decisionsPath: z.ZodExactOptional<z.ZodString>;
                 qaPath: z.ZodExactOptional<z.ZodString>;
                 logPath: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
             followUps: z.ZodArray<z.ZodObject<{
@@ -161,11 +164,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -175,8 +178,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -219,7 +222,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -236,10 +239,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -247,7 +250,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -256,15 +259,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -303,43 +306,43 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -365,11 +368,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -379,8 +382,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             about: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 dropped: "dropped";
@@ -390,10 +393,10 @@ export declare const remoteResultSchemas: {
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             history: z.ZodArray<z.ZodObject<{
@@ -431,21 +434,21 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>, z.ZodObject<{
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"log">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -460,8 +463,8 @@ export declare const remoteResultSchemas: {
             at: z.ZodString;
             replaces: z.ZodExactOptional<z.ZodNumber>;
             loggedAt: z.ZodString;
-        }, z.core.$strict>], "kind">>;
-    }, z.core.$strict>;
+        }, z.core.$strip>], "kind">>;
+    }, z.core.$strip>;
     readonly item: z.ZodNullable<z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -485,11 +488,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -499,8 +502,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         waitingOn: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             answered: "answered";
@@ -543,7 +546,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             cancel: z.ZodExactOptional<z.ZodObject<{
                 at: z.ZodString;
                 kind: z.ZodEnum<{
@@ -560,10 +563,10 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 stoppedAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
                 acting: "acting";
@@ -571,7 +574,7 @@ export declare const remoteResultSchemas: {
             }>;
             text: z.ZodString;
             at: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         urgency: z.ZodExactOptional<z.ZodObject<{
             tier: z.ZodEnum<{
                 now: "now";
@@ -580,15 +583,15 @@ export declare const remoteResultSchemas: {
                 low: "low";
             }>;
             reason: z.ZodExactOptional<z.ZodString>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         links: z.ZodObject<{
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         closedAt: z.ZodExactOptional<z.ZodString>;
@@ -627,43 +630,43 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         title: z.ZodString;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
             url: z.ZodString;
             text: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         context: z.ZodString;
         options: z.ZodArray<z.ZodObject<{
             letter: z.ZodString;
             text: z.ZodString;
             draftReply: z.ZodExactOptional<z.ZodString>;
             irreversible: z.ZodExactOptional<z.ZodBoolean>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         recommendation: z.ZodObject<{
             option: z.ZodString;
             reason: z.ZodString;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         kind: z.ZodLiteral<"decision">;
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
-    }, z.core.$strict>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -689,11 +692,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -703,8 +706,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         about: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             dropped: "dropped";
@@ -714,10 +717,10 @@ export declare const remoteResultSchemas: {
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         history: z.ZodArray<z.ZodObject<{
@@ -755,21 +758,21 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
-    }, z.core.$strict>, z.ZodObject<{
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -784,7 +787,7 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-    }, z.core.$strict>], "kind">>;
+    }, z.core.$strip>], "kind">>;
     readonly history: z.ZodObject<{
         items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
@@ -809,11 +812,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -823,8 +826,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -867,7 +870,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -884,10 +887,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -895,7 +898,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -904,15 +907,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -951,43 +954,43 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -1013,11 +1016,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1027,8 +1030,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             about: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 dropped: "dropped";
@@ -1038,10 +1041,10 @@ export declare const remoteResultSchemas: {
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             history: z.ZodArray<z.ZodObject<{
@@ -1079,21 +1082,21 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>, z.ZodObject<{
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"log">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -1108,9 +1111,9 @@ export declare const remoteResultSchemas: {
             at: z.ZodString;
             replaces: z.ZodExactOptional<z.ZodNumber>;
             loggedAt: z.ZodString;
-        }, z.core.$strict>], "kind">>;
+        }, z.core.$strip>], "kind">>;
         nextCursor: z.ZodExactOptional<z.ZodString>;
-    }, z.core.$strict>;
+    }, z.core.$strip>;
     readonly answer: z.ZodDiscriminatedUnion<[z.ZodObject<{
         outcome: z.ZodLiteral<"recorded">;
         answerId: z.ZodString;
@@ -1137,11 +1140,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1151,8 +1154,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -1195,7 +1198,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -1212,10 +1215,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -1223,7 +1226,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -1232,15 +1235,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -1279,44 +1282,44 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>;
-    }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"stale">;
         item: z.ZodObject<{
             revision: z.ZodNumber;
@@ -1341,11 +1344,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1355,8 +1358,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -1399,7 +1402,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -1416,10 +1419,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -1427,7 +1430,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -1436,15 +1439,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -1483,44 +1486,44 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>;
-    }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"not_open">;
         item: z.ZodObject<{
             revision: z.ZodNumber;
@@ -1545,11 +1548,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1559,8 +1562,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -1603,7 +1606,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -1620,10 +1623,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -1631,7 +1634,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -1640,15 +1643,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -1687,44 +1690,44 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>;
-    }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"archived">;
         item: z.ZodObject<{
             revision: z.ZodNumber;
@@ -1749,11 +1752,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1763,8 +1766,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -1807,7 +1810,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -1824,10 +1827,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -1835,7 +1838,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -1844,15 +1847,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -1891,44 +1894,44 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>;
-    }, z.core.$strict>], "outcome">;
+        }, z.core.$strip>;
+    }, z.core.$strip>], "outcome">;
     readonly cancelAnswer: z.ZodObject<{
         outcome: z.ZodEnum<{
             undone: "undone";
@@ -1959,11 +1962,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -1973,8 +1976,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -2017,7 +2020,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -2034,10 +2037,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -2045,7 +2048,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -2054,15 +2057,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -2101,44 +2104,44 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>;
-    }, z.core.$strict>;
+        }, z.core.$strip>;
+    }, z.core.$strip>;
     readonly followUp: z.ZodDiscriminatedUnion<[z.ZodObject<{
         outcome: z.ZodLiteral<"recorded">;
         label: z.ZodString;
@@ -2165,11 +2168,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -2179,8 +2182,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -2223,7 +2226,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -2240,10 +2243,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -2251,7 +2254,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -2260,15 +2263,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -2307,43 +2310,43 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -2369,11 +2372,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -2383,8 +2386,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             about: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 dropped: "dropped";
@@ -2394,10 +2397,10 @@ export declare const remoteResultSchemas: {
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             history: z.ZodArray<z.ZodObject<{
@@ -2435,22 +2438,22 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>], "kind">;
-    }, z.core.$strict>, z.ZodObject<{
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>], "kind">;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"not_open">;
         item: z.ZodNullable<z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
@@ -2475,11 +2478,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -2489,8 +2492,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -2533,7 +2536,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -2550,10 +2553,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -2561,7 +2564,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -2570,15 +2573,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -2617,43 +2620,43 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -2679,11 +2682,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -2693,8 +2696,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             about: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 dropped: "dropped";
@@ -2704,10 +2707,10 @@ export declare const remoteResultSchemas: {
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             history: z.ZodArray<z.ZodObject<{
@@ -2745,22 +2748,22 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>], "kind">>;
-    }, z.core.$strict>, z.ZodObject<{
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>], "kind">>;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"archived">;
         item: z.ZodNullable<z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
@@ -2785,11 +2788,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -2799,8 +2802,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             waitingOn: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
@@ -2843,7 +2846,7 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 cancel: z.ZodExactOptional<z.ZodObject<{
                     at: z.ZodString;
                     kind: z.ZodEnum<{
@@ -2860,10 +2863,10 @@ export declare const remoteResultSchemas: {
                         }>;
                         sentAt: z.ZodExactOptional<z.ZodString>;
                         readAt: z.ZodExactOptional<z.ZodString>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     stoppedAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             consequence: z.ZodExactOptional<z.ZodObject<{
                 status: z.ZodEnum<{
                     acting: "acting";
@@ -2871,7 +2874,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 text: z.ZodString;
                 at: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             urgency: z.ZodExactOptional<z.ZodObject<{
                 tier: z.ZodEnum<{
                     now: "now";
@@ -2880,15 +2883,15 @@ export declare const remoteResultSchemas: {
                     low: "low";
                 }>;
                 reason: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             links: z.ZodObject<{
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             closedAt: z.ZodExactOptional<z.ZodString>;
@@ -2927,43 +2930,43 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             title: z.ZodString;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
                 url: z.ZodString;
                 text: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             context: z.ZodString;
             options: z.ZodArray<z.ZodObject<{
                 letter: z.ZodString;
                 text: z.ZodString;
                 draftReply: z.ZodExactOptional<z.ZodString>;
                 irreversible: z.ZodExactOptional<z.ZodBoolean>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             recommendation: z.ZodObject<{
                 option: z.ZodString;
                 reason: z.ZodString;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             kind: z.ZodLiteral<"decision">;
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-        }, z.core.$strict>, z.ZodObject<{
+        }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
             sessionId: z.ZodString;
@@ -2989,11 +2992,11 @@ export declare const remoteResultSchemas: {
                         user: "user";
                         host: "host";
                     }>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 delivery: z.ZodExactOptional<z.ZodObject<{
                     requestId: z.ZodString;
                     stage: z.ZodEnum<{
@@ -3003,8 +3006,8 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
             about: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 dropped: "dropped";
@@ -3014,10 +3017,10 @@ export declare const remoteResultSchemas: {
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
                 supersededBy: z.ZodExactOptional<z.ZodNumber>;
-            }, z.core.$strict>;
+            }, z.core.$strip>;
             raisedAt: z.ZodString;
             updatedAt: z.ZodString;
             history: z.ZodArray<z.ZodObject<{
@@ -3055,32 +3058,32 @@ export declare const remoteResultSchemas: {
                         date: z.ZodString;
                         url: z.ZodString;
                         text: z.ZodString;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     context: z.ZodString;
                     options: z.ZodArray<z.ZodObject<{
                         letter: z.ZodString;
                         text: z.ZodString;
                         draftReply: z.ZodExactOptional<z.ZodString>;
                         irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                    }, z.core.$strict>>;
+                    }, z.core.$strip>>;
                     recommendation: z.ZodObject<{
                         option: z.ZodString;
                         reason: z.ZodString;
-                    }, z.core.$strict>;
-                }, z.core.$strict>>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>], "kind">>;
-    }, z.core.$strict>, z.ZodObject<{
+                    }, z.core.$strip>;
+                }, z.core.$strip>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>], "kind">>;
+    }, z.core.$strip>, z.ZodObject<{
         outcome: z.ZodLiteral<"sent">;
         item: z.ZodLiteral<null>;
-    }, z.core.$strict>], "outcome">;
+    }, z.core.$strip>], "outcome">;
     readonly ask: z.ZodObject<{
         outcome: z.ZodEnum<{
             sent: "sent";
             archived: "archived";
         }>;
         item: z.ZodLiteral<null>;
-    }, z.core.$strict>;
+    }, z.core.$strip>;
     readonly drop: z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -3104,11 +3107,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -3118,8 +3121,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         waitingOn: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             answered: "answered";
@@ -3162,7 +3165,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             cancel: z.ZodExactOptional<z.ZodObject<{
                 at: z.ZodString;
                 kind: z.ZodEnum<{
@@ -3179,10 +3182,10 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 stoppedAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
                 acting: "acting";
@@ -3190,7 +3193,7 @@ export declare const remoteResultSchemas: {
             }>;
             text: z.ZodString;
             at: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         urgency: z.ZodExactOptional<z.ZodObject<{
             tier: z.ZodEnum<{
                 now: "now";
@@ -3199,15 +3202,15 @@ export declare const remoteResultSchemas: {
                 low: "low";
             }>;
             reason: z.ZodExactOptional<z.ZodString>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         links: z.ZodObject<{
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         closedAt: z.ZodExactOptional<z.ZodString>;
@@ -3246,43 +3249,43 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         title: z.ZodString;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
             url: z.ZodString;
             text: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         context: z.ZodString;
         options: z.ZodArray<z.ZodObject<{
             letter: z.ZodString;
             text: z.ZodString;
             draftReply: z.ZodExactOptional<z.ZodString>;
             irreversible: z.ZodExactOptional<z.ZodBoolean>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         recommendation: z.ZodObject<{
             option: z.ZodString;
             reason: z.ZodString;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         kind: z.ZodLiteral<"decision">;
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
-    }, z.core.$strict>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -3308,11 +3311,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -3322,8 +3325,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         about: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             dropped: "dropped";
@@ -3333,10 +3336,10 @@ export declare const remoteResultSchemas: {
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         history: z.ZodArray<z.ZodObject<{
@@ -3374,21 +3377,21 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
-    }, z.core.$strict>, z.ZodObject<{
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -3403,7 +3406,7 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-    }, z.core.$strict>], "kind">;
+    }, z.core.$strip>], "kind">;
     readonly restore: z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -3427,11 +3430,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -3441,8 +3444,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         waitingOn: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             answered: "answered";
@@ -3485,7 +3488,7 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             cancel: z.ZodExactOptional<z.ZodObject<{
                 at: z.ZodString;
                 kind: z.ZodEnum<{
@@ -3502,10 +3505,10 @@ export declare const remoteResultSchemas: {
                     }>;
                     sentAt: z.ZodExactOptional<z.ZodString>;
                     readAt: z.ZodExactOptional<z.ZodString>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 stoppedAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         consequence: z.ZodExactOptional<z.ZodObject<{
             status: z.ZodEnum<{
                 acting: "acting";
@@ -3513,7 +3516,7 @@ export declare const remoteResultSchemas: {
             }>;
             text: z.ZodString;
             at: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         urgency: z.ZodExactOptional<z.ZodObject<{
             tier: z.ZodEnum<{
                 now: "now";
@@ -3522,15 +3525,15 @@ export declare const remoteResultSchemas: {
                 low: "low";
             }>;
             reason: z.ZodExactOptional<z.ZodString>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         links: z.ZodObject<{
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         closedAt: z.ZodExactOptional<z.ZodString>;
@@ -3569,43 +3572,43 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         title: z.ZodString;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
             url: z.ZodString;
             text: z.ZodString;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         context: z.ZodString;
         options: z.ZodArray<z.ZodObject<{
             letter: z.ZodString;
             text: z.ZodString;
             draftReply: z.ZodExactOptional<z.ZodString>;
             irreversible: z.ZodExactOptional<z.ZodBoolean>;
-        }, z.core.$strict>>;
+        }, z.core.$strip>>;
         recommendation: z.ZodObject<{
             option: z.ZodString;
             reason: z.ZodString;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         kind: z.ZodLiteral<"decision">;
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
-    }, z.core.$strict>, z.ZodObject<{
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -3631,11 +3634,11 @@ export declare const remoteResultSchemas: {
                     user: "user";
                     host: "host";
                 }>;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             delivery: z.ZodExactOptional<z.ZodObject<{
                 requestId: z.ZodString;
                 stage: z.ZodEnum<{
@@ -3645,8 +3648,8 @@ export declare const remoteResultSchemas: {
                 }>;
                 sentAt: z.ZodExactOptional<z.ZodString>;
                 readAt: z.ZodExactOptional<z.ZodString>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
         about: z.ZodExactOptional<z.ZodString>;
         state: z.ZodEnum<{
             dropped: "dropped";
@@ -3656,10 +3659,10 @@ export declare const remoteResultSchemas: {
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
-            }, z.core.$strict>>;
+            }, z.core.$strip>>;
             supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
             supersededBy: z.ZodExactOptional<z.ZodNumber>;
-        }, z.core.$strict>;
+        }, z.core.$strip>;
         raisedAt: z.ZodString;
         updatedAt: z.ZodString;
         history: z.ZodArray<z.ZodObject<{
@@ -3697,21 +3700,21 @@ export declare const remoteResultSchemas: {
                     date: z.ZodString;
                     url: z.ZodString;
                     text: z.ZodString;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 context: z.ZodString;
                 options: z.ZodArray<z.ZodObject<{
                     letter: z.ZodString;
                     text: z.ZodString;
                     draftReply: z.ZodExactOptional<z.ZodString>;
                     irreversible: z.ZodExactOptional<z.ZodBoolean>;
-                }, z.core.$strict>>;
+                }, z.core.$strip>>;
                 recommendation: z.ZodObject<{
                     option: z.ZodString;
                     reason: z.ZodString;
-                }, z.core.$strict>;
-            }, z.core.$strict>>;
-        }, z.core.$strict>>;
-    }, z.core.$strict>, z.ZodObject<{
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
         sessionId: z.ZodString;
@@ -3726,11 +3729,11 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-    }, z.core.$strict>], "kind">;
+    }, z.core.$strip>], "kind">;
     readonly markSeen: z.ZodVoid;
     readonly export: z.ZodObject<{
         markdown: z.ZodString;
-    }, z.core.$strict>;
+    }, z.core.$strip>;
     readonly enable: z.ZodVoid;
     readonly import: z.ZodObject<{
         outcome: z.ZodEnum<{
@@ -3740,7 +3743,7 @@ export declare const remoteResultSchemas: {
         }>;
         labels: z.ZodArray<z.ZodString>;
         problems: z.ZodArray<z.ZodString>;
-    }, z.core.$strict>;
+    }, z.core.$strip>;
 };
 /**
  * Build a strict Remote codec and retain an explicit projection failure when Zod has no JSON Schema representation.
