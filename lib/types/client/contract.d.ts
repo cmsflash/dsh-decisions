@@ -8,7 +8,7 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { AnswerRequest, AnswerResult, AskRequest, CancelAnswerRequest, CancelAnswerResult, FollowUpRequest, ItemSummary, QuestionResult, ThreadSummary, ThreadView } from '../host/types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, RestoreRequest, QuestionResult, ThreadSummary, ThreadView } from '../host/types.ts';
 /** Ids of the two conversation views. */
 export type DecisionsViewId = 'decisions' | 'qa';
 /** Tab order of the two views: after Chat, before Trajectory (10). */
@@ -47,8 +47,49 @@ export interface ThreadBodiesState {
     readonly status: 'loading' | 'ready' | 'error';
     readonly view: ThreadView | undefined;
 }
+/** The item kinds shown in the two archive lists. */
+export type ArchiveKind = Extract<ItemKind, 'decision' | 'qa'>;
+/** One archive list, whether it belongs to a thread or the global page. */
+export interface ArchiveScope {
+    readonly kind: ArchiveKind;
+    readonly sessionId?: SessionId;
+}
+/** Loaded archive rows and the request state of one disclosure. */
+export interface ArchiveListState {
+    readonly status: 'idle' | 'loading' | 'ready' | 'error';
+    readonly total: number;
+    readonly items: readonly ArchivedItemRecord[];
+    readonly nextCursor?: string;
+    readonly loadingMore: boolean;
+    readonly loadError: string | null;
+    readonly errorPage: 'first' | 'next' | null;
+    readonly restoring: ReadonlySet<DecisionItemId>;
+    readonly restoreErrors: ReadonlyMap<DecisionItemId, string>;
+}
+/** On-demand archive pages shared by the thread views and the global page. */
+export interface ArchiveSource {
+    /** Return one stable source without starting a request. */
+    of(scope: ArchiveScope): ObservableSnapshot<ArchiveListState>;
+    /** Open or reload the first page. */
+    open(scope: ArchiveScope): void;
+    /** Stop refreshing an opened list while its disclosure is closed. */
+    close(scope: ArchiveScope): void;
+    /** Append the next page when one exists. */
+    more(scope: ArchiveScope): void;
+    /** Restore one row; its live counterpart arrives through the ordinary stream. */
+    restore(scope: ArchiveScope, itemId: DecisionItemId): Promise<boolean>;
+    /** Watch archive counts only after a list has been opened. */
+    start(): () => void;
+}
 /** One function per request; each returns the request's `RemoteResult`. */
 export interface DecisionsActions {
+    /** Whether this Host implements the new archive requests. Older Hosts keep the old UI unchanged. */
+    readonly archiveSupported: boolean;
+    readonly archivedSupported: boolean;
+    archive(request: ArchiveRequest): Promise<RemoteResult<ArchivedItemRecord>>;
+    archived(request: ArchiveListRequest): Promise<RemoteResult<ArchiveListView>>;
+    archivedCount(request: ArchiveCountRequest): Promise<RemoteResult<ArchiveCounts>>;
+    restore(request: RestoreRequest): Promise<RemoteResult<ItemRecord>>;
     answer(request: AnswerRequest): Promise<RemoteResult<AnswerResult>>;
     cancelAnswer(request: CancelAnswerRequest): Promise<RemoteResult<CancelAnswerResult>>;
     followUp(request: FollowUpRequest): Promise<RemoteResult<QuestionResult>>;
@@ -80,10 +121,17 @@ export interface ViewExtensionRuntime {
     readonly workspaces: SnapshotSelectorHook<WorkspaceSnapshot>;
     readonly statuses: SnapshotSelectorHook<SessionStatusSnapshot>;
     readonly bodies: KeyedSnapshotSelectorHook<ThreadBodiesState>;
+    readonly archives: KeyedSnapshotSelectorHook<ArchiveListState | undefined>;
     readonly includeReports: SnapshotSelectorHook<Readonly<Record<string, boolean>>>;
     readonly setIncludeReports: (included: boolean) => void;
     readonly requests: DecisionsActions;
     readonly refresh: (sessionId: SessionId) => void;
+    readonly openArchive: (sessionId: SessionId) => void;
+    readonly closeArchive: (sessionId: SessionId) => void;
+    readonly moreArchive: (sessionId: SessionId) => void;
+    readonly restoreArchive: (sessionId: SessionId, itemId: DecisionItemId) => Promise<boolean>;
+    /** Focus the current view's archive disclosure after its last live item leaves. */
+    readonly focusArchive: (sessionId?: SessionId) => void;
     readonly openItem: AreaDeps['openItem'];
     readonly openFile: ((sessionId: SessionId, path: string, options?: {
         line?: number;
@@ -107,6 +155,7 @@ export interface ViewExtensions {
 /** What every area mount receives. */
 export interface AreaDeps {
     readonly catalog: CatalogSource;
+    readonly archives: ArchiveSource;
     readonly bodies: ThreadBodies;
     readonly actions: DecisionsActions;
     readonly extensions: ViewExtensions;

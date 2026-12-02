@@ -6,6 +6,7 @@ import { type PageItemFace } from './shared.ts';
 export interface ExpandedDecisionProps extends PageItemFace {
     readonly summary: ItemSummary;
     readonly archived?: boolean;
+    readonly onRemoved?: (() => void) | undefined;
 }
 /**
  * Mount one full decision body on demand, using the same component as the per-thread view.
@@ -18,7 +19,7 @@ export declare function ExpandedDecision(props: ExpandedDecisionProps): ReactEle
  * @param props - summary, its thread, and the shared item face.
  * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's place.
  */
-export declare function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement;
+export declare function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement | null;
 /**
  * Give a nested thread group its relative indentation through one runtime layout value.
  * @param depth - nesting level, starting at zero.

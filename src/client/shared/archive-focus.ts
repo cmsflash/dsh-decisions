@@ -1,6 +1,7 @@
 /** Focus targets shared by archiving and restoring an item. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DecisionItemId } from '../../host/types.ts'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 /**
  * Focus the heading of one live item, making it programmatically focusable without adding a tab stop.
@@ -30,16 +31,20 @@ export function focusRestoredHeading(itemId: DecisionItemId): boolean {
  * Track one request to focus the archive disclosure after the last live row leaves.
  * @returns the root ref and the callback an item calls when no other live item remains.
  */
-export function useArchiveFocus(): { readonly root: (node: HTMLElement | null) => void; readonly focusArchive: () => void } {
+export function useArchiveFocus(defaultSessionId?: SessionId): {
+  readonly root: (node: HTMLElement | null) => void
+  readonly focusArchive: (sessionId?: SessionId) => void
+} {
   const root = useRef<HTMLElement>(null)
-  const [pending, setPending] = useState(false)
+  const [pending, setPending] = useState<SessionId | null | undefined>()
   useEffect(() => {
-    if (!pending) return
-    const disclosure = root.current?.querySelector<HTMLElement>('[data-archive-disclosure]')
-    if (disclosure == null) return
+    if (pending === undefined) return
+    const disclosures = [...(root.current?.querySelectorAll<HTMLElement>('[data-archive-disclosure]') ?? [])]
+    const disclosure = disclosures.find(candidate => pending === null || candidate.getAttribute('data-archive-scope') === pending)
+    if (disclosure === undefined) return
     disclosure.focus()
-    setPending(false)
+    setPending(undefined)
   })
-  const focusArchive = useCallback(() => { setPending(true) }, [])
+  const focusArchive = useCallback((sessionId?: SessionId) => { setPending(sessionId ?? defaultSessionId ?? null) }, [defaultSessionId])
   return { root: (node) => { root.current = node }, focusArchive }
 }

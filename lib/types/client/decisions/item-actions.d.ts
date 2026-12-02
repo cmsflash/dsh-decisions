@@ -19,6 +19,8 @@ export interface ItemOperations {
     followUp(text: string): Promise<boolean>;
     /** Retract an answer; the item is drawn from the record the Host returns, whatever the Host did about the thread. */
     retract(answerId: DecisionAnswerId): Promise<void>;
+    /** Archive an open item without creating a marker. */
+    archive(): Promise<boolean>;
 }
 /**
  * Bind the operations of one decision.

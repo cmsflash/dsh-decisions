@@ -1,6 +1,6 @@
 /** Pure catalog derivations for the page across threads. */
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client';
-import type { ItemSummary, QaFamilyRecord } from '../../host/types.ts';
+import type { ArchivedItemRecord, ItemSummary, QaFamilyRecord } from '../../host/types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { CatalogState } from '../contract.ts';
 /** Which open decisions the page lists. */
@@ -11,6 +11,13 @@ export interface DecisionGroup {
     readonly title: string;
     readonly depth: number;
     readonly items: readonly ItemSummary[];
+}
+/** Loaded archived records grouped under the same thread nesting as live rows. */
+export interface ArchiveRecordGroup {
+    readonly sessionId: SessionId;
+    readonly title: string;
+    readonly depth: number;
+    readonly items: readonly ArchivedItemRecord[];
 }
 /** Exact open-decision totals for the page heading. */
 export interface OpenTotals {
@@ -39,6 +46,14 @@ export declare function openTotals(state: CatalogState, archived: ReadonlySet<Se
  * @returns explicit title, fallback display title, then the id.
  */
 export declare function pageThreadTitle(sessions: SessionListState, sessionId: SessionId): string;
+/**
+ * Group loaded archive pages by thread without changing their within-thread order.
+ * @param records - the loaded records, newest first.
+ * @param sessions - sidebar order and titles.
+ * @param parents - sidebar child-to-parent links.
+ * @returns one group per thread, nested whenever its parent also has loaded records.
+ */
+export declare function archivedItemGroups(records: readonly ArchivedItemRecord[], sessions: SessionListState, parents: Readonly<Record<SessionId, SessionId>>): ArchiveRecordGroup[];
 /**
  * Group open decisions under their threads, retaining sidebar order and parent nesting where both rows have items.
  * @param state - the shared catalog.

@@ -11,6 +11,7 @@ export interface QaFamilyProps {
     readonly t: TranslateNS<'decisions'>;
     readonly labels: MarkdownLabels;
     readonly actions: DecisionsActions;
+    readonly onEmptyArchive: () => void;
 }
 /**
  * Render one Q&A family.
@@ -18,5 +19,5 @@ export interface QaFamilyProps {
  * @returns each question that was not dropped with its answer, and the follow-up line. A question the thread has not
  * answered or dispatched has no answer line.
  */
-export declare function QaFamily(props: QaFamilyProps): ReactElement;
+export declare function QaFamily(props: QaFamilyProps): ReactElement | null;
 //# sourceMappingURL=QaFamily.d.ts.map

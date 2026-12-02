@@ -20,6 +20,10 @@ export interface DecisionItemProps {
     readonly onUi: (patch: Partial<ItemUi>) => void;
     /** The requests of the `decisions` Remote. */
     readonly requests: DecisionsActions;
+    /** Focus the Archived disclosure when this was the view's last open item. */
+    readonly onEmptyArchive: () => void;
+    /** Remove an owning global summary row when the archive request succeeds. */
+    readonly onRemoved?: (() => void) | undefined;
 }
 /**
  * Render one decision and send what the user does to it.
@@ -27,5 +31,5 @@ export interface DecisionItemProps {
  * @returns the item as the file writes it, with its options as buttons and its two boxes; or, once answered, the one
  * line that retracts the answer on a click and brings the item back as it was.
  */
-export declare function DecisionItem(props: DecisionItemProps): ReactElement;
+export declare function DecisionItem(props: DecisionItemProps): ReactElement | null;
 //# sourceMappingURL=DecisionItem.d.ts.map

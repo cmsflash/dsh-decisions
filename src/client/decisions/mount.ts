@@ -43,6 +43,7 @@ export const mountDecisionsArea: AreaMount = (ctx, deps) => {
       },
       keyedHooks: {
         threadBodies: key => deps.bodies.of(SessionId(key)),
+        archives: key => deps.archives.of({ kind: 'decision', sessionId: SessionId(key) }),
       },
       setIncludeReports: (included) => { reports.set(sessionId, included) },
       openFile: openFile(sessionId),
@@ -56,6 +57,10 @@ export const mountDecisionsArea: AreaMount = (ctx, deps) => {
       moreArchive: () => { deps.archives.more({ kind: 'decision', sessionId }) },
       restoreArchive: itemId => deps.archives.restore({ kind: 'decision', sessionId }, itemId),
       refreshThread: (id) => { deps.bodies.refresh(id) },
+      openThreadArchive: (id) => { deps.archives.open({ kind: 'decision', sessionId: id }) },
+      closeThreadArchive: (id) => { deps.archives.close({ kind: 'decision', sessionId: id }) },
+      moreThreadArchive: (id) => { deps.archives.more({ kind: 'decision', sessionId: id }) },
+      restoreThreadArchive: (id, itemId) => deps.archives.restore({ kind: 'decision', sessionId: id }, itemId),
     }),
   }, DecisionsView))
 }

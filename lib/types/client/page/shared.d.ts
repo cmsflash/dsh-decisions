@@ -3,7 +3,7 @@ import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/clien
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ThreadBodiesState, ViewExtensionRuntime } from '../contract.ts';
 /** What every expanded page item reads from its owning surface. */
-export type PageItemFace = Pick<ViewExtensionRuntime, 'bodies' | 'statuses' | 'requests' | 'refresh' | 'openItem' | 'openFile' | 'openExternalLink' | 't'>;
+export type PageItemFace = Pick<ViewExtensionRuntime, 'bodies' | 'statuses' | 'requests' | 'refresh' | 'focusArchive' | 'openItem' | 'openFile' | 'openExternalLink' | 't'>;
 /** Placeholder shown before a keyed body source has its first snapshot. */
 export declare const EMPTY_THREAD_BODIES: ThreadBodiesState;
 /**

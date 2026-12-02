@@ -53,9 +53,14 @@ export interface DecisionsViewRuntimeInjected extends DecisionsViewInjected {
   }
   keyedHooks: {
     threadBodies: (key: string) => ObservableSnapshot<ThreadBodiesState>
+    archives: (key: string) => ObservableSnapshot<ArchiveListState>
   }
   setIncludeReports: (included: boolean) => void
   openFileThread: (sessionId: SessionId, path: string, options?: { line?: number }) => void
+  openThreadArchive: (sessionId: SessionId) => void
+  closeThreadArchive: (sessionId: SessionId) => void
+  moreThreadArchive: (sessionId: SessionId) => void
+  restoreThreadArchive: (sessionId: SessionId, itemId: DecisionItemId) => Promise<boolean>
   openItem: AreaDeps['openItem']
   refreshThread: (sessionId: SessionId) => void
 }
@@ -86,7 +91,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
     wrap: t('decisions.markdown.wrap'), unwrap: t('decisions.markdown.unwrap'), footnotes: t('decisions.markdown.footnotes'),
   }), [t])
-  const archiveFocus = useArchiveFocus()
+  const archiveFocus = useArchiveFocus(sessionId)
   const view = bodies.view
   const all = useMemo(() => (view?.items ?? []).map(item => item.kind === 'decision' ? latestRecord(item, ui[item.id]?.record) : item), [view, ui])
   const items = shownDecisions(all, seen)
@@ -143,8 +148,11 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const runtime = {
     catalog: props.useCatalog, sessions: props.useSessions, workspaces: props.useWorkspaces, statuses: props.useSessionStatus,
     bodies: props.useThreadBodies, includeReports: props.useReportPreferences,
+    archives: props.useArchives,
     setIncludeReports: props.setIncludeReports, requests, refresh: props.refreshThread, openItem: props.openItem,
     focusArchive: archiveFocus.focusArchive,
+    openArchive: props.openThreadArchive, closeArchive: props.closeThreadArchive,
+    moreArchive: props.moreThreadArchive, restoreArchive: props.restoreThreadArchive,
     openFile: props.openFileThread, openExternalLink: props.openExternalLink, t,
   }
   return (

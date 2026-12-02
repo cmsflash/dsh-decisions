@@ -1,6 +1,6 @@
 /** The catalog source over `decisions/follow`. */
 import type { Context } from '@deepseek-ai/cordis';
-import type { DecisionsFollowFrame, ItemSummary, UrgencyTier } from '../../host/types.ts';
+import type { DecisionsFollowFrame, ItemRecord, ItemSummary, UrgencyTier } from '../../host/types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { CatalogSource, CatalogState } from '../contract.ts';
 /**
@@ -9,6 +9,12 @@ import type { CatalogSource, CatalogState } from '../contract.ts';
  * @returns 0 for the most urgent tier; an item without a tier sorts last.
  */
 export declare function urgencyRank(tier: UrgencyTier | undefined): number;
+/**
+ * Tell whether a summary or body is on its final frame out of the live table.
+ * @param item - a live row or the final archived copy of one already listed.
+ * @returns whether archive fields are present; fresh baselines never carry such a row.
+ */
+export declare function isArchived(item: ItemRecord | ItemSummary): boolean;
 /**
  * Apply one frame of `decisions/follow`.
  * @param state - the catalog before the frame.

@@ -140,12 +140,17 @@ export interface ViewExtensionRuntime {
   readonly workspaces: SnapshotSelectorHook<WorkspaceSnapshot>
   readonly statuses: SnapshotSelectorHook<SessionStatusSnapshot>
   readonly bodies: KeyedSnapshotSelectorHook<ThreadBodiesState>
+  readonly archives: KeyedSnapshotSelectorHook<ArchiveListState | undefined>
   readonly includeReports: SnapshotSelectorHook<Readonly<Record<string, boolean>>>
   readonly setIncludeReports: (included: boolean) => void
   readonly requests: DecisionsActions
   readonly refresh: (sessionId: SessionId) => void
+  readonly openArchive: (sessionId: SessionId) => void
+  readonly closeArchive: (sessionId: SessionId) => void
+  readonly moreArchive: (sessionId: SessionId) => void
+  readonly restoreArchive: (sessionId: SessionId, itemId: DecisionItemId) => Promise<boolean>
   /** Focus the current view's archive disclosure after its last live item leaves. */
-  readonly focusArchive: () => void
+  readonly focusArchive: (sessionId?: SessionId) => void
   readonly openItem: AreaDeps['openItem']
   readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink: (url: string) => void

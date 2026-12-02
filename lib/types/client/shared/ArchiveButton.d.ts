@@ -1,0 +1,20 @@
+/** The one-click archive control shown beside an open item's heading. */
+import { type ReactElement } from 'react';
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { DecisionItemId } from '../../host/types.ts';
+/** Props of one item's archive control. */
+export interface ArchiveButtonProps {
+    readonly itemId: DecisionItemId;
+    readonly label: string;
+    readonly t: TranslateNS<'decisions'>;
+    readonly pending: boolean;
+    readonly onArchive: () => Promise<boolean>;
+    readonly onEmpty: () => void;
+}
+/**
+ * Render the shared archive glyph as an always-visible button, guarding the list against the row that moves under the pointer.
+ * @param props - the item identity, accessible label, pending state and callbacks.
+ * @returns the control; success focuses the next item or the archive disclosure when none remains.
+ */
+export declare function ArchiveButton(props: ArchiveButtonProps): ReactElement;
+//# sourceMappingURL=ArchiveButton.d.ts.map

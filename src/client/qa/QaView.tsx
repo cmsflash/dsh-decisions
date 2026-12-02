@@ -57,7 +57,7 @@ export function QaView(props: QaViewProps): ReactElement {
   const toolbar = props.useToolbar(identity)
   const panels = props.usePanels(identity)
   const labels = useMemo(() => qaMarkdownLabels(t), [t])
-  const archiveFocus = useArchiveFocus()
+  const archiveFocus = useArchiveFocus(sessionId)
   const view = bodies.view
   const [titleHover, setTitleHover] = useState(false)
   const receipt = answerReceipt(view)

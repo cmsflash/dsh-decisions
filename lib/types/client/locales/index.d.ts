@@ -96,6 +96,23 @@ declare const en: {
     'page.qaThreadLoading': string;
     'page.qaLoadingCount': string;
     'page.qaLoadMore': string;
+} & {
+    'archive.label': string;
+    'archive.counted': string;
+    'archive.pageLabel': string;
+    'archive.pageCounted': string;
+    'archive.loading': string;
+    'archive.loadError': string;
+    'archive.retry': string;
+    'archive.more': string;
+    'archive.restore': string;
+    'archive.restoreShort': string;
+    'archive.action': string;
+    'archive.failed': string;
+    'archive.reason.done': string;
+    'archive.reason.closed': string;
+    'archive.reason.dropped': string;
+    'archive.reason.user': string;
 };
 /** Every key of the namespace. */
 export type DecisionsKey = keyof typeof en;

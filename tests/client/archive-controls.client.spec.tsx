@@ -8,14 +8,15 @@ import { DecisionItem } from '../../src/client/decisions/DecisionItem.tsx'
 import { IDLE_ITEM, type ItemUi } from '../../src/client/decisions/view-store.ts'
 import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
 import { DecisionSummaryRow } from '../../src/client/page/DecisionRows.tsx'
+import { ReportItems } from '../../src/client/page/ReportItems.tsx'
 import { QaFamily } from '../../src/client/qa/QaFamily.tsx'
 import { itemMarkdownLabels } from '../../src/client/shared/ItemMarkdown.tsx'
 import { focusItemHeading, focusRestoredHeading, useArchiveFocus } from '../../src/client/shared/archive-focus.ts'
-import { itemId, decision, SID, summary } from './view-read-fixtures.client.ts'
+import { itemId, decision, OTHER, SID, summary } from './view-read-fixtures.client.ts'
 import { qaFamily } from './qa-view-fixtures.client.ts'
-import { archivedDecision } from './archive-fixtures.client.ts'
+import { archivedDecision, archiveState } from './archive-fixtures.client.ts'
 import { answer, ok } from './view-interactive-fixtures.client.ts'
-import { pageBench } from './global-page-fixtures.client.tsx'
+import { EMPTY_WORKSPACES, extensionBench, pageBench } from './global-page-fixtures.client.tsx'
 import type { CatalogState, DecisionsActions } from '../../src/client/contract.ts'
 import type { DecisionRecord } from '../../src/host/types.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
@@ -207,10 +208,49 @@ it('archives a global Q&A row collapsed and expanded, with Open in thread before
 function FocusHarness({ withArchive }: { readonly withArchive: boolean }) {
   const focus = useArchiveFocus()
   return <section ref={focus.root}>
-    <button type="button" onClick={focus.focusArchive}>Empty</button>
+    <button type="button" onClick={() => { focus.focusArchive() }}>Empty</button>
     {withArchive && <button type="button" data-archive-disclosure="decision">Archived</button>}
   </section>
 }
+
+function ScopedFocusHarness() {
+  const focus = useArchiveFocus(SID)
+  return <section ref={focus.root}>
+    <button type="button" onClick={() => { focus.focusArchive(OTHER) }}>Archive Report</button>
+    <button type="button" data-archive-disclosure="decision" data-archive-scope={SID}>Manager archived</button>
+    <button type="button" data-archive-disclosure="decision" data-archive-scope={OTHER}>Report archived</button>
+  </section>
+}
+
+it('archives and restores a nested Report decision through its own same-view disclosure', async () => {
+  const b = extensionBench({ ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  b.preferences.set(SID, true)
+  const runtime = {
+    ...b.runtime,
+    requests: {
+      ...b.runtime.requests, archiveSupported: true, archivedSupported: true,
+      archive: vi.fn(async () => ok(archivedDecision(3, { sessionId: OTHER }))),
+    },
+  }
+  b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map([[OTHER, [summary(3, { sessionId: OTHER })]]]) })
+  b.setBodies(OTHER, [decision(3, { sessionId: OTHER })])
+  render(<ReportItems sessionId={SID} view="decisions" runtime={runtime} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Archive D3' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-decision="D3"]')).toBeNull() })
+  b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+  b.setBodies(OTHER, [])
+  b.archive.state.set(archiveState({ total: 1, status: 'ready', items: [archivedDecision(3, { sessionId: OTHER })] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  expect(b.archive.source.open).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER })
+  b.archive.source.restore = vi.fn(async () => true)
+  fireEvent.click(screen.getByRole('button', { name: 'Restore D3' }))
+  expect(b.archive.source.restore).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER }, 'dui_3')
+  b.archive.state.set(archiveState({ total: 0, status: 'ready', items: [] }))
+  b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map([[OTHER, [summary(3, { sessionId: OTHER })]]]) })
+  b.setBodies(OTHER, [decision(3, { sessionId: OTHER })])
+  expect(await screen.findByRole('heading', { level: 2, name: 'D3. Decision 3' })).toBeTruthy()
+  await vi.waitFor(() => { expect(document.activeElement?.textContent).toBe('D3. Decision 3') })
+})
 
 it('focuses the disclosure when it appears and covers every live heading target', async () => {
   const view = render(<FocusHarness withArchive={false} />)
@@ -229,4 +269,10 @@ it('focuses the disclosure when it appears and covers every live heading target'
   expect(focusRestoredHeading('dui_live' as never)).toBe(true)
   expect(document.activeElement?.textContent).toBe('Q1 (time).')
   expect(focusRestoredHeading(itemId('missing'))).toBe(false)
+})
+
+it('focuses the Report archive disclosure rather than the Manager disclosure', async () => {
+  render(<ScopedFocusHarness />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Report' }))
+  await vi.waitFor(() => { expect(document.activeElement?.textContent).toBe('Report archived') })
 })

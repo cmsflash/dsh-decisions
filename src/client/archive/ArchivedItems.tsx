@@ -201,6 +201,7 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
   return (
     <section className={css.archive} aria-label={page ? props.t('archive.pageLabel') : props.t('archive.label')}>
       <button type="button" className={css.disclosure} data-archive-disclosure={props.scope.kind}
+        data-archive-scope={props.scope.sessionId ?? ''}
         aria-expanded={expanded} onClick={toggle}>
         {page ? props.t('archive.pageCounted', { count: state.total }) : props.t('archive.counted', { count: state.total })}
       </button>

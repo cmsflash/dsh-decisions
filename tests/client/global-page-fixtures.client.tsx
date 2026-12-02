@@ -7,12 +7,13 @@ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-s
 import type { ItemRecord, QaFamilyRecord } from '../../src/host/types.ts'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { vi } from 'vitest'
-import type { CatalogState, DecisionsActions, ThreadBodiesState, ViewExtensionRuntime } from '../../src/client/contract.ts'
+import type { ArchiveListState, CatalogState, DecisionsActions, ThreadBodiesState, ViewExtensionRuntime } from '../../src/client/contract.ts'
 import type { DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
 import { createReportPreferenceStore } from '../../src/client/page/report-state.ts'
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { OTHER, SID, threadSummary } from './view-read-fixtures.client.ts'
+import { archiveDeps } from './archive-fixtures.client.ts'
 
 export const t = makeTranslate(dictionaries.en)
 export const EMPTY_CATALOG: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map() }
@@ -105,12 +106,24 @@ export function pageBench(initialCatalog = EMPTY_CATALOG, initialWorkspaces = EM
 export function extensionBench(initialWorkspaces = EMPTY_WORKSPACES) {
   const b = pageBench(EMPTY_CATALOG, initialWorkspaces)
   const preferences = createReportPreferenceStore()
+  const archive = archiveDeps()
+  function archives(_key: string): ArchiveListState | undefined
+  function archives<T>(_key: string, selector: (state: ArchiveListState | undefined) => T): T
+  function archives<T>(_key: string, selector?: (state: ArchiveListState | undefined) => T): T | ArchiveListState | undefined {
+    const bound = bindSnapshotSelector(archive.state)
+    return selector === undefined ? bound(state => state) : bound(selector)
+  }
   const runtime: ViewExtensionRuntime = {
     catalog: bindSnapshotSelector(b.catalog), sessions: bindSnapshotSelector(b.sessions), workspaces: bindSnapshotSelector(b.workspaces),
     statuses: b.face.statuses, bodies: b.face.bodies,
+    archives,
     includeReports: bindSnapshotSelector(preferences.state), setIncludeReports: (included) => { preferences.set(SID, included) },
     requests: b.actions, refresh: b.refresh, focusArchive: vi.fn(), openItem: b.openItem, openFile: b.openFile,
+    openArchive: sessionId => { archive.source.open({ kind: 'decision', sessionId }) },
+    closeArchive: sessionId => { archive.source.close({ kind: 'decision', sessionId }) },
+    moreArchive: sessionId => { archive.source.more({ kind: 'decision', sessionId }) },
+    restoreArchive: (sessionId, itemId) => archive.source.restore({ kind: 'decision', sessionId }, itemId),
     openExternalLink: b.openExternalLink, t,
   }
-  return { ...b, runtime, preferences }
+  return { ...b, runtime, preferences, archive }
 }

@@ -3,8 +3,9 @@ import { type ComponentType, type ReactElement } from 'react';
 import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-store';
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { DecisionItemId } from '../../host/types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { AreaDeps, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps } from '../contract.ts';
+import type { AreaDeps, ArchiveListState, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps } from '../contract.ts';
 import { type createDecisionsViewStore } from './view-store.ts';
 /** What the decisions area injects into its view for one thread. */
 export interface DecisionsViewInjected {
@@ -15,6 +16,7 @@ export interface DecisionsViewInjected {
         title: ObservableSnapshot<string>;
         toolbar: ObservableSnapshot<readonly ExtensionEntry<ComponentType<ViewExtensionProps>>[]>;
         panels: ObservableSnapshot<readonly ExtensionEntry<ComponentType<ViewExtensionProps>>[]>;
+        archive: ObservableSnapshot<ArchiveListState>;
     };
     /** Open a local file link of an item; while absent, local links stay text. */
     openFile: ((path: string, options?: {
@@ -26,6 +28,10 @@ export interface DecisionsViewInjected {
     requests: DecisionsActions;
     /** Fetch this thread's item bodies again. */
     refresh: () => void;
+    openArchive: () => void;
+    closeArchive: () => void;
+    moreArchive: () => void;
+    restoreArchive: (itemId: DecisionItemId) => Promise<boolean>;
 }
 /** Additional sources the Decisions view supplies to page extensions. */
 export interface DecisionsViewRuntimeInjected extends DecisionsViewInjected {
@@ -34,11 +40,16 @@ export interface DecisionsViewRuntimeInjected extends DecisionsViewInjected {
     };
     keyedHooks: {
         threadBodies: (key: string) => ObservableSnapshot<ThreadBodiesState>;
+        archives: (key: string) => ObservableSnapshot<ArchiveListState>;
     };
     setIncludeReports: (included: boolean) => void;
     openFileThread: (sessionId: SessionId, path: string, options?: {
         line?: number;
     }) => void;
+    openThreadArchive: (sessionId: SessionId) => void;
+    closeThreadArchive: (sessionId: SessionId) => void;
+    moreThreadArchive: (sessionId: SessionId) => void;
+    restoreThreadArchive: (sessionId: SessionId, itemId: DecisionItemId) => Promise<boolean>;
     openItem: AreaDeps['openItem'];
     refreshThread: (sessionId: SessionId) => void;
 }

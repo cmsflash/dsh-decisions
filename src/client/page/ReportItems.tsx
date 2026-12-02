@@ -3,7 +3,8 @@ import { useState, type ReactElement } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ViewExtensionProps, ViewExtensionRuntime } from '../contract.ts'
 import { ExpandedDecision } from './DecisionRows.tsx'
-import { reportGroups, seenWith } from './model.ts'
+import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { pageThreadTitle, reportGroups, seenWith } from './model.ts'
 import css from './page.module.css'
 
 function face(runtime: ViewExtensionRuntime) {
@@ -23,22 +24,41 @@ function ReportPanel({ sessionId, runtime }: {
   const workspaces = runtime.workspaces(state => state)
   const catalog = runtime.catalog(state => state)
   const sessions = runtime.sessions(state => state)
+  const [listedSessions, setListedSessions] = useState<ReadonlySet<SessionId>>(new Set())
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
   if (!enabled) return null
   if (workspaces.sessionParents === undefined) return <div className={css.notice}>{runtime.t('page.reportsUnavailable')}</div>
   const groups = reportGroups(catalog, sessions, workspaces.sessionParents, new Set(workspaces.archivedSessionIds), sessionId, seen)
   const nowSeen = seenWith(seen, groups)
   if (nowSeen !== seen) setSeen(nowSeen)
-  if (groups.length === 0) return <div className={css.empty} role="status">{runtime.t('page.noReportItems')}</div>
+  const sessionIds = new Set([...listedSessions, ...groups.map(group => group.sessionId)])
+  if (sessionIds.size !== listedSessions.size) setListedSessions(sessionIds)
+  if (sessionIds.size === 0) return <div className={css.empty} role="status">{runtime.t('page.noReportItems')}</div>
   return (
     <section className={css.reportPanel} aria-label={runtime.t('page.reportItems')}>
       <h2 className={css.sectionTitle}>{runtime.t('page.reportItems')}</h2>
-      {groups.map(group => (
-        <section key={group.sessionId} className={css.threadGroup}>
-          <h3 className={css.threadTitle}>{group.title}</h3>
-          {group.items.map(item => <ExpandedDecision key={item.id} summary={item} {...face(runtime)} />)}
-        </section>
-      ))}
+      {[...sessionIds].map((sessionId) => {
+        const group = groups.find(candidate => candidate.sessionId === sessionId) ?? {
+          sessionId, title: pageThreadTitle(sessions, sessionId), depth: 0, items: [],
+        }
+        return (
+          <section key={group.sessionId} className={css.threadGroup}>
+            <h3 className={css.threadTitle}>{group.title}</h3>
+            {group.items.map(item => (
+              <ExpandedDecision key={item.id} summary={item} {...face(runtime)}
+                focusArchive={() => { runtime.focusArchive(group.sessionId) }} />
+            ))}
+            {runtime.requests.archivedSupported && (
+              <ArchivedItems scope={{ kind: 'decision', sessionId: group.sessionId }} supported
+                useArchive={selector => runtime.archives(group.sessionId, selector)}
+                open={() => { runtime.openArchive(group.sessionId) }} close={() => { runtime.closeArchive(group.sessionId) }}
+                more={() => { runtime.moreArchive(group.sessionId) }} restore={itemId => runtime.restoreArchive(group.sessionId, itemId)}
+                t={runtime.t} letterFor={() => catalog.threads.get(group.sessionId)?.letters.decision ?? 'D'}
+                openItem={runtime.openItem} openFile={runtime.openFile} openExternalLink={runtime.openExternalLink} />
+            )}
+          </section>
+        )
+      })}
     </section>
   )
 }
