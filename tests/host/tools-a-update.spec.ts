@@ -192,6 +192,8 @@ it('refuses reopening a legacy dropped record that has not been migrated', async
   await domain.table('items').put(item.id, { ...item, state: 'dropped', droppedFrom: 'open' })
   await expect(f.update({ id: 'D1', action: 'reopen', consequence: 'Reopen.' }))
     .rejects.toThrow('D1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+  await expect(f.update({ id: 'D1', action: 'acting', consequence: 'Posting.' }))
+    .rejects.toThrow('D1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
 })
 
 it('refuses to record again an answer the user cancelled after the thread read it, until the user speaks again or the decision is rewritten', async () => {

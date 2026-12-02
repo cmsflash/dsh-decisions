@@ -1,5 +1,6 @@
 /** Delivery locators and archived-stage writes for dropped, user-archived and logged-call records. */
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { DecisionItemId } from '../../src/host/types.ts'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import { expect, it } from 'vitest'
 import { deliveryFixture } from './delivery.fixture.ts'
@@ -29,5 +30,12 @@ it('ignores live dropped locators and completes delivery stages for an explicitl
   const log = await f.store.log(item.sessionId, { entryKind: 'call', title: 'Not a question', text: 'No entry delivery.' })
   await expect(f.store.setEntryDelivery(log.id, 0, delivery)).rejects.toMatchObject({
     code: 'DECISIONS_UNKNOWN_LABEL', message: 'S1 is a logged call, not a decision or a question.',
+  })
+  await expect(f.store.setAnswerDelivery(log.id, answer.id, delivery)).rejects.toMatchObject({
+    code: 'DECISIONS_UNKNOWN_LABEL', message: 'S1 is not a decision.',
+  })
+  const missing = brandString<DecisionItemId>(`dui_${'0'.repeat(32)}`)
+  await expect(f.store.setAnswerDelivery(missing, answer.id, delivery)).rejects.toMatchObject({
+    code: 'DECISIONS_UNKNOWN_LABEL', message: `No item has the id ${missing}.`,
   })
 })

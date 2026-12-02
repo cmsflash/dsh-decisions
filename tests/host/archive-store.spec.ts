@@ -147,9 +147,9 @@ it('uses migration time when a finished record lacks its matching history stamp'
 it('restores legacy dropped decision and question records before the open migration pass archives them', async () => {
   const { store, domain } = await openStore()
   const decision = await store.raiseDecision(one, content(), {})
-  await domain.table('items').put(decision.id, { ...decision, state: 'dropped', droppedFrom: 'answered' })
+  await domain.table('items').put(decision.id, { ...decision, state: 'dropped' })
   const restoredDecision = await store.restore(decision.id, 'host')
-  expect(restoredDecision).toMatchObject({ kind: 'decision', state: 'answered' })
+  expect(restoredDecision).toMatchObject({ kind: 'decision', state: 'open' })
   const family = await store.askQuestion(one, { question: 'Legacy dropped family', askedIn: 'chat' })
   await domain.table('items').put(family.id, { ...family, state: 'dropped' })
   const restoredFamily = await store.restore(family.id, 'host')
