@@ -18,6 +18,15 @@ export declare const decisionsDomain: {
     compatibleVersions: number[];
     layout: "per-record";
     invalidRecords: "backup-and-skip";
+    /** Value conversion runs once; per-record stamps alone cannot distinguish it from a restored finished record. */
+    global: {
+        schema: z.ZodObject<{
+            archiveMigration: z.ZodNumber;
+        }, z.core.$strict>;
+        initial: {
+            archiveMigration: number;
+        };
+    };
     tables: {
         threads: import("@deepseek-ai/dsh-storage-domain").DomainTableSpec<SessionId, ThreadRecord>;
         items: import("@deepseek-ai/dsh-storage-domain").DomainTableSpec<DecisionItemId, ItemRecord>;

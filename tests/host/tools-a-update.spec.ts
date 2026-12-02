@@ -185,6 +185,15 @@ it('refuses a label that names no decision and ends a result with the notices', 
     .toBe('D1: done.\n\nSince your last call: the user dropped Q1 (Nov 28, 9:14 PM PST).')
 })
 
+it('refuses acting on a legacy dropped record that has not been migrated', async () => {
+  const f = await setup()
+  const item = await seedDecision(f.store, sessionId)
+  const domain = Reflect.get(f.store, 'domain')
+  await domain.table('items').put(item.id, { ...item, state: 'dropped', droppedFrom: 'open' })
+  await expect(f.update({ id: 'D1', action: 'acting', consequence: 'Posting.' }))
+    .rejects.toThrow('D1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+})
+
 it('refuses to record again an answer the user cancelled after the thread read it, until the user speaks again or the decision is rewritten', async () => {
   const f = await setup()
   await f.seed('stopped', 'undone', 'stopped')

@@ -1,7 +1,7 @@
 /** Archive lifecycle, restores, paging and compatibility frames over the real store. */
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { expect, it } from 'vitest'
-import { archivePage } from '../../src/host/archive.ts'
+import { archivePage, legacyCopy } from '../../src/host/archive.ts'
 import { followFrames } from '../../src/host/feed.ts'
 import type { DecisionItemId, DecisionsFollowFrame, LogEntryRecord } from '../../src/host/types.ts'
 import { content, one, openStore, START, two } from './store.fixture.ts'
@@ -117,15 +117,40 @@ it('pages newest archive records first, filters and counts totals, and refuses b
   const second = archivePage(all, { limit: 2, cursor: first.nextCursor! })
   expect(second.items.map(item => item.number)).toEqual([54, 53])
   expect(second.total).toBe(56)
+  expect(second.nextCursor).toBeDefined()
   expect(archivePage(all, {}).items).toHaveLength(20)
   expect(archivePage(all, { limit: 500 }).items).toHaveLength(50)
   expect(archivePage(all, { limit: 0 }).items).toHaveLength(1)
   expect(archivePage(all, { kind: 'decision' }).items).toEqual([decision])
   expect(archivePage(all, { sessionId: two, kind: 'log' }).total).toBe(55)
   expect(archivePage(all, { sessionId: two, kind: 'decision' }).total).toBe(0)
+  const tied = archivePage(records.slice(0, 2).map(item => ({ ...item, archivedAt: START })), {})
+  expect(tied.items.map(item => item.id)).toEqual([records[1]!.id, records[0]!.id])
   expect(archivePage(all, { cursor: second.nextCursor! }).items).toHaveLength(20)
   expect(() => archivePage(all, { cursor: 'not-json' })).toThrow('The archive cursor is invalid. Omit it to start from the newest item.')
   expect(() => archivePage(all, { cursor: Buffer.from('{"offset":-1}').toString('base64url') })).toThrow('The archive cursor is invalid.')
+})
+
+it('uses migration time when a finished record lacks its matching history stamp', async () => {
+  const { store, domain, clock } = await openStore()
+  const item = await store.raiseDecision(one, content(), {})
+  await store.recordAnswer(item.id, { words: 'A', options: ['A'], givenIn: 'chat' })
+  const finished = await store.setConsequence(item.id, 'done', 'Done earlier.')
+  await domain.table('items').put(item.id, { ...legacyCopy(finished), history: [] })
+  await domain.table('archive').delete(item.id)
+  await domain.global.set({ archiveMigration: 0 })
+  const migratedAt = clock.advance(1000)
+  await store.migrate()
+  expect(store.archivedItem(item.id)).toMatchObject({ archivedAt: migratedAt, archivedReason: 'done' })
+})
+
+it('rejects an invalid archive write before changing the live record', async () => {
+  const { store, domain } = await openStore()
+  const log = await store.log(one, { entryKind: 'call', title: 'Invalid archive', text: 'Bad timestamp.' })
+  await domain.table('items').put(log.id, { ...log, at: 'not-an-instant' })
+  await expect(store.archive(log.id)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT', message: expect.stringContaining('at:') })
+  expect(store.readableItem(log.id)).toMatchObject({ kind: 'log', at: 'not-an-instant' })
+  expect(store.archivedItem(log.id)).toBeUndefined()
 })
 
 it('uses released frames for finished moves, item-removed for user archive and a live item frame on restore', async () => {

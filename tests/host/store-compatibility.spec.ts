@@ -34,6 +34,11 @@ async function snapshot(root: string): Promise<Map<string, Buffer>> {
   for (const table of tables) {
     for (const name of await recordFiles(root, table)) files.set(`${table}/${name}`, await readFile(path.join(root, 'decisions', table, name)))
   }
+  try {
+    files.set('global.json', await readFile(path.join(root, 'decisions', 'global.json')))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
   return files
 }
 
@@ -201,7 +206,7 @@ it('keeps invalid-record backup-and-skip behavior on the real JSON backend', asy
 
 it('opens and rechecks the committed version-2 fixture without rewriting any file', async () => {
   const original = await snapshot(fixtureV2)
-  expect(original.size).toBe(25 + 64 + 21)
+  expect(original.size).toBe(25 + 64 + 21 + 1)
   const { root, live } = await copied(fixtureV2)
   const boot = await open(root, live)
   expectRichStore(boot.store)

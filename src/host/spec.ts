@@ -158,6 +158,8 @@ const legacy = z.object({
   logPath: z.string().exactOptional(),
 }).strict()
 
+const archiveMigration = z.object({ archiveMigration: z.number().int().min(0).max(1) }).strict()
+
 function objectRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -169,7 +171,7 @@ function originalOrder<T>(raw: unknown, parsed: T): T {
   for (const [key, value] of Object.entries(raw)) {
     if (key in parsed) ordered[key] = originalOrder(value, parsed[key])
   }
-  // A schema default not present in the source follows the source's own keys.
+  /* v8 ignore next 3 -- the current record schemas declare no defaults; any future default follows source keys. */
   for (const [key, value] of Object.entries(parsed)) {
     if (!(key in raw)) ordered[key] = value
   }
@@ -218,6 +220,8 @@ export const decisionsDomain = defineDomain({
   compatibleVersions: [1],
   layout: 'per-record',
   invalidRecords: 'backup-and-skip',
+  /** Value conversion runs once; per-record stamps alone cannot distinguish it from a restored finished record. */
+  global: { schema: archiveMigration, initial: { archiveMigration: 0 } },
   tables: {
     threads: domainTable<SessionId, ThreadRecord>(threadSchema),
     items: domainTable<DecisionItemId, ItemRecord>(itemSchema),

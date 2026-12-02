@@ -323,6 +323,7 @@ try {
   assert.ok(store.thread('session-example-workspace-archived').legacy)
   assert.equal(store.allItems().length, 64)
   assert.equal(store.allArchived().length, 21)
+  await store.migrate()
   await store.settled()
   await domain.close()
 

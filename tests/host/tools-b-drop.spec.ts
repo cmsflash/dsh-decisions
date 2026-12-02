@@ -84,6 +84,16 @@ it('refuses an empty bundle, missing words and a bad time before writing', async
   expect(f.store.readableItem(family.id)).toMatchObject({ state: 'live' })
 })
 
+it('reports fresh drops together with already dropped ones', async () => {
+  const f = await setup()
+  const family = await f.ask()
+  await f.followUp(family.id)
+  await f.store.drop(family.id, 'thread', 1)
+  await seedDecision(f.store, sessionId)
+  expect(await f.drop({ ids: ['D1', 'Q1.1'], words: 'Drop both' }))
+    .toBe('Dropped D1. Q1.1 was already dropped. Nothing changed there.')
+})
+
 it('appends a user drop notice once to a successful result', async () => {
   const f = await setup()
   const first = await f.ask()

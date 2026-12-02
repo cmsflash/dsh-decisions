@@ -58,6 +58,7 @@ export async function migrateArchive(domain: Domain<typeof decisionsDomain>, now
   for (const [id] of archive.entries()) {
     if (live.get(id) !== undefined) await live.delete(id)
   }
+  if (domain.global.get().archiveMigration !== 0) return
   for (const [id, item] of [...live.entries()]) {
     const reason = archiveReasonOf(item)
     if (reason === undefined) continue
@@ -65,6 +66,7 @@ export async function migrateArchive(domain: Domain<typeof decisionsDomain>, now
     await archive.put(id, archived)
     await live.delete(id)
   }
+  await domain.global.set({ archiveMigration: 1 })
 }
 
 function cursorOf(offset: number): string {

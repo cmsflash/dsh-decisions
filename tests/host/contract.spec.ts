@@ -21,7 +21,7 @@ const TOOLS = [
 const sessionId = SessionId('session-one')
 const itemId = brandString<DecisionItemId>(`dui_${'0'.repeat(32)}`)
 
-async function boot(config?: Partial<Config>, behavior: { archived?: boolean; missing?: boolean } = {}) {
+async function boot(config?: Partial<Config>, behavior: { archived?: boolean; missing?: boolean; fault?: boolean } = {}) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await ctx.plugin(SessionStore)
@@ -41,9 +41,11 @@ async function boot(config?: Partial<Config>, behavior: { archived?: boolean; mi
   })
   ctx.provide('workspaceRegistry', { archivedSessionIds: behavior.archived === true ? [sessionId] : [] } as never)
   ctx.provide('sessionQuery', {
-    observeSession: () => behavior.missing === true
-      ? Promise.reject(new SessionQueryError('missing', 'SESSION_QUERY_SESSION_NOT_FOUND'))
-      : Promise.resolve({ [Symbol.dispose]: () => {} }),
+    observeSession: () => {
+      if (behavior.missing === true) return Promise.reject(new SessionQueryError('missing', 'SESSION_QUERY_SESSION_NOT_FOUND'))
+      if (behavior.fault === true) return Promise.reject(new Error('read failed'))
+      return Promise.resolve({ [Symbol.dispose]: () => {} })
+    },
     readTitleSnapshots: () => Promise.resolve([]),
   } as never)
   const fiber = await ctx.plugin(Decisions, Decisions.Config.parse(config))
@@ -81,6 +83,12 @@ it('keeps legacy results field-free and exposes archive metadata only through ne
   expect(await service.archivedCount({ sessionId, kind: 'decision' })).toEqual({ decision: 1, qa: 0, log: 0 })
   expect(await service.archivedCount({ sessionId, kind: 'log' })).toEqual({ decision: 0, qa: 0, log: 0 })
   expect(await service.restore({ itemId: explicit.id })).toEqual(explicit)
+  vi.spyOn(ctx.agents, 'get').mockReturnValue({} as never)
+  const liveItem = await service.store.raiseDecision(sessionId, {
+    title: 'Live agent restore', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
+  }, {})
+  await service.archive({ itemId: liveItem.id })
+  expect(await service.restore({ itemId: liveItem.id })).toMatchObject({ state: 'open' })
 
   const first = await service.store.raiseDecision(sessionId, {
     title: 'Plain drop', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
@@ -101,17 +109,19 @@ it('keeps legacy results field-free and exposes archive metadata only through ne
 })
 
 it('refuses archive restoration when its thread is archived or missing', async () => {
-  for (const behavior of [{ archived: true }, { missing: true }] as const) {
+  for (const behavior of [{ archived: true }, { missing: true }, { fault: true }] as const) {
     const { ctx } = await boot(undefined, behavior)
     const service = ctx.decisions
     const item = await service.store.raiseDecision(sessionId, {
       title: 'Restore refusal', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
     }, {})
     await service.archive({ itemId: item.id })
-    await expect(service.restore({ itemId: item.id })).rejects.toMatchObject({
-      code: behavior.archived === true ? 'gateway/bad-request' : 'session/not-found',
-      message: behavior.archived === true ? 'Restore the thread before restoring its archived items.' : `session "${sessionId}" not found`,
-    })
+    const expected = behavior.archived === true
+      ? { code: 'gateway/bad-request', message: 'Restore the thread before restoring its archived items.' }
+      : behavior.missing === true
+        ? { code: 'session/not-found', message: `session "${sessionId}" not found` }
+        : { message: 'read failed' }
+    await expect(service.restore({ itemId: item.id })).rejects.toMatchObject(expected)
     expect(service.store.archivedItem(item.id)).toBeDefined()
   }
 })
