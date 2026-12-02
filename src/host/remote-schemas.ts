@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId, DropRequest, ExportRequest, FollowUpRequest,
-  HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion,
+  AnswerRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId, DropRequest,
+  ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion,
 } from './types.ts'
 
 const sessionId = z.string().transform(SessionId)
@@ -53,6 +53,13 @@ const cancelAnswerRequest = z.object({ itemId, answerId })
 const followUpRequest = z.object({ itemId, text: z.string(), from, clientTimeZone })
 const askRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone })
 const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional() })
+const archiveRequest = z.object({ itemId })
+const archiveListRequest = z.object({
+  sessionId: sessionId.exactOptional(),
+  kind: z.enum(['decision', 'qa', 'log']).exactOptional(),
+  limit: z.number().exactOptional(),
+  cursor: z.string().exactOptional(),
+})
 const exportRequest = z.object({
   sessionId, title: z.string().exactOptional(), what: z.enum(['decisions', 'qa', 'log', 'item']), itemId: itemId.exactOptional(),
 })
@@ -79,6 +86,8 @@ export const remoteRequestSchemas = {
   ask: askRequest satisfies z.ZodType<AskRequest>,
   drop: dropRequest satisfies z.ZodType<DropRequest>,
   restore: dropRequest,
+  archived: archiveListRequest satisfies z.ZodType<ArchiveListRequest>,
+  archive: archiveRequest satisfies z.ZodType<ArchiveRequest>,
   markSeen: sessionId,
   export: exportRequest satisfies z.ZodType<ExportRequest>,
   enable: sessionId,
