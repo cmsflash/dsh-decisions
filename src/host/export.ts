@@ -1,5 +1,6 @@
 /** Markdown in the layout of the old files, and the history list. */
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { legacyCopy } from './archive.ts'
 import { formatLabel } from './labels.ts'
 import { decisionMarkdown, decisionText, familyMarkdown, familyText, verbatim, type ItemWords } from './markdown.ts'
 import type { DecisionStore } from './store.ts'
@@ -122,7 +123,7 @@ function offsetOf(cursor: string | undefined): number {
 
 function knownItem(store: DecisionStore, request: ExportRequest): ItemRecord {
   if (request.itemId === undefined) throw new RemoteError('gateway/bad-request', 'An item export needs itemId.', {})
-  const item = store.item(request.itemId)
+  const item = store.readableItem(request.itemId)
   if (item === undefined || item.sessionId !== request.sessionId) {
     throw new RemoteError('gateway/bad-request', `No item in ${request.sessionId} has the id ${request.itemId}.`, {})
   }
@@ -140,6 +141,7 @@ function knownItem(store: DecisionStore, request: ExportRequest): ItemRecord {
 export function exportMarkdown(store: DecisionStore, request: ExportRequest, timeZone: string, now: Instant = nowInstant()): string {
   const thread = store.threadOrDefault(request.sessionId)
   const items = store.items(request.sessionId)
+  const readableItems = store.readableItems(request.sessionId)
   const words = exportWords(timeZone)
   const decision = (item: DecisionRecord): string => decisionText(decisionMarkdown(item, itemLabel(item, thread), words))
   const family = (item: QaFamilyRecord): string => familyText(familyMarkdown(item, itemLabel(item, thread), words))
@@ -158,7 +160,7 @@ export function exportMarkdown(store: DecisionStore, request: ExportRequest, tim
       const live = items.filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live')
       return [`# ${request.title ?? 'Q&A'}: Q&A`, ...live.length === 0 ? ['None.'] : live.map(family)].join('\n\n')
     },
-    log: (): string => logMarkdown(items, request, thread, timeZone, now),
+    log: (): string => logMarkdown(readableItems, request, thread, timeZone, now),
   }
   return exporters[request.what]() + '\n'
 }
@@ -170,10 +172,10 @@ export function exportMarkdown(store: DecisionStore, request: ExportRequest, tim
  * @returns answered, dropped and closed decisions, dropped questions and log entries, newest first.
  */
 export function historyView(store: DecisionStore, request: HistoryRequest): HistoryView {
-  const matches = newest(store.items(request.sessionId).filter(historical))
+  const matches = newest(store.readableItems(request.sessionId).filter(historical))
   const offset = offsetOf(request.cursor)
   const limit = Math.min(Math.max(request.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT)
-  const page = matches.slice(offset, offset + limit)
+  const page = matches.slice(offset, offset + limit).map(item => request.withArchive === true ? item : legacyCopy(item))
   const end = offset + page.length
   return { items: page, ...end < matches.length ? { nextCursor: cursorOf(end) } : {} }
 }

@@ -1,7 +1,7 @@
 /** Refusals of the decision store and its tools. */
 import { HarnessError } from '@deepseek-ai/dsh-llm';
 /** Why a mutation or a tool call was refused. */
-export type DecisionsRefusal = 'DECISIONS_ROOT_ONLY' | 'DECISIONS_UNKNOWN_LABEL' | 'DECISIONS_NOT_OPEN' | 'DECISIONS_STALE_REVISION' | 'DECISIONS_DROPPED' | 'DECISIONS_ANSWER_CANCELLED' | 'DECISIONS_INVALID_CONTENT';
+export type DecisionsRefusal = 'DECISIONS_ROOT_ONLY' | 'DECISIONS_UNKNOWN_LABEL' | 'DECISIONS_NOT_OPEN' | 'DECISIONS_STALE_REVISION' | 'DECISIONS_DROPPED' | 'DECISIONS_ARCHIVED' | 'DECISIONS_ANSWER_CANCELLED' | 'DECISIONS_INVALID_CONTENT';
 /** A refused mutation. Its message is the whole sentence the model reads after `Error: `. */
 export declare class DecisionsError extends HarnessError {
     readonly code: DecisionsRefusal;

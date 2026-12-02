@@ -1,0 +1,76 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "qa",
+    "id": "dui_00000000000040008000000000000071",
+    "sessionId": "session-example-03",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "Which example entry was dropped?",
+        "askedAt": "2030-01-01T00:02:56.000Z",
+        "askedIn": "chat"
+      },
+      {
+        "index": 1,
+        "question": "Keep this dropped entry.",
+        "askedAt": "2030-01-01T00:02:58.000Z",
+        "askedIn": "chat",
+        "dropped": {
+          "at": "2030-01-01T00:03:04.000Z",
+          "by": "user"
+        }
+      },
+      {
+        "index": 2,
+        "question": "Restore this example entry.",
+        "askedAt": "2030-01-01T00:03:01.000Z",
+        "askedIn": "chat"
+      }
+    ],
+    "state": "live",
+    "links": {},
+    "raisedAt": "2030-01-01T00:02:55.000Z",
+    "updatedAt": "2030-01-01T00:03:13.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:02:57.000Z",
+        "by": "user",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:02:59.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "Q1.1"
+      },
+      {
+        "at": "2030-01-01T00:03:02.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "Q1.2"
+      },
+      {
+        "at": "2030-01-01T00:03:04.000Z",
+        "by": "user",
+        "what": "dropped",
+        "note": "Q1.1",
+        "entryIndex": 1
+      },
+      {
+        "at": "2030-01-01T00:03:08.000Z",
+        "by": "user",
+        "what": "dropped",
+        "note": "Q1.2",
+        "entryIndex": 2
+      },
+      {
+        "at": "2030-01-01T00:03:12.000Z",
+        "by": "user",
+        "what": "restored",
+        "note": "Q1.2"
+      }
+    ]
+  }
+}

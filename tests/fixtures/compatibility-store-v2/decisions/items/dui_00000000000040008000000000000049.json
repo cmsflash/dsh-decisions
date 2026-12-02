@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_00000000000040008000000000000049",
+    "sessionId": "session-example-02",
+    "number": 5,
+    "title": "Billing example unread cancellation",
+    "context": "Billing example unread cancellation: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "open",
+    "answers": [
+      {
+        "id": "dua_0000000000004000800000000000004b",
+        "at": "2030-01-01T00:01:41.000Z",
+        "words": "A",
+        "options": [
+          "A"
+        ],
+        "revision": 1,
+        "givenIn": "chat",
+        "cancel": {
+          "at": "2030-01-01T00:01:45.000Z",
+          "kind": "undone"
+        }
+      }
+    ],
+    "links": {},
+    "raisedAt": "2030-01-01T00:01:39.000Z",
+    "updatedAt": "2030-01-01T00:01:47.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:01:40.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:01:42.000Z",
+        "by": "user",
+        "what": "answered",
+        "note": "A"
+      },
+      {
+        "at": "2030-01-01T00:01:46.000Z",
+        "by": "user",
+        "what": "answer_cancelled",
+        "note": "undone"
+      }
+    ]
+  }
+}

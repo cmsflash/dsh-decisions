@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "record": {
+    "sessionId": "session-example-04",
+    "enabled": true,
+    "enabledAt": "2030-01-01T00:00:04.000Z",
+    "enabledBy": "view",
+    "letters": {
+      "decision": "D",
+      "qa": "Q",
+      "log": "S"
+    },
+    "next": {
+      "decision": 9,
+      "qa": 2,
+      "log": 1
+    },
+    "notices": [
+      {
+        "at": "2030-02-01T00:04:22.000Z",
+        "what": "dropped",
+        "labels": [
+          "D7"
+        ]
+      },
+      {
+        "at": "2030-02-01T00:04:37.000Z",
+        "what": "dropped",
+        "labels": [
+          "Q1"
+        ]
+      }
+    ]
+  }
+}

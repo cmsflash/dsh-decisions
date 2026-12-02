@@ -3,6 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -20,7 +21,7 @@ const TOOLS = [
 const sessionId = SessionId('session-one')
 const itemId = brandString<DecisionItemId>(`dui_${'0'.repeat(32)}`)
 
-async function boot(config?: Partial<Config>) {
+async function boot(config?: Partial<Config>, behavior: { archived?: boolean; missing?: boolean } = {}) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await ctx.plugin(SessionStore)
@@ -38,9 +39,11 @@ async function boot(config?: Partial<Config>) {
     ctx.provide('storageDomain', facility)
     return async () => { await facility.closeAll(); unmount() }
   })
-  ctx.provide('workspaceRegistry', {} as never)
+  ctx.provide('workspaceRegistry', { archivedSessionIds: behavior.archived === true ? [sessionId] : [] } as never)
   ctx.provide('sessionQuery', {
-    observeSession: () => Promise.resolve({ [Symbol.dispose]: () => {} }),
+    observeSession: () => behavior.missing === true
+      ? Promise.reject(new SessionQueryError('missing', 'SESSION_QUERY_SESSION_NOT_FOUND'))
+      : Promise.resolve({ [Symbol.dispose]: () => {} }),
     readTitleSnapshots: () => Promise.resolve([]),
   } as never)
   const fiber = await ctx.plugin(Decisions, Decisions.Config.parse(config))
@@ -59,6 +62,58 @@ it('opens the decisions domain, registers nine tools, and removes both when the 
   const again = await ctx.plugin(Decisions)
   expect(names()).toEqual(TOOLS)
   await again.dispose()
+})
+
+it('keeps legacy results field-free and exposes archive metadata only through new or opted-in methods', async () => {
+  const { ctx } = await boot()
+  const service = ctx.decisions
+  const explicit = await service.store.raiseDecision(sessionId, {
+    title: 'Explicit archive', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
+  }, {})
+  const archived = await service.archive({ itemId: explicit.id })
+  expect(service.store.item(explicit.id)).toBeUndefined()
+  expect(service.store.readableItem(explicit.id)).toBe(archived)
+  const legacy = await service.item(explicit.id)
+  expect(legacy).not.toHaveProperty('archivedAt')
+  expect(legacy).not.toHaveProperty('archivedReason')
+  expect(await service.item({ id: explicit.id, withArchive: true })).toBe(archived)
+  expect(await service.archived({ sessionId, kind: 'decision', limit: 1 })).toEqual({ items: [archived], total: 1 })
+  expect(await service.archivedCount({ sessionId, kind: 'decision' })).toEqual({ decision: 1, qa: 0, log: 0 })
+  expect(await service.archivedCount({ sessionId, kind: 'log' })).toEqual({ decision: 0, qa: 0, log: 0 })
+  expect(await service.restore({ itemId: explicit.id })).toEqual(explicit)
+
+  const first = await service.store.raiseDecision(sessionId, {
+    title: 'Plain drop', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
+  }, {})
+  const plainDrop = await service.drop({ itemId: first.id })
+  expect(plainDrop).not.toHaveProperty('archivedAt')
+  const second = await service.store.raiseDecision(sessionId, {
+    title: 'Marked drop', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
+  }, {})
+  const markedDrop = await service.drop({ itemId: second.id, withArchive: true })
+  expect(markedDrop).toMatchObject({ state: 'dropped', archivedReason: 'dropped' })
+  const legacyHistory = await service.history({ sessionId })
+  expect(legacyHistory.items).toHaveLength(2)
+  for (const item of legacyHistory.items) expect(item).not.toHaveProperty('archivedAt')
+  const markedHistory = await service.history({ sessionId, withArchive: true })
+  for (const item of markedHistory.items) expect(item).toHaveProperty('archivedAt')
+  expect(await service.restore({ itemId: first.id })).toMatchObject({ state: 'open' })
+})
+
+it('refuses archive restoration when its thread is archived or missing', async () => {
+  for (const behavior of [{ archived: true }, { missing: true }] as const) {
+    const { ctx } = await boot(undefined, behavior)
+    const service = ctx.decisions
+    const item = await service.store.raiseDecision(sessionId, {
+      title: 'Restore refusal', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
+    }, {})
+    await service.archive({ itemId: item.id })
+    await expect(service.restore({ itemId: item.id })).rejects.toMatchObject({
+      code: behavior.archived === true ? 'gateway/bad-request' : 'session/not-found',
+      message: behavior.archived === true ? 'Restore the thread before restoring its archived items.' : `session "${sessionId}" not found`,
+    })
+    expect(service.store.archivedItem(item.id)).toBeDefined()
+  }
 })
 
 it('declares each tool with its name and parameters, keeps owner names out of model-visible text, and refuses non-thread calls', async () => {

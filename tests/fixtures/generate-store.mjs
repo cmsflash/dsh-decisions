@@ -48,8 +48,8 @@ const [{ Context }, { default: Storage }, StorageDomain, StorageJson, { decision
   import('../../lib/host/store.js'),
 ])
 
-const output = path.join(fixtureDirectory, 'compatibility-store')
-assert.equal(output, path.resolve(fixtureDirectory, 'compatibility-store'))
+const output = path.join(fixtureDirectory, 'compatibility-store-v2')
+assert.equal(output, path.resolve(fixtureDirectory, 'compatibility-store-v2'))
 await rm(output, { recursive: true, force: true })
 
 const base = Date.parse('2030-01-01T00:00:00.000Z')
@@ -98,7 +98,7 @@ try {
       words: 'A', options: ['A'], givenIn: 'view', at: instant, delivery: delivery(name, stage, instant),
     })
   }
-  const expectItems = expected => assert.equal(store.allItems().length, expected)
+  const expectItems = expected => assert.equal(store.allReadableItems().length, expected)
 
   for (let number = 1; number <= 24; number++) await store.enable(session(number), number % 2 === 0 ? 'view' : 'skill')
 
@@ -190,9 +190,10 @@ try {
   for (const title of ['Second', 'Third', 'Fourth', 'Fifth']) {
     await store.rewriteDecision(trimmed.id, { title: `Atlas example ${title}` }, {})
   }
+  await store.addFollowUp(trimmed.id, { question: 'Does this example retain trimmed history?', askedIn: 'chat' })
   await store.closeDecision(trimmed.id, 'moot', 'The invented choice is moot.')
   current += 31 * 86_400_000
-  await store.addFollowUp(trimmed.id, { question: 'Does this example retain trimmed history?', askedIn: 'chat' })
+  await store.setEntryDelivery(trimmed.id, 1, { requestId: 'atlas-trim-check', stage: 'read', readAt: now() })
   const handedOver = await raise(4, 'Billing example handed-over close')
   await store.closeDecision(handedOver.id, 'handed_over', 'Riley example owns the choice.')
   const withdrawn = await raise(4, 'Billing example withdrawn close')
@@ -205,8 +206,9 @@ try {
   await store.recordAnswer(droppedAnswered.id, { words: 'A', options: ['A'], givenIn: 'chat' })
   await store.drop(droppedAnswered.id, 'user')
   const droppedClosed = await raise(4, 'Atlas example dropped-closed choice')
-  await store.closeDecision(droppedClosed.id, 'withdrawn', 'The example ended before the drop.')
-  await store.drop(droppedClosed.id, 'host')
+  const closed = await store.closeDecision(droppedClosed.id, 'withdrawn', 'The example ended before the drop.')
+  // Dropped-closed predates automatic archive; retain that legacy state in the version-2 fixture.
+  await domain.table('archive').put(droppedClosed.id, { ...closed, state: 'dropped', droppedFrom: 'closed', archivedReason: 'dropped' })
   const droppedFamily = await store.askQuestion(session(4), { question: 'Can a question family be dropped?', askedIn: 'chat' })
   await store.drop(droppedFamily.id, 'user', undefined, { words: 'Drop this invented question.', at: now() })
   expectItems(25)
@@ -287,7 +289,7 @@ try {
   assert.equal(archived.outcome, 'imported')
 
   const threads = store.threads()
-  const items = store.allItems()
+  const items = store.allReadableItems()
   const decisions = items.filter(item => item.kind === 'decision')
   const families = items.filter(item => item.kind === 'qa')
   const answers = decisions.flatMap(item => item.answers)
@@ -319,16 +321,18 @@ try {
   assert.ok(decisions.some(item => item.links.supersedes !== undefined) && decisions.some(item => item.links.supersededBy !== undefined))
   assert.equal(store.thread('session-example-workspace-archived').enabled, false)
   assert.ok(store.thread('session-example-workspace-archived').legacy)
+  assert.equal(store.allItems().length, 64)
+  assert.equal(store.allArchived().length, 21)
   await store.settled()
   await domain.close()
 
-  for (const [table, expected] of [['threads', 25], ['items', 85]]) {
+  for (const [table, expected] of [['threads', 25], ['items', 64], ['archive', 21]]) {
     const files = await readdir(path.join(output, 'decisions', table))
     assert.equal(files.length, expected)
     for (const file of files) {
       assert.ok(file.endsWith('.json'))
       const envelope = JSON.parse(await readFile(path.join(output, 'decisions', table, file), 'utf8'))
-      assert.equal(envelope.version, 1)
+      assert.equal(envelope.version, 2)
     }
   }
   console.log(`[dsh-decisions] generated ${threads.length} threads and ${items.length} items in ${output}`)

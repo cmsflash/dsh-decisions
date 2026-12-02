@@ -57,7 +57,7 @@ async function read(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{
   if (args.id !== undefined) return await done(renderItem(requireItem(store, sessionId, args.id).item, thread, timeZone))
   const state = args.state ?? 'open'
   // Log entries have no state: they are listed when asked for by kind or with `all`.
-  const matches = store.items(sessionId)
+  const matches = (state === 'open' ? store.items(sessionId) : store.readableItems(sessionId))
     .filter(item => args.kind === undefined ? IN_STATE[state](item) : item.kind === args.kind && (item.kind === 'log' || IN_STATE[state](item)))
   const offset = offsetOf(args.cursor)
   const page = matches.slice(offset, offset + Math.min(Math.max(args.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT))

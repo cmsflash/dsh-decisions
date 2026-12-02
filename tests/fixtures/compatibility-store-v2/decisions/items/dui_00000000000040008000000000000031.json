@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "log",
+    "id": "dui_00000000000040008000000000000031",
+    "sessionId": "session-example-01",
+    "number": 2,
+    "entryKind": "instruction",
+    "title": "Atlas example instruction",
+    "text": "Keep every value invented.",
+    "reason": "Public-safe compatibility data.",
+    "at": "2030-01-01T00:01:10.000Z",
+    "replaces": 1,
+    "loggedAt": "2030-01-01T00:01:10.000Z"
+  }
+}

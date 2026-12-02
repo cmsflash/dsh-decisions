@@ -31,7 +31,7 @@ export interface StoreFixture {
   readonly root: string
   readonly clock: Clock
   /** Path of the directory holding one table's record files. */
-  readonly tableDir: (table: 'threads' | 'items') => string
+  readonly tableDir: (table: 'threads' | 'items' | 'archive') => string
   /** Close the domain and open the same root again, as a Host restart does. */
   readonly reopen: () => Promise<StoreFixture>
 }
@@ -65,6 +65,7 @@ async function open(root: string, clock: Clock, historyRetentionDays: number, li
   await ctx.plugin(StorageDomain, { backend: 'json' })
   const domain = await ctx.storageDomain.open(decisionsDomain)
   const store = new DecisionStore(domain, { historyRetentionDays, now: clock.now })
+  await store.migrate()
   return {
     store,
     domain,

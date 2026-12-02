@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_0000000000004000800000000000007c",
+    "sessionId": "session-example-04",
+    "number": 1,
+    "title": "Atlas example Fifth",
+    "context": "Atlas example trimmed history: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 5,
+    "followUps": [
+      {
+        "index": 1,
+        "question": "Does this example retain trimmed history?",
+        "askedAt": "2030-01-01T00:03:28.000Z",
+        "askedIn": "chat",
+        "delivery": {
+          "requestId": "atlas-trim-check",
+          "stage": "read",
+          "readAt": "2030-02-01T00:03:37.000Z"
+        }
+      }
+    ],
+    "state": "closed",
+    "answers": [],
+    "links": {},
+    "raisedAt": "2030-01-01T00:03:14.000Z",
+    "updatedAt": "2030-02-01T00:03:38.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:03:15.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:03:16.000Z",
+        "by": "thread",
+        "what": "rewritten",
+        "previous": {
+          "title": "Atlas example trimmed history",
+          "context": "Atlas example trimmed history: invented context for Rin and Riley.",
+          "options": [
+            {
+              "letter": "A",
+              "text": "Use the Atlas example.",
+              "draftReply": "Rin will use the Atlas example.",
+              "irreversible": true
+            },
+            {
+              "letter": "B",
+              "text": "Use the Billing example."
+            }
+          ],
+          "recommendation": {
+            "option": "A",
+            "reason": "The Atlas example is deterministic and public-safe."
+          }
+        }
+      },
+      {
+        "at": "2030-01-01T00:03:19.000Z",
+        "by": "thread",
+        "what": "rewritten"
+      },
+      {
+        "at": "2030-01-01T00:03:22.000Z",
+        "by": "thread",
+        "what": "rewritten"
+      },
+      {
+        "at": "2030-01-01T00:03:25.000Z",
+        "by": "thread",
+        "what": "rewritten",
+        "previous": {
+          "title": "Atlas example Fourth",
+          "context": "Atlas example trimmed history: invented context for Rin and Riley.",
+          "options": [
+            {
+              "letter": "A",
+              "text": "Use the Atlas example.",
+              "draftReply": "Rin will use the Atlas example.",
+              "irreversible": true
+            },
+            {
+              "letter": "B",
+              "text": "Use the Billing example."
+            }
+          ],
+          "recommendation": {
+            "option": "A",
+            "reason": "The Atlas example is deterministic and public-safe."
+          }
+        }
+      },
+      {
+        "at": "2030-01-01T00:03:29.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "D1.1"
+      },
+      {
+        "at": "2030-01-01T00:03:33.000Z",
+        "by": "thread",
+        "what": "closed",
+        "note": "moot: The invented choice is moot."
+      },
+      {
+        "at": "2030-02-01T00:03:40.000Z",
+        "by": "host",
+        "what": "history_trimmed"
+      }
+    ],
+    "closeReason": "moot",
+    "stateNote": "The invented choice is moot.",
+    "closedAt": "2030-01-01T00:03:32.000Z",
+    "archivedAt": "2030-01-01T00:03:36.000Z",
+    "archivedReason": "closed"
+  }
+}

@@ -243,7 +243,7 @@ it('refuses an unknown id with the ids still unanswered, and an id that is not a
   await call(f, 'answer_question', { id: 'D1.1', answer: 'It blocks.' })
   await expect(call(f, 'answer_question', { id: 'Q9', answer: 'x' })).rejects.toThrow('Q9 does not exist in this thread. This thread has no unanswered question.')
   await f.service.drop({ itemId: item.id })
-  await expect(call(f, 'answer_question', { id: 'D1', answer: 'x' })).rejects.toMatchObject({ code: 'DECISIONS_DROPPED' })
+  await expect(call(f, 'answer_question', { id: 'D1', answer: 'x' })).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
 })
 
 it('records each question of a QA message as the thread splits it, lights the Q&A dot, and names the view follow-ups still unanswered', async () => {
@@ -274,7 +274,7 @@ it('records each question of a QA message as the thread splits it, lights the Q&
   await expect(call(f, 'record_question', { ...fresh, under: 'S1', words: 'x' })).rejects.toThrow('S1 does not exist in this thread.')
 }, 20_000)
 
-it('says so when an item or a follow-up was already dropped, and drops only the rest', async () => {
+it('keeps a dropped follow-up idempotent and refuses whole items once they are archived', async () => {
   const f = await deliveryFixture()
   const item = await f.raise()
   const family = await f.store.askQuestion(thread, { question: 'What is ISTIO?', askedIn: 'chat' })
@@ -286,7 +286,8 @@ it('says so when an item or a follow-up was already dropped, and drops only the 
   expect(await sentence(f, 'drop_items', { ids: ['Q1', 'Q1.1', 'D1'], words: 'Drop Q1 and D1' }))
     .toBe('Dropped Q1 and D1. Q1.1 was already dropped. Nothing changed there.')
   const dropped = f.decision(item)
-  expect(await sentence(f, 'drop_items', { ids: ['Q1', 'D1'], words: 'Drop them' })).toBe('Q1 and D1 were already dropped. Nothing changed.')
+  await expect(sentence(f, 'drop_items', { ids: ['Q1', 'D1'], words: 'Drop them' }))
+    .rejects.toThrow('Q1 is archived; restore it from the Archived list before changing it.')
   expect(f.decision(item)).toEqual(dropped)
   expect(await sentence(f, 'drop_items', { ids: ['Q2'], words: 'Drop Q2' })).toBe('Dropped Q2.')
 })

@@ -31,6 +31,14 @@ export async function* followFrames(store: DecisionStore, signal: AbortSignal): 
       }
     }
     if (change.item !== undefined) queue.push({ type: 'item', item: summarize(change.item) })
+    if (change.archivedItem !== undefined) {
+      if (change.archivedItem.archivedReason === 'user') {
+        sent.delete(change.archivedItem.id)
+        queue.push({ type: 'item-removed', id: change.archivedItem.id, sessionId: change.archivedItem.sessionId })
+      } else {
+        queue.push({ type: 'item', item: summarize(change.archivedItem) })
+      }
+    }
     if (change.removedItem !== undefined) {
       sent.delete(change.removedItem.id)
       queue.push({ type: 'item-removed', id: change.removedItem.id, sessionId: change.removedItem.sessionId })

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { DecisionStore } from './store.ts';
-import type { AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, QuestionResult, ThreadView } from './types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
 export type * from './types.ts';
 export { DecisionsError, type DecisionsRefusal } from './errors.ts';
 export type { AnswerInput, DecisionContentInput, DecisionExtraInput, DecisionStore, DecisionStoreOptions, LogInput, QuestionInput, StoreChange, } from './store.ts';
@@ -65,7 +65,13 @@ export declare class Decisions extends TypertRemoteService {
      * @param id - store key of the item.
      * @returns the item, or `null` when no item has that key.
      */
-    item(id: DecisionItemId): Promise<ItemRecord | null>;
+    item(id: DecisionItemId | ItemRequest): Promise<ItemRecord | ArchivedItemRecord | null>;
+    /** Read one page of archived records without waking any thread. */
+    archived(request: ArchiveListRequest): Promise<ArchiveListView>;
+    /** Count archived records by kind without loading the list. */
+    archivedCount(request: ArchiveCountRequest): Promise<ArchiveCounts>;
+    /** Explicitly archive a live item for the user. */
+    archive(request: ArchiveRequest): Promise<ArchivedItemRecord>;
     /**
      * Read a thread's answered, dropped and closed items.
      * @param request - the thread, the page size and the cursor of the previous page.
@@ -101,13 +107,13 @@ export declare class Decisions extends TypertRemoteService {
      * @param request - the item and, for one follow-up, its index.
      * @returns the item.
      */
-    drop(request: DropRequest): Promise<ItemRecord>;
+    drop(request: DropRequest): Promise<ItemRecord | ArchivedItemRecord>;
     /**
      * Restore a dropped item or follow-up for the user. The thread is not woken.
      * @param request - the item and, for one follow-up, its index.
      * @returns the item.
      */
-    restore(request: DropRequest): Promise<ItemRecord>;
+    restore(request: RestoreRequest): Promise<ItemRecord>;
     /**
      * Record that the user opened a thread's Q&A view.
      * @param sessionId - the thread.
@@ -137,6 +143,8 @@ export declare class Decisions extends TypertRemoteService {
     /** A thread with a record or a live agent is known without reading its log. */
     private knownSession;
     private known;
+    /** Refuse archive restoration into a thread that cannot receive the live record. */
+    private restorableSession;
 }
 export default Decisions;
 //# sourceMappingURL=index.d.ts.map

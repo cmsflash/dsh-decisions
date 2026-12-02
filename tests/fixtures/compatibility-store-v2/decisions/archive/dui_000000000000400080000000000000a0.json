@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_000000000000400080000000000000a0",
+    "sessionId": "session-example-04",
+    "number": 8,
+    "title": "Atlas example dropped-closed choice",
+    "context": "Atlas example dropped-closed choice: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "state": "dropped",
+    "answers": [],
+    "links": {},
+    "raisedAt": "2030-02-01T00:04:23.000Z",
+    "updatedAt": "2030-02-01T00:04:27.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:04:24.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:04:26.000Z",
+        "by": "thread",
+        "what": "closed",
+        "note": "withdrawn: The example ended before the drop."
+      }
+    ],
+    "closeReason": "withdrawn",
+    "stateNote": "The example ended before the drop.",
+    "closedAt": "2030-02-01T00:04:25.000Z",
+    "archivedAt": "2030-02-01T00:04:29.000Z",
+    "archivedReason": "dropped",
+    "droppedFrom": "closed"
+  }
+}

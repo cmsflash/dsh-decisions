@@ -71,7 +71,7 @@ it('closes the decisions a new one replaces as superseded and links both ways', 
   const third = await store.raiseDecision(one, content({ title: 'Split: storage' }), { replaces: ['D1', 'd2', 'D1'] })
   expect(third.links).toEqual({ supersedes: [1, 2] })
   for (const replaced of [first, second]) {
-    expect(store.item(replaced.id)).toMatchObject({
+    expect(store.readableItem(replaced.id)).toMatchObject({
       state: 'closed', closeReason: 'superseded', closedAt: later, links: { supersededBy: 3 },
       history: [{ what: 'raised' }, { at: later, by: 'thread', what: 'closed', note: 'superseded by D3' }],
     })
@@ -79,7 +79,7 @@ it('closes the decisions a new one replaces as superseded and links both ways', 
   const fourth = await store.raiseDecision(one, content(), {})
   const rewritten = await store.rewriteDecision(third.id, {}, { replaces: ['D4'] })
   expect(rewritten).toMatchObject({ revision: 1, links: { supersedes: [1, 2, 4] } })
-  expect(store.item(fourth.id)).toMatchObject({ state: 'closed', links: { supersededBy: 3 } })
+  expect(store.readableItem(fourth.id)).toMatchObject({ state: 'closed', links: { supersededBy: 3 } })
   await store.raiseDecision(one, content(), {})
   const sixth = await store.raiseDecision(one, content(), {})
   expect((await store.rewriteDecision(sixth.id, {}, { replaces: ['D5'] })).links).toEqual({ supersedes: [5] })
@@ -96,7 +96,7 @@ it('refuses to replace a label that is unknown, a follow-up, not a decision, not
   expect(await raise('D9')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'D9 does not exist in this thread. List items with read_decisions.'])
   expect(await raise('D1.1')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'D1.1 does not exist in this thread. List items with read_decisions.'])
   expect(await raise('Q1')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'Q1 is not a decision.'])
-  expect(await raise('D2')).toEqual(['DECISIONS_NOT_OPEN', 'D2 is not open: it is closed. Read it with read_decisions.'])
+  expect(await raise('D2')).toEqual(['DECISIONS_ARCHIVED', 'D2 is archived; restore it from the Archived list before changing it.'])
   expect(await refusal(store.rewriteDecision(decision.id, {}, { replaces: ['D1'] }))).toEqual(['DECISIONS_INVALID_CONTENT', 'D1 cannot replace itself.'])
   expect(store.thread(one)?.next.decision).toBe(3)
 })
@@ -166,7 +166,7 @@ it('refuses a rewrite of what is not an open decision, and one that leaves the c
   const dropped = await store.raiseDecision(one, content(), {})
   await store.drop(dropped.id, 'user')
   expect(await refusal(store.rewriteDecision(dropped.id, { title: 'New' }, {}))).toEqual([
-    'DECISIONS_NOT_OPEN', 'D2 is not open: it is dropped. Read it with read_decisions.',
+    'DECISIONS_ARCHIVED', 'D2 is archived; restore it from the Archived list before changing it.',
   ])
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'chat' })
   expect(await refusal(store.rewriteDecision(family.id, {}, {}))).toEqual(['DECISIONS_UNKNOWN_LABEL', 'Q1 is not a decision.'])
@@ -181,7 +181,7 @@ it('records an answer against the current revision and refuses a stale one', asy
   expect(await refusal(store.recordAnswer(decision.id, { words: 'A', options: ['A'], revision: 1, givenIn: 'view' }))).toEqual([
     'DECISIONS_STALE_REVISION', 'D1 was rewritten: it is at revision 2, and the answer was given against revision 1.',
   ])
-  expect(store.item(decision.id)).toMatchObject({ state: 'open', answers: [] })
+  expect(store.readableItem(decision.id)).toMatchObject({ state: 'open', answers: [] })
   const later = clock.advance(5000)
   const delivery = { requestId: requestId('dui-7c1f'), stage: 'recorded' as const }
   const { item, answer } = await store.recordAnswer(decision.id, { words: 'A', options: ['A'], revision: 2, givenIn: 'view', delivery })
@@ -206,7 +206,7 @@ it('records a chat answer with its own time and the thread it was relayed from, 
   const decision = await store.raiseDecision(one, content(), {})
   await store.recordAnswer(decision.id, { words: 'A', options: ['A'], givenIn: 'chat' })
   await store.setConsequence(decision.id, 'done', 'Posted.')
-  await store.reopenDecision(decision.id, 'The user asked again.')
+  await store.restore(decision.id, 'thread')
   const at = '2026-11-28T05:14:00.000Z'
   const { item, answer } = await store.recordAnswer(decision.id, {
     words: 'B, and restack', options: ['B'], givenIn: 'relay', relayedFrom: 'Billing example', at,
@@ -293,7 +293,9 @@ it('tracks the stop order of a read answer, and turns it too late when the threa
     answers: [{ cancel: { at, kind: 'too_late', delivery: { stage: 'sent' } } }],
   })
   expect(done.history.at(-1)).toEqual({ at: later, by: 'thread', what: 'done', note: 'Already posted before the stop order.' })
-  expect((await store.setConsequence(decision.id, 'done', 'Linked it.')).consequence?.text).toBe('Linked it.')
+  expect(await refusal(store.setConsequence(decision.id, 'done', 'Linked it.'))).toEqual([
+    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
+  ])
 })
 
 it('stores a cancel that is too late as given, leaving the decision answered', async () => {
@@ -314,16 +316,18 @@ it('closes an open decision with a reason and opens an answered or closed one ag
   expect(closed).toMatchObject({ state: 'closed', closeReason: 'handed_over', stateNote: 'Atlas rollout owns it now.', closedAt })
   expect(closed.history.at(-1)).toEqual({ at: closedAt, by: 'thread', what: 'closed', note: 'handed_over: Atlas rollout owns it now.' })
   expect(await refusal(store.closeDecision(decision.id, 'moot', 'Again.'))).toEqual([
-    'DECISIONS_NOT_OPEN', 'D1 is not open: it is closed. Read it with read_decisions.',
+    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
   ])
-  const reopened = await store.reopenDecision(decision.id, 'It came back.')
-  expect(reopened).toMatchObject({ state: 'open', stateNote: 'It came back.' })
+  const reopened = await store.restore(decision.id, 'thread') as DecisionRecord
+  expect(reopened).toMatchObject({ state: 'open', stateNote: 'Restored from the archive.' })
   expect(reopened.closeReason).toBeUndefined()
   expect(reopened.closedAt).toBeUndefined()
-  expect(reopened.history.at(-1)).toMatchObject({ what: 'reopened', note: 'It came back.' })
+  expect(reopened.history.at(-1)).toMatchObject({ what: 'restored', note: 'Restored from the archive.' })
   expect(await refusal(store.reopenDecision(decision.id, 'Again.'))).toEqual(['DECISIONS_NOT_OPEN', 'D1 is already open.'])
   await store.drop(decision.id, 'user')
-  expect(await refusal(store.reopenDecision(decision.id, 'Again.'))).toEqual(['DECISIONS_DROPPED', 'D1 was dropped. Nothing recorded.'])
+  expect(await refusal(store.reopenDecision(decision.id, 'Again.'))).toEqual([
+    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
+  ])
 })
 
 it('trims the content of middle rewrites once a settled decision is older than the retention, and says so once', async () => {
@@ -334,18 +338,17 @@ it('trims the content of middle rewrites once a settled decision is older than t
   clock.advance(40 * DAY_MS)
   const open = await store.rewriteDecision(decision.id, {}, { waitingOn: 'Atlas rollout' })
   expect(open.history.filter(entry => entry.previous !== undefined)).toHaveLength(4)
-  await store.closeDecision(decision.id, 'moot', 'No longer needed.')
-  clock.advance(30 * DAY_MS)
   const young = await store.answerEntry(decision.id, 1, { answer: 'Because.' })
   expect(young.history.filter(entry => entry.previous !== undefined)).toHaveLength(4)
-  const trimmedAt = clock.advance(DAY_MS)
-  const trimmed = await store.drop(decision.id, 'thread', 1) as DecisionRecord
+  await store.closeDecision(decision.id, 'moot', 'No longer needed.')
+  const trimmedAt = clock.advance(31 * DAY_MS)
+  const trimmed = await store.setEntryDelivery(decision.id, 1, { requestId: requestId('dui-trim'), stage: 'sent', sentAt: trimmedAt })
   expect(trimmed.history.map(entry => `${entry.what}${entry.previous === undefined ? '' : `:${entry.previous.title}`}`)).toEqual([
     'raised', 'rewritten:Where the arm64 base images are stored', 'rewritten', 'rewritten', 'rewritten:Fourth',
-    'follow_up_asked', 'waiting_on', 'closed', 'follow_up_answered', 'history_trimmed', 'dropped',
+    'follow_up_asked', 'waiting_on', 'follow_up_answered', 'closed', 'history_trimmed',
   ])
-  expect(trimmed.history.at(-2)).toEqual({ at: trimmedAt, by: 'host', what: 'history_trimmed' })
-  await store.reopenDecision(decision.id, 'It came back.')
+  expect(trimmed.history.at(-1)).toEqual({ at: trimmedAt, by: 'host', what: 'history_trimmed' })
+  await store.restore(decision.id, 'thread')
   for (const title of ['Sixth', 'Seventh']) await store.rewriteDecision(decision.id, { title }, {})
   await store.drop(decision.id, 'thread')
   clock.advance(31 * DAY_MS)

@@ -189,7 +189,7 @@ async function boot(root: string, live: Set<Context>, options: BootOptions): Pro
       .flatMap(event => event.type === 'user/message' && event.data.source.kind === 'user'
         && 'rpcId' in event.data.source ? [event.data] : []),
     decision: (item) => {
-      const found = ctx.decisions.store.item(item.id)
+      const found = ctx.decisions.store.readableItem(item.id)
       if (found?.kind !== 'decision') throw new Error(`${item.id} is not a stored decision`)
       return found
     },

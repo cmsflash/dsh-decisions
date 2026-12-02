@@ -203,10 +203,25 @@ export interface LogEntryRecord {
     readonly replaces?: number;
     readonly loggedAt: Instant;
 }
-/** Any stored item. Table `items`, key `id`. */
+/** Any live item. Table `items`, key `id`. */
 export type ItemRecord = DecisionRecord | QaFamilyRecord | LogEntryRecord;
 /** Discriminator of a stored item. */
 export type ItemKind = ItemRecord['kind'];
+/** Why an item left the live table. */
+export type ArchiveReason = 'done' | 'closed' | 'dropped' | 'user';
+/** Fields added to an archived copy; every field of the live record is retained. */
+export interface ArchiveFields {
+    readonly archivedAt: Instant;
+    readonly archivedReason: ArchiveReason;
+}
+/** An item in table `archive`, with its live record unchanged except for the two archive fields. */
+export type ArchivedItemRecord = ItemRecord & ArchiveFields;
+/** An archived decision, including when a result races with its archival. */
+export type ArchivedDecisionRecord = DecisionRecord & ArchiveFields;
+/** An archived question family. */
+export type ArchivedQaFamilyRecord = QaFamilyRecord & ArchiveFields;
+/** Number of archived items of each kind. */
+export type ArchiveCounts = Readonly<Record<ItemKind, number>>;
 /**
  * Something the user did that the thread has not been told yet; reported on the thread's next tool result,
  * then removed.
@@ -307,6 +322,36 @@ export interface ThreadView {
     readonly thread: ThreadSummary | null;
     readonly items: readonly ItemRecord[];
 }
+/** `decisions/archived`: archived items of one thread, or of every thread when `sessionId` is omitted. */
+export interface ArchiveListRequest {
+    readonly sessionId?: SessionId;
+    readonly kind?: ItemKind;
+    /** Default 20, capped at 50. */
+    readonly limit?: number;
+    /** Opaque cursor returned by the previous page; reuse it only with the same filters. */
+    readonly cursor?: string;
+}
+/** One page of archived records, newest `archivedAt` first. */
+export interface ArchiveListView {
+    readonly items: readonly ArchivedItemRecord[];
+    /** Number matching the filters before paging. */
+    readonly total: number;
+    readonly nextCursor?: string;
+}
+/** `decisions/archivedCount`: archive counts by kind, optionally restricted to one thread and kind. */
+export interface ArchiveCountRequest {
+    readonly sessionId?: SessionId;
+    readonly kind?: ItemKind;
+}
+/** `decisions/archive`: explicitly archive a live item for the user with reason `user`. */
+export interface ArchiveRequest {
+    readonly itemId: DecisionItemId;
+}
+/** `decisions/item` form whose archive copy includes its metadata; the string form stays field-free. */
+export interface ItemRequest {
+    readonly id: DecisionItemId;
+    readonly withArchive: true;
+}
 /** `decisions/answer`. Exactly one of `option` and `text` is given. */
 export interface AnswerRequest {
     readonly itemId: DecisionItemId;
@@ -372,8 +417,15 @@ export type QuestionResult = {
     readonly outcome: 'not_open' | 'archived';
     readonly item: DecisionRecord | QaFamilyRecord | null;
 } | AskResult;
-/** `decisions/drop` and `decisions/restore`. `entryIndex` names one follow-up of a question family; omit it for the whole item. */
+/** `decisions/drop`. `entryIndex` names one follow-up of a question family; omit it for the whole item. */
 export interface DropRequest {
+    readonly itemId: DecisionItemId;
+    readonly entryIndex?: number;
+    /** Include archive metadata in the returned record. Omission keeps the released result. */
+    readonly withArchive?: boolean;
+}
+/** `decisions/restore`; a restored result is always the field-free live record. */
+export interface RestoreRequest {
     readonly itemId: DecisionItemId;
     readonly entryIndex?: number;
 }
@@ -382,10 +434,12 @@ export interface HistoryRequest {
     readonly sessionId: SessionId;
     readonly limit?: number;
     readonly cursor?: string;
+    /** Include archive metadata in the returned records. Omission keeps the released result. */
+    readonly withArchive?: boolean;
 }
 /** One page of `decisions/history`; `nextCursor` is absent on the last page. */
 export interface HistoryView {
-    readonly items: readonly ItemRecord[];
+    readonly items: readonly (ItemRecord | ArchivedItemRecord)[];
     readonly nextCursor?: string;
 }
 /** `decisions/export`: Markdown in the layout of the old files. */

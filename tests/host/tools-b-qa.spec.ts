@@ -133,14 +133,14 @@ it('refuses dropped families, entries and decision follow-ups with the drop time
     code: 'DECISIONS_DROPPED', message: 'Q1.1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.',
   })
   await f.store.drop(family.id, 'thread')
-  await expect(f.write({ id: 'Q1', answer: 'No.' })).rejects.toThrow('Q1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+  await expect(f.write({ id: 'Q1', answer: 'No.' })).rejects.toThrow('Q1 is archived; restore it from the Archived list before changing it.')
   await expect(f.write({ under: 'Q1', question: 'Why?', asked_at: askedAt }))
-    .rejects.toThrow('Q1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+    .rejects.toThrow('Q1 is archived; restore it from the Archived list before changing it.')
   const decision = await seedDecision(f.store, sessionId)
   await f.followUp(decision.id)
   await f.store.drop(decision.id, 'thread')
   await expect(f.write({ id: 'D1.1', answer: 'No.' }))
-    .rejects.toThrow('D1.1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+    .rejects.toThrow('D1.1 is archived; restore it from the Archived list before changing it.')
 })
 
 it('appends a user drop notice once to a successful result', async () => {

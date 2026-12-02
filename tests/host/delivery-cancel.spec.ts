@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { DecisionAnswerId } from '../../src/host/index.ts'
+import { legacyCopy } from '../../src/host/archive.ts'
 import { deliveryFixture, thread } from './delivery.fixture.ts'
 
 it('removes an answer that waits in a running thread\'s inbox, and the model never sees it', async () => {
@@ -67,6 +68,19 @@ it('changes nothing once the thread has declared a step that cannot be undone', 
   expect(await f.service.cancelAnswer({ itemId: item.id, answerId: answered.answerId })).toEqual({ outcome: 'too_late', item: acting })
   await f.settle()
   expect(f.logged()).toHaveLength(1)
+})
+
+it('keeps a retraction of an archived done decision too late and field-free', async () => {
+  const f = await deliveryFixture()
+  const item = await f.raise()
+  const answered = await f.service.answer({ itemId: item.id, revision: 1, option: 'A', from: 'view' })
+  if (answered.outcome !== 'recorded') throw new Error(answered.outcome)
+  await f.settle()
+  const archivedDone = await f.store.setConsequence(item.id, 'done', 'Posted before retraction.')
+  const result = await f.service.cancelAnswer({ itemId: item.id, answerId: answered.answerId })
+  expect(result).toMatchObject({ outcome: 'too_late', item: { state: 'answered', consequence: { status: 'done' } } })
+  expect(result.item).not.toHaveProperty('archivedAt')
+  expect(result.item).toEqual(legacyCopy(archivedDone))
 })
 
 it('undoes an answer that never reached its thread without touching an inbox', async () => {

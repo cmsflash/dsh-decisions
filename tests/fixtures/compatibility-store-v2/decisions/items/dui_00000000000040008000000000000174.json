@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "qa",
+    "id": "dui_00000000000040008000000000000174",
+    "sessionId": "session-example-24",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "Was this imported question answered?",
+        "askedAt": "2030-01-01T00:00:13.000Z",
+        "askedIn": "import",
+        "answer": "Yes, by Riley.",
+        "answeredAt": "2030-02-01T00:07:55.000Z"
+      },
+      {
+        "index": 1,
+        "question": "Where was this imported entry relayed?",
+        "askedAt": "2030-01-01T00:00:14.000Z",
+        "askedIn": "import",
+        "origin": {
+          "thread": "Billing legacy example",
+          "label": "Q3"
+        }
+      }
+    ],
+    "about": "Atlas imported example",
+    "state": "live",
+    "links": {
+      "origin": {
+        "thread": "Atlas legacy example",
+        "label": "D2"
+      }
+    },
+    "raisedAt": "2030-01-01T00:00:13.000Z",
+    "updatedAt": "2030-02-01T00:07:55.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:07:55.000Z",
+        "by": "host",
+        "what": "imported"
+      }
+    ]
+  }
+}

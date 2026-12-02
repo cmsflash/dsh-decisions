@@ -78,7 +78,7 @@ it('sends the Q&A input\'s text again once after a lost claim, and gives it up w
   expect(g.logged()).toEqual([])
   expect(g.agent().inbox.nextTurn).toEqual([])
   expect(g.agent().inbox.nextStep).toEqual([])
-  expect(g.store.items(thread)).toEqual([])
+  expect(g.store.readableItems(thread)).toEqual([])
 })
 
 it('leaves an answer recorded after a second loss, and the next start delivers it exactly once', async () => {
@@ -140,14 +140,14 @@ it('delivers what a crash left between record and send exactly once, across two 
 
   const f = await crashed.restart()
   await vi.waitFor(() => {
-    expect(JSON.stringify(f.store.items(thread)).match(/"stage":"(recorded|sent)"/gu)).toHaveLength(2)
-    expect(JSON.stringify(f.store.items(thread)).match(/"stage":"read"/gu)).toHaveLength(4)
+    expect(JSON.stringify(f.store.readableItems(thread)).match(/"stage":"(recorded|sent)"/gu)).toHaveLength(2)
+    expect(JSON.stringify(f.store.readableItems(thread)).match(/"stage":"read"/gu)).toHaveLength(4)
   }, { timeout: 5000 })
   await f.settle()
   expect(f.logged().map(logged => logged.source.kind === 'user' && 'rpcId' in logged.source ? logged.source.rpcId : '').sort())
     .toEqual(['dui-answer', 'dui-follow-up', 'dui-question', 'dui-stop:cancel'])
   expect(f.model.userTexts().sort()).toEqual(['D1 follow-up: "Why?"', 'D1: A', 'D2 retracted from B', 'Q1 follow-up: "What is ISTIO?"'])
-  expect(f.store.item(family.id)).toMatchObject({ entries: [{ delivery: { stage: 'read' } }] })
+  expect(f.store.readableItem(family.id)).toMatchObject({ entries: [{ delivery: { stage: 'read' } }] })
 
   const again = await f.restart()
   await again.store.settled()
@@ -169,7 +169,7 @@ it('wakes a thread whose restored inbox still holds sent answers, and sends what
 
   const f = await before.restart()
   await vi.waitFor(() => {
-    expect(f.store.items(other).map(item => item.kind === 'decision' && item.answers[0]!.delivery!.stage)).toEqual(['read', 'read', 'read'])
+    expect(f.store.readableItems(other).map(item => item.kind === 'decision' && item.answers[0]!.delivery!.stage)).toEqual(['read', 'read', 'read'])
   }, { timeout: 5000 })
   await f.settle(other)
   expect(f.logged(other).map(logged => logged.source)).toEqual([
@@ -309,19 +309,19 @@ it('does not send again to a running thread when the service reloads: the thread
   expect(f.logged()).toHaveLength(1)
 })
 
-it('leaves a dropped decision alone when the thread reads the answer that was on its way', async () => {
+it('marks the in-flight answer read while leaving its decision dropped in the archive', async () => {
   const f = await deliveryFixture()
   const item = await f.raise()
   const release = f.model.hold()
   await f.chat('Start the long job.')
   await vi.waitFor(() => { expect(f.model.requests).toHaveLength(1) })
   await f.service.answer({ itemId: item.id, revision: 1, option: 'A', from: 'view' })
-  const dropped = await f.store.drop(item.id, 'user')
+  await f.store.drop(item.id, 'user')
   release()
   await f.agent().whenIdle()
   await f.store.settled()
   expect(f.logged()).toHaveLength(2)
-  expect(f.store.item(item.id)).toEqual(dropped)
+  expect(f.store.readableItem(item.id)).toMatchObject({ state: 'dropped', answers: [{ delivery: { stage: 'read' } }] })
 })
 
 it('reports a stage it could not store and still records the next one', async () => {

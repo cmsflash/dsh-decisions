@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "qa",
+    "id": "dui_0000000000004000800000000000004f",
+    "sessionId": "session-example-02",
+    "number": 1,
+    "entries": [
+      {
+        "index": 0,
+        "question": "When was the Billing example sent?",
+        "askedAt": "2030-01-01T00:01:50.000Z",
+        "askedIn": "page",
+        "delivery": {
+          "requestId": "request-example-billing-question",
+          "stage": "sent",
+          "sentAt": "2030-01-01T00:01:48.000Z"
+        }
+      },
+      {
+        "index": 1,
+        "question": "When was the Billing example read?",
+        "askedAt": "2030-01-01T00:01:52.000Z",
+        "askedIn": "view",
+        "delivery": {
+          "requestId": "request-example-billing-follow-up",
+          "stage": "read",
+          "sentAt": "2030-01-01T00:01:51.000Z",
+          "readAt": "2030-01-01T00:01:51.000Z"
+        }
+      }
+    ],
+    "state": "live",
+    "links": {},
+    "raisedAt": "2030-01-01T00:01:49.000Z",
+    "updatedAt": "2030-01-01T00:01:54.000Z",
+    "history": [
+      {
+        "at": "2030-01-01T00:01:51.000Z",
+        "by": "user",
+        "what": "raised"
+      },
+      {
+        "at": "2030-01-01T00:01:53.000Z",
+        "by": "user",
+        "what": "follow_up_asked",
+        "note": "Q1.1"
+      }
+    ]
+  }
+}

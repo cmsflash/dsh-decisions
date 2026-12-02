@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "record": {
+    "kind": "decision",
+    "id": "dui_000000000000400080000000000000c0",
+    "sessionId": "session-example-06",
+    "number": 1,
+    "title": "Atlas example filler decision 6",
+    "context": "Atlas example filler decision 6: invented context for Rin and Riley.",
+    "options": [
+      {
+        "letter": "A",
+        "text": "Use the Atlas example.",
+        "draftReply": "Rin will use the Atlas example.",
+        "irreversible": true
+      },
+      {
+        "letter": "B",
+        "text": "Use the Billing example."
+      }
+    ],
+    "recommendation": {
+      "option": "A",
+      "reason": "The Atlas example is deterministic and public-safe."
+    },
+    "revision": 1,
+    "followUps": [],
+    "waitingOn": "Riley example",
+    "state": "dropped",
+    "answers": [],
+    "urgency": {
+      "tier": "no_clock",
+      "reason": "Invented filler urgency."
+    },
+    "links": {},
+    "raisedAt": "2030-02-01T00:05:06.000Z",
+    "updatedAt": "2030-02-01T00:05:10.000Z",
+    "history": [
+      {
+        "at": "2030-02-01T00:05:07.000Z",
+        "by": "thread",
+        "what": "raised"
+      },
+      {
+        "at": "2030-02-01T00:05:08.000Z",
+        "by": "thread",
+        "what": "dropped"
+      }
+    ],
+    "droppedFrom": "open",
+    "archivedAt": "2030-02-01T00:05:12.000Z",
+    "archivedReason": "dropped"
+  }
+}

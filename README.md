@@ -10,13 +10,23 @@ Not published to npm. Link a local checkout, which serves the committed `lib/` o
 dsh plugin --profile web add link:/path/to/dsh-decisions
 ```
 
-Restart the profile after changing Host code. A rebuilt client bundle hot-swaps without restarting the Host. The patch supplies `timeZone: America/Los_Angeles`. The store remains in the `decisions` domain, version 1, under `$DSH_HOME/storages/decisions`; removing the plugin does not delete it. The default Plugin Manager artwork applies; this package ships no custom icon.
+Restart the profile after changing Host code. A rebuilt client bundle hot-swaps without restarting the Host. The patch supplies `timeZone: America/Los_Angeles`. The store remains in the `decisions` domain, version 2 with version 1 accepted, under `$DSH_HOME/storages/decisions`; removing the plugin does not delete it. The default Plugin Manager artwork applies; this package ships no custom icon.
 
 ## Remote transport
 
 The `decisions` namespace keeps its `/api` method names and the `decisions/follow` stream. The Host validates all unary request bodies with zod before acting on them. Unknown top-level and nested fields are dropped, matching the in-tree generated layer, so a newer migration script or older client remains compatible while required fields and types retain their coded errors. The client contribution and gateway's decorator-marker dispatch share the parameter names pinned by `tests/host/wire-names.spec.ts`. Result schemas also execute in tests over all 85 records in the committed compatibility fixture data and service-generated thread, item and follow results.
 
 This route relies on decorator-marker dispatch, which the gateway README calls a development fallback. Upstream can restrict that mechanism without changing this package's TypeScript declarations, so the wire-name tests and an end-to-end profile check must run against every new Harness build. Host JavaScript is emitted one file at a time and is never bundled or minified because the dispatch reads parameter names from function source.
+
+## Host storage and archive
+
+The domain holds `threads`, live `items`, and `archive` as one JSON document per record. On first opening a version-1 store, the Host moves closed decisions, answered-and-done decisions, and dropped decisions or Q&A families to `archive`. The archive copy adds only `archivedAt` (the matching history time, or migration time when absent) and `archivedReason`; all original fields and their JSON order are preserved. Answered Q&A families and logged calls stay live. A log is archived only by the explicit user request. Every open resolves a record found in both tables to its archive copy, repairing an interrupted archive-first write without changing that copy. `invalidRecords: 'backup-and-skip'` remains in effect.
+
+`decisions/follow` and `decisions/thread` contain live records only. Finished transitions send the released final `item` frame, explicit user archive sends `item-removed`, and restore sends a live `item` frame; no existing result gains a field. `decisions/archived` lists by thread or globally with kind filters, archive-time ordering and cursor paging, and returns `total`. `decisions/archivedCount` supplies counts without loading a page. `decisions/archive` explicitly archives a live item with reason `user`. `decisions/item`, `history`, and `drop` stay field-free unless the request includes `withArchive: true`; `archived`, `archivedCount`, and `archive` always carry archive metadata. Restore reopens done and closed decisions as `update_decision` `reopen` does, returns dropped items to their pre-drop state, and removes only the archive fields from user-archived items. It refuses an archived or missing owning thread and never changes number counters.
+
+`read_decisions` keeps its parameters and includes archived records for `answered`, `closed`, `all`, and by-id reads, prefixed or suffixed with the archive time and reason. Tool mutations of archived records fail with `<id> is archived; restore it from the Archived list before changing it.` Existing tool names, parameters, descriptions, and success sentences are unchanged. Existing deliveries still reach `read` after archival; retries and new sends stop. A done decision remains `too_late` to retract. Export excludes archived records from open decision and Q&A lists, includes them in the existing log sections, and exports an individual archived item in its old layout.
+
+**Rollback:** version-2 per-record documents are ignored by a version-1 Host, which ignores the `archive` directory and does not refuse the whole store. Opening that old build does not delete the documents, but it is not a safe rollback because new old-build writes can mix generations. Keep a consistent version-1 backup before upgrade and restore that backup instead of pointing an old build at a migrated store.
 
 ## Configuration
 

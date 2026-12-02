@@ -13,6 +13,7 @@ import type {} from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-workspace'
 import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import { Delivery } from './delivery.ts'
+import { legacyCopy } from './archive.ts'
 import { exportMarkdown, historyView } from './export.ts'
 import { followFrames } from './feed.ts'
 import { decisionsDomain } from './spec.ts'
@@ -24,9 +25,9 @@ import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
 import { parseRemoteRequest } from './remote-parse.ts'
 import type {
-  AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame,
-  DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord,
-  QuestionResult, ThreadView,
+  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest,
+  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView,
 } from './types.ts'
 export type * from './types.ts'
 export { DecisionsError, type DecisionsRefusal } from './errors.ts'
@@ -82,6 +83,7 @@ export class Decisions extends TypertRemoteService {
   protected async [Service.init](): Promise<void> {
     const domain = await this.ctx.storageDomain.open(decisionsDomain)
     const store = new DecisionStore(domain, { historyRetentionDays: this.config.historyRetentionDays, now: nowInstant })
+    await store.migrate()
     const delivery = new Delivery(this.ctx, store, {
       retries: this.config.deliveryRetries, retryDelayMs: this.config.deliveryRetryDelayMs,
     })
@@ -131,9 +133,31 @@ export class Decisions extends TypertRemoteService {
    * @returns the item, or `null` when no item has that key.
    */
   @Remote('item')
-  async item(id: DecisionItemId): Promise<ItemRecord | null> {
+  async item(id: DecisionItemId | ItemRequest): Promise<ItemRecord | ArchivedItemRecord | null> {
     id = parseRemoteRequest('decisions/item', remoteRequestSchemas.item, id)
-    return await Promise.resolve(this.opened.item(id) ?? null)
+    const item = this.opened.readableItem(typeof id === 'string' ? id : id.id)
+    return await Promise.resolve(item === undefined || typeof id !== 'string' ? item ?? null : legacyCopy(item))
+  }
+
+  /** Read one page of archived records without waking any thread. */
+  @Remote('archived')
+  async archived(request: ArchiveListRequest): Promise<ArchiveListView> {
+    request = parseRemoteRequest('decisions/archived', remoteRequestSchemas.archived, request)
+    return await Promise.resolve(this.opened.archiveList(request))
+  }
+
+  /** Count archived records by kind without loading the list. */
+  @Remote('archivedCount')
+  async archivedCount(request: ArchiveCountRequest): Promise<ArchiveCounts> {
+    request = parseRemoteRequest('decisions/archivedCount', remoteRequestSchemas.archivedCount, request)
+    return await Promise.resolve(this.opened.archiveCount(request))
+  }
+
+  /** Explicitly archive a live item for the user. */
+  @Remote('archive')
+  async archive(request: ArchiveRequest): Promise<ArchivedItemRecord> {
+    request = parseRemoteRequest('decisions/archive', remoteRequestSchemas.archive, request)
+    return await this.opened.archive(this.known(request.itemId).id)
   }
 
   /**
@@ -198,9 +222,10 @@ export class Decisions extends TypertRemoteService {
    * @returns the item.
    */
   @Remote('drop')
-  async drop(request: DropRequest): Promise<ItemRecord> {
+  async drop(request: DropRequest): Promise<ItemRecord | ArchivedItemRecord> {
     request = parseRemoteRequest('decisions/drop', remoteRequestSchemas.drop, request)
-    return await this.opened.drop(this.known(request.itemId), 'user', request.entryIndex)
+    const item = await this.opened.drop(this.known(request.itemId).id, 'user', request.entryIndex)
+    return request.withArchive === true ? item : legacyCopy(item)
   }
 
   /**
@@ -209,9 +234,11 @@ export class Decisions extends TypertRemoteService {
    * @returns the item.
    */
   @Remote('restore')
-  async restore(request: DropRequest): Promise<ItemRecord> {
+  async restore(request: RestoreRequest): Promise<ItemRecord> {
     request = parseRemoteRequest('decisions/restore', remoteRequestSchemas.restore, request)
-    return await this.opened.restore(this.known(request.itemId), 'user', request.entryIndex)
+    const item = this.known(request.itemId)
+    await this.restorableSession(item.sessionId)
+    return await this.opened.restore(item.id, 'user', request.entryIndex)
   }
 
   /**
@@ -277,9 +304,24 @@ export class Decisions extends TypertRemoteService {
     }
   }
 
-  private known(id: DecisionItemId): DecisionItemId {
-    if (this.opened.item(id) === undefined) throw new RemoteError('gateway/bad-request', `No item has the id ${id}.`, {})
-    return id
+  private known(id: DecisionItemId): ItemRecord | ArchivedItemRecord {
+    const item = this.opened.readableItem(id)
+    if (item === undefined) throw new RemoteError('gateway/bad-request', `No item has the id ${id}.`, {})
+    return item
+  }
+
+  /** Refuse archive restoration into a thread that cannot receive the live record. */
+  private async restorableSession(sessionId: SessionId): Promise<void> {
+    if (this.ctx.get('workspaceRegistry')?.archivedSessionIds?.includes(sessionId) === true) {
+      throw new RemoteError('gateway/bad-request', 'Restore the thread before restoring its archived items.', {})
+    }
+    if (this.ctx.agents.get(sessionId) !== undefined) return
+    try {
+      (await this.ctx.sessionQuery.observeSession(sessionId))[Symbol.dispose]()
+    } catch (error: unknown) {
+      if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
+      throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId }, { cause: error })
+    }
   }
 }
 
