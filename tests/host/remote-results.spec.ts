@@ -1,5 +1,10 @@
 /** Concrete result codecs validate successful values directly, without Remote envelopes or Host-only schema imports. */
-import { expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ModuleKind, ScriptTarget, transpileModule } from 'typescript'
+import { expect, it, onTestFinished } from 'vitest'
 import { remoteResultSchemas, resultJsonSchema } from '../../src/host/remote-results.ts'
 
 const at = '2026-11-29T09:02:54.000Z'
@@ -36,6 +41,7 @@ const decision = {
   raisedAt: at, updatedAt: at, closedAt: at,
   history: [{ at, by: 'thread', what: 'rewritten', note: 'D12', entryIndex: 1, previous: content }],
 }
+const archivedDecision = { ...decision, archivedAt: at, archivedReason: 'done' }
 const family = {
   kind: 'qa', id, sessionId: 'session-one', number: 3,
   entries: [{ index: 0, question: 'What is ISTIO?', askedAt: at, askedIn: 'page' }, qaEntry],
@@ -45,10 +51,11 @@ const log = {
   kind: 'log', id, sessionId: 'session-one', number: 14, entryKind: 'call', title: 'Rebased on main', text: 'Rebased.',
   reason: 'The base moved.', at, replaces: 9, loggedAt: at,
 }
-const threadSummary = {
+const legacyThreadSummary = {
   sessionId: 'session-one', enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' }, qaSeenAt: at,
   legacy: { migratedAt: at, decisionsPath: '/w/decisions.md', qaPath: '/w/qa.md', logPath: '/w/decision_log.md' },
 }
+const threadSummary = legacyThreadSummary
 const itemSummary = {
   id, sessionId: 'session-one', kind: 'decision', number: 12, label: 'D12', title: content.title,
   state: 'open', move: 'user', urgency: 'now', unseenAnswer: false, raisedAt: at, importedAt: at, updatedAt: at,
@@ -65,6 +72,13 @@ it('parses a baseline and every change frame', () => {
   for (const frame of frames) expect(remoteResultSchemas.follow.parse(frame)).toEqual(frame)
 })
 
+it('keeps version-1 Host baselines and thread views unchanged', () => {
+  const baseline = { type: 'baseline', threads: [legacyThreadSummary], items: [] }
+  expect(remoteResultSchemas.follow.parse(baseline)).toEqual(baseline)
+  expect(remoteResultSchemas.thread.parse({ thread: legacyThreadSummary, items: [] }))
+    .toEqual({ thread: legacyThreadSummary, items: [] })
+})
+
 it('parses complete and empty thread views and nullable item reads', () => {
   const view = { thread: threadSummary, items: [decision, family, log] }
   expect(remoteResultSchemas.thread.parse(view)).toEqual(view)
@@ -77,6 +91,8 @@ it('parses history with and without a continuation cursor', () => {
   const page = { items: [decision, family, log], nextCursor: 'next-page' }
   expect(remoteResultSchemas.history.parse(page)).toEqual(page)
   expect(remoteResultSchemas.history.parse({ items: [] })).toEqual({ items: [] })
+  expect(remoteResultSchemas.item.parse(archivedDecision)).toEqual(archivedDecision)
+  expect(remoteResultSchemas.history.parse({ items: [archivedDecision] })).toEqual({ items: [archivedDecision] })
 })
 
 it('parses every answer outcome and requires the answer id only for a recorded answer', () => {
@@ -112,7 +128,16 @@ it('parses both ask outcomes and each kind of dropped or restored item', () => {
     expect(remoteResultSchemas.ask.parse({ outcome, item: null })).toEqual({ outcome, item: null })
   }
   expect(remoteResultSchemas.drop.parse(family)).toEqual(family)
+  expect(remoteResultSchemas.drop.parse(archivedDecision)).toEqual(archivedDecision)
   expect(remoteResultSchemas.restore.parse(log)).toEqual(log)
+})
+
+it('parses archive pages and explicit archive results', () => {
+  expect(remoteResultSchemas.archive.parse(archivedDecision)).toEqual(archivedDecision)
+  expect(remoteResultSchemas.archived.parse({ items: [archivedDecision], total: 1, nextCursor: 'next-page' }))
+    .toEqual({ items: [archivedDecision], total: 1, nextCursor: 'next-page' })
+  expect(remoteResultSchemas.archived.parse({ items: [], total: 0 })).toEqual({ items: [], total: 0 })
+  expect(remoteResultSchemas.archivedCount.parse({ decision: 2, qa: 1, log: 0 })).toEqual({ decision: 2, qa: 1, log: 0 })
 })
 
 it('parses void, Markdown, and every import outcome', () => {
@@ -125,9 +150,55 @@ it('parses void, Markdown, and every import outcome', () => {
   }
 })
 
+it('lets the released result codecs strip fields added by the archive version', async () => {
+  const root = fileURLToPath(new URL('../..', import.meta.url))
+  const source = execFileSync('git', ['show', '038fefb:src/host/remote-results.ts'], { cwd: root, encoding: 'utf8' })
+  const javascript = transpileModule(source, {
+    compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+  }).outputText
+  const temporary = await mkdtemp(path.join(root, 'node_modules/.released-results-'))
+  onTestFinished(async () => { await rm(temporary, { recursive: true, force: true }) })
+  const modulePath = path.join(temporary, 'remote-results.mjs')
+  await writeFile(modulePath, javascript)
+  const released = await import(pathToFileURL(modulePath).href) as { remoteResultSchemas: typeof remoteResultSchemas }
+
+  const frames = [
+    { type: 'baseline', threads: [threadSummary], items: [itemSummary] },
+    { type: 'item', item: itemSummary },
+    { type: 'item-removed', id, sessionId: 'session-one' },
+    { type: 'thread', thread: threadSummary },
+    { type: 'thread-removed', sessionId: 'session-one' },
+  ]
+  for (const frame of frames) expect(released.remoteResultSchemas.follow.parse(frame)).toEqual(frame)
+  const thread = { thread: threadSummary, items: [decision, family, log] }
+  expect(released.remoteResultSchemas.thread.parse(thread)).toEqual(thread)
+  for (const method of ['item', 'history', 'drop'] as const) {
+    const value = method === 'history' ? { items: [decision] } : decision
+    const expected = method === 'history' ? { items: [decision] } : decision
+    expect(released.remoteResultSchemas[method].parse(value)).toEqual(expected)
+  }
+  expect(released.remoteResultSchemas.restore.parse(decision)).toEqual(decision)
+  expect(released.remoteResultSchemas.answer.parse({ outcome: 'not_open', item: decision }))
+    .toEqual({ outcome: 'not_open', item: decision })
+  expect(released.remoteResultSchemas.cancelAnswer.parse({ outcome: 'too_late', item: decision }))
+    .toEqual({ outcome: 'too_late', item: decision })
+  expect(released.remoteResultSchemas.followUp.parse({ outcome: 'not_open', item: decision }))
+    .toEqual({ outcome: 'not_open', item: decision })
+  for (const outcome of ['sent', 'archived']) {
+    expect(released.remoteResultSchemas.ask.parse({ outcome, item: null })).toEqual({ outcome, item: null })
+  }
+  expect(released.remoteResultSchemas.markSeen.parse(undefined)).toBeUndefined()
+  expect(released.remoteResultSchemas.enable.parse(undefined)).toBeUndefined()
+  expect(released.remoteResultSchemas.export.parse({ markdown: '# Decisions\n' })).toEqual({ markdown: '# Decisions\n' })
+  for (const outcome of ['imported', 'dry_run', 'refused']) {
+    const result = { outcome, labels: ['D1', 'Q2'], problems: outcome === 'refused' ? ['Already imported.'] : [] }
+    expect(released.remoteResultSchemas.import.parse(result)).toEqual(result)
+  }
+})
+
 const methodNames = [
-  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'drop', 'restore', 'markSeen', 'export',
-  'enable', 'import',
+  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'drop', 'restore', 'archived', 'archivedCount', 'archive',
+  'markSeen', 'export', 'enable', 'import',
 ] as const
 type MethodName = (typeof methodNames)[number]
 
@@ -186,6 +257,18 @@ const malformed = {
   restore: [
     { ...family, state: 'answered' },
     { ...log, entryKind: 'note' },
+  ],
+  archived: [
+    { items: [decision] },
+    { items: [], nextCursor: 7 },
+  ],
+  archivedCount: [
+    { decision: -1, qa: 0, log: 0 },
+    { decision: 0, qa: 0 },
+  ],
+  archive: [
+    decision,
+    { ...archivedDecision, archivedReason: 'removed' },
   ],
   markSeen: [null, {}, 'done'],
   export: [{}, { markdown: null }, { markdown: '# Decisions', extra: true }],
