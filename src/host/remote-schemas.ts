@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId, DropRequest,
-  ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion,
+  AnswerRequest, ArchiveCountRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId,
+  DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion, ItemRequest,
+  RestoreRequest,
 } from './types.ts'
 
 const sessionId = z.string().transform(SessionId)
@@ -45,18 +46,26 @@ const importedQuestion: z.ZodType<ImportedQuestion> = z.object({
   entries: z.array(importedEntry),
   origin,
 })
-const historyRequest = z.object({ sessionId, limit: z.number().exactOptional(), cursor: z.string().exactOptional() })
+const historyRequest = z.object({
+  sessionId, limit: z.number().exactOptional(), cursor: z.string().exactOptional(), withArchive: z.boolean().exactOptional(),
+})
 const answerRequest = z.object({
   itemId, revision: z.number(), option: z.string().exactOptional(), text: z.string().exactOptional(), from, clientTimeZone,
 })
 const cancelAnswerRequest = z.object({ itemId, answerId })
 const followUpRequest = z.object({ itemId, text: z.string(), from, clientTimeZone })
 const askRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone })
-const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional() })
+const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional(), withArchive: z.boolean().exactOptional() })
+const restoreRequest = z.object({ itemId, entryIndex: z.number().exactOptional() })
 const archiveRequest = z.object({ itemId })
-const archiveListRequest = z.object({
+const itemRequest = z.union([itemId, z.object({ id: itemId, withArchive: z.literal(true) })])
+const archiveFilter = {
   sessionId: sessionId.exactOptional(),
   kind: z.enum(['decision', 'qa', 'log']).exactOptional(),
+}
+const archiveCountRequest = z.object(archiveFilter)
+const archiveListRequest = z.object({
+  ...archiveFilter,
   limit: z.number().exactOptional(),
   cursor: z.string().exactOptional(),
 })
@@ -78,15 +87,16 @@ const importRequest = z.object({
 /** Schemas for each method's JSON arguments; `follow` has only transport cancellation. */
 export const remoteRequestSchemas = {
   thread: sessionId,
-  item: itemId,
+  item: itemRequest satisfies z.ZodType<DecisionItemId | ItemRequest>,
   history: historyRequest satisfies z.ZodType<HistoryRequest>,
   answer: answerRequest satisfies z.ZodType<AnswerRequest>,
   cancelAnswer: cancelAnswerRequest satisfies z.ZodType<CancelAnswerRequest>,
   followUp: followUpRequest satisfies z.ZodType<FollowUpRequest>,
   ask: askRequest satisfies z.ZodType<AskRequest>,
   drop: dropRequest satisfies z.ZodType<DropRequest>,
-  restore: dropRequest,
+  restore: restoreRequest satisfies z.ZodType<RestoreRequest>,
   archived: archiveListRequest satisfies z.ZodType<ArchiveListRequest>,
+  archivedCount: archiveCountRequest satisfies z.ZodType<ArchiveCountRequest>,
   archive: archiveRequest satisfies z.ZodType<ArchiveRequest>,
   markSeen: sessionId,
   export: exportRequest satisfies z.ZodType<ExportRequest>,
