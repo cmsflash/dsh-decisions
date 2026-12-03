@@ -3,6 +3,8 @@ import type { decisionsDomain } from './spec.ts';
 import type { ArchiveFields, ArchiveListRequest, ArchiveListView, ArchiveReason, ArchivedItemRecord, Instant, ItemRecord } from './types.ts';
 /** Whether a readable item is its archive copy. @param item - live or archived item. @returns true for the archive copy. */
 export declare function isArchived<T extends ItemRecord>(item: T | (T & ArchiveFields)): item is T & ArchiveFields;
+/** Give the thread the action available under this archive reason. */
+export declare function archiveMutationSentence(label: string, reason: ArchiveReason): string;
 /** The finished state that archives an item, if it has one. @param item - live item. @returns its archive reason. */
 export declare function archiveReasonOf(item: ItemRecord): ArchiveReason | undefined;
 /** Add archive fields without changing the record's own fields. @param item - live item. @returns its archive copy. */
@@ -17,7 +19,7 @@ export declare function legacyCopy<T extends ItemRecord>(item: T | (T & ArchiveF
  * @param now - fallback archive time and clock for this conversion.
  * @returns after every duplicate and finished record has been reconciled.
  */
-export declare function migrateArchive(domain: Domain<typeof decisionsDomain>, now: () => Instant): Promise<void>;
+export declare function migrateArchive(domain: Domain<typeof decisionsDomain>, now: () => Instant, log?: (message: string) => void): Promise<void>;
 /**
  * Read one archive page, newest archive time first.
  * @param items - every archived record.

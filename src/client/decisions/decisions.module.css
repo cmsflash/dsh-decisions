@@ -105,12 +105,8 @@
 .item[data-archivable] > [data-archive-control] {
   position: absolute;
   z-index: 1;
-  top: 32px;
+  top: 2px;
   right: 0;
-}
-
-.item[data-archivable]:first-child > [data-archive-control] {
-  top: 0;
 }
 
 .item[data-archivable] h2 {
@@ -231,11 +227,7 @@
 
 @media (pointer: coarse) {
   .item[data-archivable] > [data-archive-control] {
-    top: 22px;
-  }
-
-  .item[data-archivable]:first-child > [data-archive-control] {
-    top: -10px;
+    top: -8px;
   }
 
   .item[data-archivable] h2 {

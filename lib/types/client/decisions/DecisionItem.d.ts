@@ -24,6 +24,7 @@ export interface DecisionItemProps {
     readonly onEmptyArchive: () => void;
     /** Remove an owning global summary row when the archive request succeeds. */
     readonly onRemoved?: (() => void) | undefined;
+    readonly archivedThread?: boolean | undefined;
 }
 /**
  * Render one decision and send what the user does to it.

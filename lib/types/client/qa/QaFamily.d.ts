@@ -12,6 +12,7 @@ export interface QaFamilyProps {
     readonly labels: MarkdownLabels;
     readonly actions: DecisionsActions;
     readonly onEmptyArchive: () => void;
+    readonly archivedThread?: boolean | undefined;
 }
 /**
  * Render one Q&A family.

@@ -76,6 +76,7 @@ export type DecisionsViewProps = ConvViewProps & InjectFace<DecisionsViewRuntime
  */
 export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const { t, sessionId, requests } = props
+  const archivedThread = props.useWorkspaces(state => state.archivedSessionIds.includes(sessionId))
   const bodies = props.useBodies(state => state)
   const catalog = props.useCatalog(state => state)
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
@@ -134,7 +135,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
           {items.map(item => (
             <DecisionItem key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} from="view"
               ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests}
-              onEmptyArchive={archiveFocus.focusArchive} />
+              archivedThread={archivedThread} onEmptyArchive={archiveFocus.focusArchive} />
           ))}
         </ItemDocument>
         {requests.archivedSupported && (

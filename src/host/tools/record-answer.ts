@@ -63,7 +63,7 @@ async function requireNoStoppedAnswer(deps: ToolDeps, agent: Agent, item: Decisi
 async function record(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{ text: string }> {
   const { store, timeZone } = deps
   const agent = guardCaller(deps, exec, RECORD_ANSWER)
-  const { item, label } = requireDecision(store, agent.id, args.id)
+  const { item, label } = requireDecision(store, agent.id, args.id, true)
   await requireNoStoppedAnswer(deps, agent, item, label)
   return await finish(store, agent.id, await sentenceOf(deps, item, label, args), timeZone)
 }

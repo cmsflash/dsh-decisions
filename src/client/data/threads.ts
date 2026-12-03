@@ -6,7 +6,7 @@ import type {} from '../../host/remote-contribution.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ArchivedItemRecord, DecisionItemId, ItemRecord } from '../../host/types.ts'
 import type { CatalogSource, CatalogState, ThreadBodies, ThreadBodiesState } from '../contract.ts'
-import { isArchived } from './catalog.ts'
+import { moveOf } from '../../host/item-move.ts'
 
 const EMPTY: ThreadBodiesState = { status: 'loading', view: undefined }
 
@@ -21,7 +21,7 @@ interface Entry {
 
 function signatureOf(catalog: CatalogState, sessionId: SessionId): string {
   const enabled = catalog.threads.get(sessionId)?.enabled === true
-  const items = (catalog.itemsBySession.get(sessionId) ?? []).map(item => `${item.id}@${item.updatedAt}#${isArchived(item)}`)
+  const items = (catalog.itemsBySession.get(sessionId) ?? []).map(item => `${item.id}@${item.updatedAt}#${moveOf(item) === 'none'}`)
   return [String(enabled), ...items].join('\n')
 }
 
@@ -29,7 +29,7 @@ function mergeBodies(
   live: readonly ItemRecord[], previous: readonly ItemRecord[], archived: readonly (ItemRecord | ArchivedItemRecord | null)[],
 ): ItemRecord[] {
   const records = new Map<DecisionItemId, ItemRecord>(live.map(item => [item.id, item]))
-  for (const item of archived) if (item !== null) records.set(item.id, item)
+  for (const item of archived) if (item !== null && item !== undefined) records.set(item.id, item)
   const oldIds = new Set(previous.map(item => item.id))
   return [
     ...previous.flatMap((item): ItemRecord[] => {
@@ -58,7 +58,7 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
     entry.fetched = signatureOf(snapshot, sessionId)
     const previous = entry.state.view?.items ?? []
     const archivedIds = (snapshot.itemsBySession.get(sessionId) ?? [])
-      .filter(item => isArchived(item)).map(item => item.id)
+      .filter(item => moveOf(item) === 'none').map(item => item.id)
     if (entry.state.status !== 'loading') publish(entry, { status: 'loading', view: entry.state.view })
     void Promise.all([
       ctx.remote.decisions.thread(sessionId),
@@ -69,8 +69,8 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
         publish(entry, { status: 'error', view: entry.state.view })
         return
       }
-      const failed = archived.some(item => !item.ok)
-      const records = archived.map((item, index) => item.ok ? item.value : previous.find(record => record.id === archivedIds[index])!)
+      const failed = archived.some((item, index) => !item.ok && previous.some(record => record.id === archivedIds[index]))
+      const records = archived.map((item, index) => item.ok ? item.value : previous.find(record => record.id === archivedIds[index]) ?? null)
       publish(entry, {
         status: failed ? 'error' : 'ready',
         view: { ...result.value, items: mergeBodies(result.value.items, previous, records) },

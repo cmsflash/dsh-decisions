@@ -105,7 +105,7 @@ it('drops a family with its follow-ups as a state change, tells the thread once,
   expect(dropped.entries).toHaveLength(3)
   expect(dropped.history.at(-1)).toEqual({ at: droppedAt, by: 'user', what: 'dropped' })
   expect(store.readableItem(family.id)).toBe(dropped)
-  expect(await refusal(store.drop(family.id, 'user'))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
+  expect(await store.drop(family.id, 'user')).toBe(dropped)
   expect(store.thread(one)?.notices).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([])

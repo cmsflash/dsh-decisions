@@ -17,10 +17,7 @@ export interface QaFamilyProps {
   readonly labels: MarkdownLabels
   readonly actions: DecisionsActions
   readonly onEmptyArchive: () => void
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  readonly archivedThread?: boolean | undefined
 }
 
 /**
@@ -52,11 +49,11 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
     try {
       const result = await actions.archive({ itemId: item.id })
       if (!result.ok) {
-        setFailure(result.error.message)
+        setFailure(t('archive.failed', { label }))
         return false
       }
     } catch (error: unknown) {
-      setFailure(messageOf(error))
+      setFailure(t('archive.failed', { label }))
       return false
     } finally {
       setArchiving(false)
@@ -67,7 +64,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   return (
     <article className={css.item} data-qa={label} data-item-id={item.id}>
       <QaEntries item={item} label={label} t={t} labels={labels}
-        archive={actions.archiveSupported ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
+        archive={actions.archiveSupported && props.archivedThread !== true ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
       <InlineInput placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       {failure !== null && <div className={css.notice} role="alert">{failure}</div>}
     </article>

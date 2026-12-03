@@ -43,6 +43,7 @@ export interface DecisionItemProps {
   readonly onEmptyArchive: () => void
   /** Remove an owning global summary row when the archive request succeeds. */
   readonly onRemoved?: (() => void) | undefined
+  readonly archivedThread?: boolean | undefined
 }
 
 /**
@@ -86,7 +87,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
   const shell = (state: string, children: ReactNode): ReactElement => (
     <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
-      data-archivable={props.requests.archiveSupported && state === 'open' ? '' : undefined}>{children}{notice}</article>
+      data-archivable={props.requests.archiveSupported && props.archivedThread !== true && state === 'open' ? '' : undefined}>{children}{notice}</article>
   )
   if (archived) return null
   if (marker.kind !== 'open') {
@@ -100,7 +101,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   }
   return shell('open', (
     <>
-      {props.requests.archiveSupported && (
+      {props.requests.archiveSupported && props.archivedThread !== true && (
         <ArchiveButton itemId={item.id} label={label} t={t} pending={ui.pending === 'archive'}
           onArchive={async () => {
             const archived = await operations.archive()

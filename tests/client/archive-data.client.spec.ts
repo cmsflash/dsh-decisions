@@ -5,7 +5,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { createArchiveSource } from '../../src/client/data/archive.ts'
 import type { ArchiveScope, CatalogSource, CatalogState } from '../../src/client/contract.ts'
-import { isArchived } from '../../src/client/data/catalog.ts'
+import { moveOf } from '../../src/host/item-move.ts'
 import type { ArchiveCounts, ArchiveListView, ItemRecord } from '../../src/host/types.ts'
 import { archivedDecision, archivedQa } from './archive-fixtures.client.ts'
 import { decision, SID, summary } from './view-read-fixtures.client.ts'
@@ -42,15 +42,15 @@ function bench() {
 afterEach(() => { vi.restoreAllMocks() })
 
 it('detects finished records from released state fields without new frame metadata', () => {
-  expect(isArchived(decision(1))).toBe(false)
-  expect(isArchived(decision(1, { state: 'closed' }))).toBe(true)
-  expect(isArchived(decision(1, { state: 'dropped' }))).toBe(true)
-  expect(isArchived(decision(1, { state: 'answered', consequence: { status: 'done', text: 'done', at: 'now' } }))).toBe(true)
-  expect(isArchived(decision(1, { state: 'answered' }))).toBe(false)
-  expect(isArchived(summary(1, { state: 'answered', move: 'none' }))).toBe(true)
-  expect(isArchived(summary(1, { kind: 'qa', state: 'dropped' }))).toBe(true)
-  expect(isArchived(summary(1, { kind: 'qa', state: 'live' }))).toBe(false)
-  expect(isArchived(summary(1, { kind: 'log', state: 'logged' }))).toBe(false)
+  expect(moveOf(decision(1)) !== 'none').toBe(true)
+  expect(moveOf(decision(1, { state: 'closed' })) === 'none').toBe(true)
+  expect(moveOf(decision(1, { state: 'dropped' })) === 'none').toBe(true)
+  expect(moveOf(decision(1, { state: 'answered', consequence: { status: 'done', text: 'done', at: 'now' } })) === 'none').toBe(true)
+  expect(moveOf(decision(1, { state: 'answered' })) !== 'none').toBe(true)
+  expect(moveOf(summary(1, { state: 'answered', move: 'none' })) === 'none').toBe(true)
+  expect(moveOf(summary(1, { kind: 'qa', state: 'dropped' })) === 'none').toBe(true)
+  expect(moveOf(summary(1, { kind: 'qa', state: 'live' })) !== 'none').toBe(true)
+  expect(moveOf(summary(1, { kind: 'log', state: 'logged' })) === 'none').toBe(true)
 })
 
 it('fetches counts for a mounted source and refreshes only relevant live changes', async () => {

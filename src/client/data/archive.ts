@@ -87,12 +87,13 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
     if (entry.state.status === 'loading' || entry.state.loadingMore) return
     const first = cursor === undefined
     const signature = liveSignature(catalog.state.getSnapshot(), scope)
+    const limit = Math.max(20, entry.state.items.length)
     publish(entry, {
       ...entry.state, status: first ? 'loading' : entry.state.status, loadingMore: !first,
       loadError: null, errorPage: null,
     })
     const base = requestOf(scope)
-    const request = cursor === undefined ? base : { ...base, cursor }
+    const request = cursor === undefined ? { ...base, ...entry.state.items.length === 0 ? {} : { limit } } : { ...base, cursor }
     void Promise.resolve().then(() => ctx.remote.decisions.archived(request)).then((result) => {
       if (!result.ok) {
         if (result.error.code === 'gateway/invocation-unavailable') {

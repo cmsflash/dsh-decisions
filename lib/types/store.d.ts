@@ -72,6 +72,8 @@ export interface StoreChange {
 export interface DecisionStoreOptions {
     readonly historyRetentionDays: number;
     readonly now: () => Instant;
+    /** Record an archive conflict that could be recovered without losing either version. */
+    readonly log?: (message: string) => void;
 }
 type Conversation = DecisionRecord | QaFamilyRecord;
 /**
@@ -83,6 +85,7 @@ export declare class DecisionStore {
     protected readonly options: DecisionStoreOptions;
     private chain;
     private readonly listeners;
+    private readonly archiveOnly;
     /**
      * @param domain - the opened `decisions` domain; the caller closes it.
      * @param options - retention and the clock.

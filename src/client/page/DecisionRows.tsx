@@ -14,10 +14,6 @@ import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /** Props of one expanded decision body. */
 export interface ExpandedDecisionProps extends PageItemFace {
   readonly summary: ItemSummary
@@ -102,11 +98,11 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
     try {
       const result = await props.requests.archive({ itemId: summary.id })
       if (!result.ok) {
-        setArchiveError(result.error.message)
+        setArchiveError(props.t('archive.failed', { label: summary.label }))
         return false
       }
     } catch (error: unknown) {
-      setArchiveError(messageOf(error))
+      setArchiveError(props.t('archive.failed', { label: summary.label }))
       return false
     } finally {
       setArchivePending(false)

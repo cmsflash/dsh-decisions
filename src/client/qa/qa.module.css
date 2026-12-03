@@ -102,7 +102,7 @@
 .qaEntryWithControl > [data-archive-control] {
   position: absolute;
   z-index: 1;
-  top: 16px;
+  top: 0;
   right: 0;
 }
 
@@ -113,7 +113,7 @@
 
 @media (pointer: coarse) {
   .qaEntryWithControl > [data-archive-control] {
-    top: 6px;
+    top: -10px;
   }
 
   .qaEntryWithControl > div > div > p:first-child {

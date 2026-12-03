@@ -1,47 +1,19 @@
 /** Catalog rows and whose move an item is, derived from stored records. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { formatLabel } from './labels.ts'
+import { moveOf } from './item-move.ts'
 import type { DecisionStore } from './store.ts'
 import type {
-  DecisionRecord, Instant, ItemRecord, ItemSummary, Move, QaEntry, QaFamilyRecord, ThreadRecord, ThreadSummary, ThreadView,
+  DecisionRecord, Instant, ItemRecord, ItemSummary, QaFamilyRecord, ThreadRecord, ThreadSummary, ThreadView,
 } from './types.ts'
+export { moveOf } from './item-move.ts'
 
 const TITLE_LENGTH = 160
-
-function pending(entries: readonly QaEntry[]): readonly QaEntry[] {
-  return entries.filter(entry => entry.dropped === undefined && entry.answer === undefined)
-}
 
 /** An imported item whose file gave no time has the import's own time as `raisedAt`. */
 function importedAtOf(item: DecisionRecord | QaFamilyRecord): { importedAt?: Instant } {
   const [first] = item.history
   return first?.what === 'imported' && first.at === item.raisedAt ? { importedAt: first.at } : {}
-}
-
-/**
- * Decide whose move an item is.
- * @param item - a stored item.
- * @returns whose move it is.
- */
-export function moveOf(item: ItemRecord): Move {
-  switch (item.kind) {
-    case 'decision': {
-      if (item.state === 'dropped') return 'none'
-      const waiting = pending(item.followUps)
-      if (item.state === 'answered') return item.consequence?.status === 'done' && waiting.length === 0 ? 'none' : 'thread'
-      if (item.state === 'closed') return waiting.length === 0 ? 'none' : 'thread'
-      if (item.waitingOn !== undefined || waiting.some(entry => entry.dispatchedTo !== undefined)) return 'report'
-      return waiting.length > 0 ? 'thread' : 'user'
-    }
-    case 'qa': {
-      if (item.state === 'dropped') return 'none'
-      const waiting = pending(item.entries)
-      if (waiting.length === 0) return 'none'
-      return waiting.every(entry => entry.dispatchedTo !== undefined) ? 'report' : 'thread'
-    }
-    case 'log':
-      return 'none'
-  }
 }
 
 /**

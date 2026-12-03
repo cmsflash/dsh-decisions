@@ -12,10 +12,6 @@ import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './sh
 
 const BATCH_SIZE = 20
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 function QaFamilyResult({ item, label, face }: {
   readonly item: QaFamilyRecord
   readonly label: string
@@ -35,11 +31,11 @@ function QaFamilyResult({ item, label, face }: {
     try {
       const result = await face.requests.archive({ itemId: item.id })
       if (!result.ok) {
-        setFailure(result.error.message)
+        setFailure(face.t('archive.failed', { label }))
         return false
       }
     } catch (error: unknown) {
-      setFailure(messageOf(error))
+      setFailure(face.t('archive.failed', { label }))
       return false
     } finally {
       setPending(false)

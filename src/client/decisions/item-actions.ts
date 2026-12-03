@@ -26,10 +26,6 @@ export interface ItemOperations {
   archive(): Promise<boolean>
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /**
  * Bind the operations of one decision.
  * @param item - the decision as the item shows it.
@@ -74,11 +70,11 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
       try {
         const result = await actions.archive({ itemId: item.id })
         if (!result.ok) {
-          onUi({ pending: null, notice: 'failed', noticeText: result.error.message })
+          onUi({ pending: null, notice: 'failed' })
           return false
         }
       } catch (error: unknown) {
-        onUi({ pending: null, notice: 'failed', noticeText: messageOf(error) })
+        onUi({ pending: null, notice: 'failed' })
         return false
       }
       onUi({ pending: null })

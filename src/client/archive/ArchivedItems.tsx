@@ -13,6 +13,7 @@ import { markerText } from '../decisions/AnswerMarker.tsx'
 import { markerOf } from '../decisions/marker-state.ts'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { focusRestoredHeading } from '../shared/archive-focus.ts'
+import { swallowClicks } from '../shared/swallowClicks.ts'
 import { answeredEntries, decisionWords, qaWords } from '../shared/words.ts'
 import css from './archive.module.css'
 import { EMPTY } from './state.ts'
@@ -112,6 +113,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
   readonly onRestore: (itemId: DecisionItemId) => void
 }): ReactElement | null {
   const [expanded, setExpanded] = useState(false)
+  const row = useRef<HTMLElement>(null)
   const label = `${letter}${record.number}`
   const title = titleOf(record, label)
   const error = state.restoreErrors.get(record.id)
@@ -123,7 +125,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
     return null
   }
   return (
-    <article className={css.archiveRecord} data-archive-item={record.id}>
+    <article ref={row} className={css.archiveRecord} data-archive-item={record.id}>
       <div className={css.recordHeading}>
         <button type="button" className={css.recordToggle} aria-label={`${label}. ${title}`} aria-expanded={expanded}
           onClick={() => { setExpanded(!expanded) }}>
@@ -133,13 +135,20 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
         {page && openItem !== undefined && (
           <button type="button" className={css.action} onClick={() => { openItem(record.sessionId) }}>{t('page.openThread')}</button>
         )}
-        <button type="button" className={css.action} aria-label={t('archive.restore', { label })}
-          aria-busy={state.restoring.has(record.id)} disabled={state.restoring.has(record.id)} onClick={() => { onRestore(record.id) }}>
+          <button type="button" className={css.action} aria-label={t('archive.restore', { label })}
+          aria-busy={state.restoring.has(record.id)} disabled={state.restoring.has(record.id)}
+          onClick={() => {
+            if (row.current === null) return
+            const root = row.current.closest<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? row.current
+            swallowClicks(root)
+            onRestore(record.id)
+            swallowClicks(root)
+          }}>
           {t('archive.restoreShort')}
         </button>
       </div>
       <div className={css.reason}>{reasonLine(record, t)}</div>
-      {error !== undefined && <div className={css.notice} role="alert">{error}</div>}
+      {error !== undefined && <div className={css.notice} role="alert">{t('archive.loadError')}</div>}
       {expanded && (
         <ItemMarkdownScope openFile={openItemFile} openExternalLink={openExternalLink}>
           <div className={css.expanded}><ItemDocument>
@@ -200,7 +209,7 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
     void props.restore(itemId).then((restored) => { if (restored) setPendingFocus(itemId) })
   }
   const notice = state.loadError === null ? null : (
-    <div className={css.notice} role="alert">{state.loadError} <button type="button" className={css.action} onClick={retry}>{props.t('archive.retry')}</button></div>
+    <div className={css.notice} role="alert">{props.t('archive.loadError')} <button type="button" className={css.action} onClick={retry}>{props.t('archive.retry')}</button></div>
   )
   return (
     <section className={css.archive} aria-label={page ? props.t('archive.pageLabel') : props.t('archive.label')}>

@@ -101,7 +101,7 @@ it('refuses a rewrite of what is not an open decision', async () => {
     code: 'DECISIONS_NOT_OPEN', message: 'D1 is not open: answered Nov 28, 9:14 PM PST: "B, and restack". Read it with read_decisions.',
   })
   await expect(f.write({ id: 'D2', context: 'New.' })).rejects.toMatchObject({
-    code: 'DECISIONS_ARCHIVED', message: 'D2 is archived; restore it from the Archived list before changing it.',
+    code: 'DECISIONS_ARCHIVED', message: 'D2 is archived: the user removed it. Only the user can restore it.',
   })
   await expect(f.write({ id: 'Q1', context: 'New.' })).rejects.toThrow('Q1 is not a decision. List decisions with read_decisions.')
   await expect(f.write({ id: 'D99', context: 'New.' })).rejects.toThrow('D99 does not exist in this thread. List items with read_decisions.')

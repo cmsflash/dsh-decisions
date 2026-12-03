@@ -32,10 +32,13 @@ it('refuses every tool mutation of an archived item and marks both-table reads a
     }, 'D1'],
   ]
   for (const [name, args, id] of calls) {
-    await expect(f.run(name, args, root), name).rejects.toThrow(`${id} is archived; restore it from the Archived list before changing it.`)
+    const expected = id === 'D3'
+      ? `${id} is archived; call update_decision with action reopen first to change it.`
+      : `${id} is archived: the user removed it. Only the user can restore it.`
+    await expect(f.run(name, args, root), name).rejects.toThrow(expected)
   }
   await expect(f.run('update_decision', { id: 'D4', action: 'close', reason: 'moot', consequence: 'Again.' }, root))
-    .rejects.toThrow('D4 is archived; restore it from the Archived list before changing it.')
+    .rejects.toThrow('D4 is archived; call update_decision with action reopen first to change it.')
   expect(f.store.thread(sessionId)?.notices ?? []).toEqual([])
 
   expect(await f.run('read_decisions', {}, root)).toBe('No items match in this thread.')

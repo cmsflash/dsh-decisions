@@ -1,6 +1,7 @@
 /** The `update_decision` tool. */
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DecisionsError } from '../errors.ts'
+import { archiveMutationSentence, isArchived } from '../archive.ts'
 import { formatInstant } from '../time.ts'
 import type { DecisionRecord } from '../types.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
@@ -69,7 +70,16 @@ const ACTIONS: Record<Args['action'], Action> = {
 
 async function update(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{ text: string }> {
   const sessionId = guardCaller(deps, exec, UPDATE_DECISION).id
-  const { item, label } = requireDecision(deps.store, sessionId, args.id)
+  const { item, label } = requireDecision(deps.store, sessionId, args.id, true)
+  if (isArchived(item)) {
+    if (args.action === 'reopen' && (item.archivedReason === 'done' || item.archivedReason === 'closed')) {
+      await deps.store.restore(item.id, 'thread')
+      return await finish(deps.store, sessionId, `${label}: open again.`, deps.timeZone)
+    }
+    if (args.action === 'done' && item.archivedReason === 'done') return await finish(deps.store, sessionId, `${label}: done.`, deps.timeZone)
+    if (args.action === 'close' && item.archivedReason === 'closed') return await finish(deps.store, sessionId, `${label}: closed (${item.closeReason}).`, deps.timeZone)
+    throw new DecisionsError(archiveMutationSentence(label, item.archivedReason), 'DECISIONS_ARCHIVED')
+  }
   return await finish(deps.store, sessionId, await ACTIONS[args.action](deps, item, label, args), deps.timeZone)
 }
 

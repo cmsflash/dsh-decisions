@@ -13,6 +13,16 @@ export function createActions(ctx: Context): DecisionsActions {
   const remote = ctx.remote.decisions
   let archiveSupported = typeof Reflect.get(remote, 'archive') === 'function'
   let archivedSupported = typeof Reflect.get(remote, 'archived') === 'function' && typeof Reflect.get(remote, 'archivedCount') === 'function'
+  void Promise.resolve().then(() => remote.archivedCount({ kind: 'decision' })).then((result) => {
+    if (result.ok) {
+      archiveSupported = true
+      archivedSupported = true
+    } else if (result.error.code === 'gateway/invocation-unavailable') {
+      archiveSupported = false
+      archivedSupported = false
+    }
+    return result
+  }).catch(() => {})
   return {
     get archiveSupported() { return archiveSupported },
     get archivedSupported() { return archivedSupported },

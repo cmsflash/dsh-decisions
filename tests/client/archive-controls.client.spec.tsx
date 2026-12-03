@@ -88,10 +88,10 @@ it('keeps an open decision with the Host reason on either archive failure', asyn
     .mockRejectedValueOnce(new Error('offline'))
   render(<DecisionHarness record={decision(1)} requests={requests} onEmpty={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('The thread is archived.') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not send this. Try again.') })
   await vi.advanceTimersByTimeAsync(501)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not send this. Try again.') })
   expect(document.querySelector('[data-decision="D1"]')).toBeTruthy()
   expect(requests.archive).toHaveBeenCalledTimes(2)
 })
@@ -128,7 +128,7 @@ it('uses the Q&A first line for the same action and keeps its failure line', asy
   failing.archive = vi.fn().mockResolvedValueOnce(failed('Cannot archive Q1'))
   render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={failing} onEmptyArchive={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Cannot archive Q1') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive Q1. Try again.') })
   expect(document.querySelector('[data-qa="Q1"]')).toBeTruthy()
 })
 
@@ -185,7 +185,7 @@ it('keeps a collapsed global decision and shows an archive error instead of remo
   b.actions.archive = vi.fn().mockResolvedValueOnce(failed('Archive refused')).mockRejectedValueOnce(new Error('offline'))
   render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Archive refused') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive D1. Try again.') })
   expect(document.querySelector('[data-page-item="dui_1"]')).toBeTruthy()
   cleanup()
   const second = pageBench()
@@ -194,7 +194,7 @@ it('keeps a collapsed global decision and shows an archive error instead of remo
   second.actions.archive = b.actions.archive
   render(<DecisionSummaryRow summary={summary(1)} {...completeFace(second)} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive D1. Try again.') })
 })
 
 it('keeps a collapsed global decision and shows a non-Error rejection', async () => {
@@ -203,7 +203,7 @@ it('keeps a collapsed global decision and shows a non-Error rejection', async ()
   b.actions.archive = vi.fn().mockRejectedValueOnce('plain rejection')
   render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('plain rejection') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive D1. Try again.') })
   expect(document.querySelector('[data-page-item="dui_1"]')).toBeTruthy()
 })
 
@@ -235,7 +235,7 @@ it('keeps a global Q&A row on archive failure and when the request throws', asyn
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Cannot archive') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive Q1. Try again.') })
   expect(document.querySelector('[data-page-item]')).toBeTruthy()
   cleanup()
   b.setBodies(SID, [qaFamily(1)])
@@ -243,13 +243,13 @@ it('keeps a global Q&A row on archive failure and when the request throws', asyn
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive Q1. Try again.') })
   cleanup()
   b.setBodies(SID, [qaFamily(1)])
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('plain failure') })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive Q1. Try again.') })
 })
 
 it('keeps a Q&A family and shows both forms of archive request rejection', async () => {
@@ -258,8 +258,7 @@ it('keeps a Q&A family and shows both forms of archive request rejection', async
     requests.archive = vi.fn().mockRejectedValueOnce(rejection)
     render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-    const message = rejection instanceof Error ? rejection.message : rejection
-    await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(message) })
+    await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Could not archive Q1. Try again.') })
     expect(document.querySelector('[data-qa="Q1"]')).toBeTruthy()
     cleanup()
   }

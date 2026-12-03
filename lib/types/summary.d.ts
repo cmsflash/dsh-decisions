@@ -1,13 +1,8 @@
 /** Catalog rows and whose move an item is, derived from stored records. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { DecisionStore } from './store.ts';
-import type { ItemRecord, ItemSummary, Move, ThreadRecord, ThreadSummary, ThreadView } from './types.ts';
-/**
- * Decide whose move an item is.
- * @param item - a stored item.
- * @returns whose move it is.
- */
-export declare function moveOf(item: ItemRecord): Move;
+import type { ItemRecord, ItemSummary, ThreadRecord, ThreadSummary, ThreadView } from './types.ts';
+export { moveOf } from './item-move.ts';
 /**
  * Project an item to its catalog row.
  * @param item - a stored item.

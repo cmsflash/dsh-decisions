@@ -97,7 +97,7 @@ export function QaView(props: QaViewProps): ReactElement {
           {items.length === 0 && <ItemMarkdown text={t('qa.empty')} labels={labels} />}
           {items.map(item => (
             <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests}
-              onEmptyArchive={archiveFocus.focusArchive} />
+              archivedThread={archived} onEmptyArchive={archiveFocus.focusArchive} />
           ))}
         </ItemDocument>
         {requests.archivedSupported && (
