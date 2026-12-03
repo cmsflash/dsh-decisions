@@ -152,4 +152,6 @@ it('fails closed and leaves both copies when the storage-domain unit capability 
   })
   expect(domain.table('items').get(item.id)).toEqual(changed)
   expect(domain.table('archive').get(item.id)).toEqual(archivedBefore)
+  Reflect.set(domain, 'unit', null)
+  await expect(migrateArchive(domain, clock.now, () => {})).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVE_FAILED' })
 })

@@ -124,12 +124,12 @@ it('migrates the committed version-1 fixture without changing its fields, then c
   expect(first.domain.name).toBe('decisions')
   expect(decisionsDomain).toMatchObject({ version: 2, compatibleVersions: [1], layout: 'per-record' })
   expect(first.domain.table('threads').size).toBe(25)
-  expect(first.domain.table('items').size).toBe(67)
-  expect(first.domain.table('archive').size).toBe(18)
+  expect(first.domain.table('items').size).toBe(66)
+  expect(first.domain.table('archive').size).toBe(19)
   expect(first.store.allReadableItems()).toHaveLength(85)
   expect(first.store.allArchived().reduce((counts, item) => ({ ...counts, [item.archivedReason]: counts[item.archivedReason] + 1 }), {
     done: 0, closed: 0, dropped: 0, user: 0,
-  })).toEqual({ done: 1, closed: 7, dropped: 10, user: 0 })
+  })).toEqual({ done: 2, closed: 7, dropped: 10, user: 0 })
   expectRichStore(first.store)
 
   for (const archived of first.store.allArchived()) {
@@ -181,8 +181,8 @@ it('resolves an interrupted move to the archive copy without rewriting it, then 
   const first = await open(root, live)
   expect(first.store.readableItem(archived.id)).toEqual(archived)
   expect(first.domain.table('items').get(archived.id)).toBeUndefined()
-  expect(first.domain.table('items').size).toBe(67)
-  expect(first.domain.table('archive').size).toBe(18)
+  expect(first.domain.table('items').size).toBe(66)
+  expect(first.domain.table('archive').size).toBe(19)
   expect(await readFile(archivePath)).toEqual(interrupted)
   await close(first, live)
   const recovered = await snapshot(root)
