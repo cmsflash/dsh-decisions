@@ -2,7 +2,7 @@
 /** Archive controls on live items, their guard, focus and localization. */
 import { useState } from 'react'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DecisionItem } from '../../src/client/decisions/DecisionItem.tsx'
 import { IDLE_ITEM, type ItemUi } from '../../src/client/decisions/view-store.ts'
@@ -168,6 +168,16 @@ it('puts Open in thread before Archive on a collapsed global decision, and archi
   expect(b.actions.archive).toHaveBeenCalledExactlyOnceWith({ itemId: 'dui_1' })
 })
 
+it('removes a collapsed global decision directly after a successful archive', async () => {
+  const b = pageBench()
+  b.setBodies(SID, [decision(1)])
+  b.actions.archiveSupported = true
+  b.actions.archive = vi.fn(async () => ok(archivedDecision(1)))
+  render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(document.querySelector('[data-page-item="dui_1"]')).toBeNull() })
+})
+
 it('keeps a collapsed global decision and shows an archive error instead of removing it', async () => {
   const b = pageBench()
   b.setBodies(SID, [decision(1)])
@@ -187,6 +197,16 @@ it('keeps a collapsed global decision and shows an archive error instead of remo
   await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
 })
 
+it('keeps a collapsed global decision and shows a non-Error rejection', async () => {
+  const b = pageBench()
+  b.actions.archiveSupported = true
+  b.actions.archive = vi.fn().mockRejectedValueOnce('plain rejection')
+  render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('plain rejection') })
+  expect(document.querySelector('[data-page-item="dui_1"]')).toBeTruthy()
+})
+
 it('archives a global Q&A row collapsed and expanded, with Open in thread before the icon', async () => {
   const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Question?' } )]]]) }
   const b = pageBench(state)
@@ -203,6 +223,57 @@ it('archives a global Q&A row collapsed and expanded, with Open in thread before
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
   await vi.waitFor(() => { expect(document.querySelector('[data-page-item]')).toBeNull() })
   expect(b.actions.archive).toHaveBeenCalledExactlyOnceWith({ itemId: 'dui_qa_1' })
+})
+
+it('keeps a global Q&A row on archive failure and when the request throws', async () => {
+  const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Question?' })]]]) }
+  const b = pageBench(state)
+  b.actions.archiveSupported = true
+  b.actions.archivedSupported = false
+  b.actions.archive = vi.fn().mockResolvedValueOnce(failed('Cannot archive')).mockRejectedValueOnce(new Error('offline'))
+  b.setBodies(SID, [qaFamily(1)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('Cannot archive') })
+  expect(document.querySelector('[data-page-item]')).toBeTruthy()
+  cleanup()
+  b.setBodies(SID, [qaFamily(1)])
+  b.actions.archive = vi.fn().mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce('plain failure')
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('offline') })
+  cleanup()
+  b.setBodies(SID, [qaFamily(1)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('plain failure') })
+})
+
+it('keeps a Q&A family and shows both forms of archive request rejection', async () => {
+  for (const rejection of [new Error('offline'), 'plain rejection']) {
+    const requests = actions()
+    requests.archive = vi.fn().mockRejectedValueOnce(rejection)
+    render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+    const message = rejection instanceof Error ? rejection.message : rejection
+    await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(message) })
+    expect(document.querySelector('[data-qa="Q1"]')).toBeTruthy()
+    cleanup()
+  }
+})
+
+function DetachedFocusHarness() {
+  const focus = useArchiveFocus()
+  return <button type="button" onClick={() => { focus.focusArchive() }}>Detached empty</button>
+}
+
+it('keeps focus in place when a disclosure has no containing root', () => {
+  render(<DetachedFocusHarness />)
+  fireEvent.click(screen.getByRole('button', { name: 'Detached empty' }))
+  expect(document.activeElement?.textContent).toBe('Detached empty')
 })
 
 function FocusHarness({ withArchive }: { readonly withArchive: boolean }) {
@@ -237,17 +308,27 @@ it('archives and restores a nested Report decision through its own same-view dis
   render(<ReportItems sessionId={SID} view="decisions" runtime={runtime} />)
   fireEvent.click(await screen.findByRole('button', { name: 'Archive D3' }))
   await vi.waitFor(() => { expect(document.querySelector('[data-decision="D3"]')).toBeNull() })
-  b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
-  b.setBodies(OTHER, [])
-  b.archive.state.set(archiveState({ total: 1, status: 'ready', items: [archivedDecision(3, { sessionId: OTHER })] }))
+  act(() => {
+    b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+    b.setBodies(OTHER, [])
+    b.archive.state.set(archiveState({ total: 1, status: 'ready', items: [archivedDecision(3, { sessionId: OTHER })] }))
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
   expect(b.archive.source.open).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER })
+  act(() => { b.archive.state.set({ ...b.archive.state.getSnapshot(), nextCursor: 'next' }) })
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)', exact: true }))
+  expect(b.archive.source.close).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER })
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show more', exact: true }))
+  expect(b.archive.source.more).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER })
   b.archive.source.restore = vi.fn(async () => true)
   fireEvent.click(screen.getByRole('button', { name: 'Restore D3' }))
   expect(b.archive.source.restore).toHaveBeenCalledExactlyOnceWith({ kind: 'decision', sessionId: OTHER }, 'dui_3')
-  b.archive.state.set(archiveState({ total: 0, status: 'ready', items: [] }))
-  b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map([[OTHER, [summary(3, { sessionId: OTHER })]]]) })
-  b.setBodies(OTHER, [decision(3, { sessionId: OTHER })])
+  act(() => {
+    b.archive.state.set(archiveState({ total: 0, status: 'ready', items: [] }))
+    b.catalog.set({ status: 'ready', threads: new Map(), itemsBySession: new Map([[OTHER, [summary(3, { sessionId: OTHER })]]]) })
+    b.setBodies(OTHER, [decision(3, { sessionId: OTHER })])
+  })
   expect(await screen.findByRole('heading', { level: 2, name: 'D3. Decision 3' })).toBeTruthy()
   await vi.waitFor(() => { expect(document.activeElement?.textContent).toBe('D3. Decision 3') })
 })
@@ -269,6 +350,15 @@ it('focuses the disclosure when it appears and covers every live heading target'
   expect(focusRestoredHeading('dui_live' as never)).toBe(true)
   expect(document.activeElement?.textContent).toBe('Q1 (time).')
   expect(focusRestoredHeading(itemId('missing'))).toBe(false)
+})
+
+it('focuses a restored global summary through its page-item id', () => {
+  const row = document.createElement('article')
+  row.dataset.pageItem = 'dui_global'
+  row.innerHTML = '<details><summary>Q1. Global question</summary></details>'
+  document.body.append(row)
+  expect(focusRestoredHeading('dui_global' as never)).toBe(true)
+  expect(document.activeElement?.textContent).toBe('Q1. Global question')
 })
 
 it('focuses the Report archive disclosure rather than the Manager disclosure', async () => {

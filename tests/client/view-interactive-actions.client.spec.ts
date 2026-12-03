@@ -84,3 +84,21 @@ it('retracts an answer and draws the record the Host returns, with no line whate
   }
   expect(Object.keys(bench().operations)).toEqual(['answerOption', 'answerText', 'followUp', 'retract', 'archive'])
 })
+
+it('archives an open decision and retains the exact reason when that request fails or throws', async () => {
+  const b = bench()
+  b.actions.archive = vi.fn<DecisionsActions['archive']>()
+    .mockResolvedValueOnce(ok({ ...decision(7), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' }))
+    .mockResolvedValueOnce({ ok: false, error: { message: 'archive refused' } } as never)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockRejectedValueOnce('plain failure')
+  expect(await b.operations.archive()).toBe(true)
+  expect(b.onUi.mock.calls[0]).toEqual([{ pending: 'archive', notice: null, noticeText: undefined }])
+  expect(b.onUi.mock.calls[1]).toEqual([{ pending: null }])
+  expect(await b.operations.archive()).toBe(false)
+  expect(b.onUi).toHaveBeenLastCalledWith({ pending: null, notice: 'failed', noticeText: 'archive refused' })
+  expect(await b.operations.archive()).toBe(false)
+  expect(b.onUi).toHaveBeenLastCalledWith({ pending: null, notice: 'failed', noticeText: 'offline' })
+  expect(await b.operations.archive()).toBe(false)
+  expect(b.onUi).toHaveBeenLastCalledWith({ pending: null, notice: 'failed', noticeText: 'plain failure' })
+})

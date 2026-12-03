@@ -360,6 +360,7 @@ it('removes an archived decision locally and renders it again when the stream re
   const b = bench(ready(decision(7)))
   b.requests.archiveSupported = true
   b.requests.archive = vi.fn(async () => ok({ ...decision(7), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const }))
+  b.view.rerender(<DecisionsView {...b.props} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D7' }))
   await vi.waitFor(() => { expect(document.querySelector('[data-decision="D7"]')).toBeNull() })
   act(() => {

@@ -57,9 +57,8 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
     const snapshot = catalog.state.getSnapshot()
     entry.fetched = signatureOf(snapshot, sessionId)
     const previous = entry.state.view?.items ?? []
-    const previousIds = new Set(previous.map(item => item.id))
     const archivedIds = (snapshot.itemsBySession.get(sessionId) ?? [])
-      .filter(item => isArchived(item) && previousIds.has(item.id)).map(item => item.id)
+      .filter(item => isArchived(item)).map(item => item.id)
     if (entry.state.status !== 'loading') publish(entry, { status: 'loading', view: entry.state.view })
     void Promise.all([
       ctx.remote.decisions.thread(sessionId),
@@ -71,7 +70,7 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
         return
       }
       const failed = archived.some(item => !item.ok)
-      const records = archived.map((item, index) => item.ok ? item.value : previous.find(record => record.id === archivedIds[index]) ?? null)
+      const records = archived.map((item, index) => item.ok ? item.value : previous.find(record => record.id === archivedIds[index])!)
       publish(entry, {
         status: failed ? 'error' : 'ready',
         view: { ...result.value, items: mergeBodies(result.value.items, previous, records) },

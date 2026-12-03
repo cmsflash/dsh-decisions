@@ -15,21 +15,21 @@ import { followUp, OTHER, SID } from './view-read-fixtures.client.ts'
 const t = makeTranslate(dictionaries.en)
 const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
 
-function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean } = {}) {
+function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean } = {}) {
   const state = createSnapshotStore(initial)
   const open = vi.fn()
   const close = vi.fn()
   const more = vi.fn()
   const restore = vi.fn()
-  const openItem = vi.fn()
-  const openFile = vi.fn()
+  const openItem = options.withoutOpeners === true ? undefined : vi.fn()
+  const openFile = options.withoutOpeners === true ? undefined : vi.fn()
   const openExternalLink = vi.fn()
   const groups: ArchivedItemsProps['groups'] = items => {
     const byThread = new Map(items.map(item => [item.sessionId, item]))
     return [...byThread.values()].map((item, depth) => ({ sessionId: item.sessionId, title: `Thread ${item.sessionId}`, depth, items: [item] }))
   }
   const props: ArchivedItemsProps = {
-    scope, supported: options.supported ?? true, useArchive: bindSnapshotSelector(state),
+    scope, supported: options.supported ?? true, useArchive: options.missingSource === true ? () => undefined : bindSnapshotSelector(state),
     open, close, more, restore, t, letterFor: sessionId => sessionId === OTHER ? 'P' : 'D',
     ...(options.page === true ? { groups } : {}),
     openItem, openFile, openExternalLink,
@@ -70,12 +70,18 @@ it('is absent when unsupported or empty, closed by default, and loads only after
   expect(b.close).toHaveBeenCalledTimes(2)
 })
 
+it('stays absent before a keyed archive snapshot exists', () => {
+  const b = bench(archiveState({ total: 1 }), { missingSource: true })
+  expect(b.view.container.textContent).toBe('')
+  expect(b.open).not.toHaveBeenCalled()
+})
+
 it('renders a done decision as the same read-only document with its carried-out answer and no second action', () => {
   const record = archivedDecision(1, {
     context: 'Read [the plan](plan.md).',
     comment: { author: 'Reviewer', date: 'Dec 1', url: 'https://example.com/review', text: 'Choose carefully.' },
     state: 'answered', answers: [answer()], consequence: { status: 'done', text: 'Published', at: '2026-12-02T09:00:00.000Z' },
-    followUps: [followUp(1, { answer: 'Two hours.', answeredAt: '2026-12-02T09:00:00.000Z' })],
+    followUps: [followUp(1, { answer: 'Two hours.', answeredAt: '2026-12-02T09:00:00.000Z' }), followUp(2)],
     archivedReason: 'done',
   })
   bench(archiveState({ total: 1, status: 'ready', items: [record] }))
@@ -183,6 +189,16 @@ it('focuses the restored live heading only after the restore succeeds and the li
   expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
 })
 
+it('leaves a failed restore without moving focus to the live heading', async () => {
+  const record = archivedDecision(1)
+  const b = bench(archiveState({ total: 1, status: 'ready', items: [record] }), { live: true })
+  b.restore.mockResolvedValue(false)
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Restore D1' }))
+  await vi.waitFor(() => { expect(b.restore).toHaveBeenCalledOnce() })
+  expect(document.activeElement?.textContent).not.toBe('D1. Restored heading')
+})
+
 it('groups global records, opens their thread and local file, and keeps item and thread archive labels distinct', () => {
   const first = archivedDecision(1, { context: 'See [notes](notes.md) and [the web](https://example.com).' })
   const second = archivedDecision(2, { sessionId: OTHER })
@@ -200,4 +216,25 @@ it('groups global records, opens their thread and local file, and keeps item and
   fireEvent.click(screen.getByRole('link', { name: 'the web' }))
   expect(b.openExternalLink).toHaveBeenCalledExactlyOnceWith('https://example.com')
   fireEvent.click(screen.getByRole('button', { name: 'P2. Decision 2' }))
+})
+
+it('expands a read-only record with no link or thread openers', () => {
+  const b = bench(archiveState({ total: 1, status: 'ready', items: [archivedDecision(1, { context: 'Read notes.' })] }), { page: true, withoutOpeners: true })
+  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect(screen.queryByRole('button', { name: 'Open in thread' })).toBeNull()
+  expect(screen.getByText('Read notes.', { exact: false })).toBeTruthy()
+  expect(b.openFile).toBeUndefined()
+})
+
+it('does not turn a logged call into an item archive record or an archive action', () => {
+  const record = {
+    kind: 'log' as const, id: 'dui_log' as never, sessionId: SID, number: 1, entryKind: 'call' as const,
+    title: 'Tool call', text: 'Log body', at: '2026-12-02T10:00:00.000Z', loggedAt: '2026-12-02T10:00:00.000Z',
+    archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const,
+  }
+  bench(archiveState({ total: 1, status: 'ready', items: [record] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  expect(document.querySelector('[data-archive-item="dui_log"]')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Restore D1' })).toBeNull()
 })

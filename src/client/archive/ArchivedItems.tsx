@@ -110,13 +110,17 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
   readonly openExternalLink: (url: string) => void
   readonly state: ArchiveListState
   readonly onRestore: (itemId: DecisionItemId) => void
-}): ReactElement {
+}): ReactElement | null {
   const [expanded, setExpanded] = useState(false)
   const label = `${letter}${record.number}`
   const title = titleOf(record, label)
   const error = state.restoreErrors.get(record.id)
   const openItemFile = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
     openFile(record.sessionId, path, options)
+  }
+  if (record.kind === 'log') {
+    /* v8 ignore next 2 -- only decision and qa disclosures create this row */
+    return null
   }
   return (
     <article className={css.archiveRecord} data-archive-item={record.id}>
@@ -141,7 +145,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
           <div className={css.expanded}><ItemDocument>
             {record.kind === 'decision'
               ? <DecisionBody record={record} label={label} t={t} labels={labels} />
-              : record.kind === 'qa' ? <QaBody record={record} label={label} t={t} labels={labels} /> : null}
+              : <QaBody record={record} label={label} t={t} labels={labels} />}
           </ItemDocument></div>
         </ItemMarkdownScope>
       )}

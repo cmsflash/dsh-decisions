@@ -112,7 +112,7 @@
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 5155,
+      "bytes": 5057,
       "imports": [
         {
           "path": "src/client/data/catalog.ts",
@@ -305,7 +305,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 11517,
+      "bytes": 11624,
       "imports": [
         {
           "path": "react",
@@ -402,7 +402,7 @@
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 2648,
+      "bytes": 2756,
       "imports": [
         {
           "path": "react",
@@ -1413,7 +1413,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 123326
+      "bytes": 123267
     },
     "lib/client.js": {
       "imports": [
@@ -1706,7 +1706,7 @@
           "bytesInOutput": 6969
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 3803
+          "bytesInOutput": 3701
         },
         "src/client/contract.ts": {
           "bytesInOutput": 42
@@ -1736,7 +1736,7 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10194
+          "bytesInOutput": 10216
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1889,7 +1889,7 @@
           "bytesInOutput": 1138
         }
       },
-      "bytes": 236478
+      "bytes": 236398
     }
   }
 }

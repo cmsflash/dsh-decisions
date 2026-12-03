@@ -37,6 +37,7 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
   const button = useRef<HTMLButtonElement>(null)
   const click = async (): Promise<void> => {
     const control = button.current
+    /* v8 ignore next 2 -- a committed component cannot receive a click after its button ref is detached */
     if (control === null) return
     const root = rootOf(control)
     const next = nextItem(control, root)

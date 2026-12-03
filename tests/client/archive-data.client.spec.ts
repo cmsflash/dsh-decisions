@@ -74,10 +74,12 @@ it('fetches counts for a mounted source and refreshes only relevant live changes
   releaseOne()
   b.state.set(catalog([summary(1, { updatedAt: 'later' })]))
   await vi.waitFor(() => { expect(b.archivedCount).toHaveBeenCalledTimes(3) })
+  b.state.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+  await vi.waitFor(() => { expect(b.archivedCount).toHaveBeenCalledTimes(4) })
   releaseTwo()
   releaseTwo()
   b.state.set(catalog([summary(1)]))
-  expect(b.archivedCount).toHaveBeenCalledTimes(3)
+  expect(b.archivedCount).toHaveBeenCalledTimes(4)
   stop()
   expect(b.archived).not.toHaveBeenCalled()
 })
@@ -102,6 +104,19 @@ it('re-arms a count and an opened list when a frame arrives during their request
   release()
   b.state.set(catalog([summary(1, { updatedAt: 'after-unmount' })]))
   expect(b.archivedCount).toHaveBeenCalledTimes(2)
+})
+
+it('re-arms a count while a closed disclosure stays closed', async () => {
+  const b = bench()
+  const pending = Promise.withResolvers<ArchiveCounts>()
+  b.archivedCount.mockReturnValueOnce(pending.promise).mockResolvedValue(ok(counts(2)))
+  const observable = b.source.of(scope)
+  observable.subscribe(vi.fn())
+  b.source.start()
+  b.state.set(catalog([summary(8)]))
+  pending.resolve(counts(1))
+  await vi.waitFor(() => { expect(observable.getSnapshot().total).toBe(2) })
+  expect(b.archived).not.toHaveBeenCalled()
 })
 
 it('keeps a count failure quiet and the old total while a later refresh succeeds', async () => {
@@ -171,6 +186,15 @@ it('shows first and next page errors, retries each one, and contains thrown valu
   b.archived.mockRejectedValueOnce('thrown text')
   b.source.open(scope)
   await vi.waitFor(() => { expect(observable.getSnapshot().loadError).toBe('thrown text') })
+  const changed = Promise.withResolvers<ListResult>()
+  b.archived.mockReturnValueOnce(changed.promise)
+  const before = b.archived.mock.calls.length
+  b.source.open(scope)
+  b.state.set(catalog([summary(9)]))
+  b.archived.mockResolvedValue(failed('stream changed during failure'))
+  changed.resolve(failed('stream changed during failure'))
+  await vi.waitFor(() => { expect(observable.getSnapshot().loadError).toBe('stream changed during failure') })
+  await vi.waitFor(() => { expect(b.archived).toHaveBeenCalledTimes(before + 2) })
 })
 
 it('refreshes only an opened list on live changes and starts it afresh after a close', async () => {
@@ -227,6 +251,7 @@ it('uses the same optional-scope filter for global count and list requests', asy
   const b = bench()
   b.archivedCount.mockResolvedValue(ok({ decision: 0, qa: 3, log: 0 }))
   b.archived.mockResolvedValue(ok(page([archivedQa(1)], 3)))
+  b.state.set(catalog([summary(1)]))
   const observable = b.source.of(globalScope)
   observable.subscribe(vi.fn())
   b.source.open(globalScope)
@@ -246,4 +271,20 @@ it('treats an unknown archive method as an empty archive on an older Host', asyn
   b.source.open(scope)
   await vi.waitFor(() => { expect(observable.getSnapshot().status).toBe('ready') })
   expect(observable.getSnapshot().items).toEqual([])
+})
+
+it('retries a thrown first-page failure after the stream changes during the request', async () => {
+  const b = bench()
+  b.archivedCount.mockResolvedValue(ok(counts(1)))
+  const observable = b.source.of(scope)
+  observable.subscribe(vi.fn())
+  const pending = Promise.withResolvers<ListResult>()
+  b.archived.mockReturnValueOnce(pending.promise)
+  const before = b.archived.mock.calls.length
+  b.source.open(scope)
+  b.state.set(catalog([summary(9)]))
+  b.archived.mockRejectedValue(new Error('stream changed in flight'))
+  pending.reject(new Error('stream changed in flight'))
+  await vi.waitFor(() => { expect(observable.getSnapshot().loadError).toBe('stream changed in flight') })
+  await vi.waitFor(() => { expect(b.archived).toHaveBeenCalledTimes(before + 2) })
 })

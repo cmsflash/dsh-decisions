@@ -749,7 +749,10 @@ describe('Decisions browser suite', () => {
     const requestCount = fakemodelRequests(fixture)
     const targetId = (await fixture.thread(sessionId)).items.find(item => item.kind === kind && item.number === 1)?.id ?? ''
     expect(targetId).not.toBe('')
-    if (global) await fixture.openGlobal()
+    if (global) {
+      await fixture.openGlobal()
+      if (tab === 'Q&A') await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    }
     else await fixture.openTab(tab)
     await page.getByRole('button', { name: `Archive ${label}`, exact: true }).first().click()
     await expect.poll(() => page.getByRole('button', { name: global ? 'Archived items (1)' : 'Archived (1)', exact: true }).count()).toBe(1)
@@ -790,6 +793,7 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 1')
     await expect.poll(() => page.getByRole('button', { name: 'Archived (1)', exact: true }).count()).toBe(1)
     await page.reload({ waitUntil: 'load' })
+    await page.getByRole('tab', { name: /^Decisions(?:$|\s)/u }).waitFor({ timeout: 30_000 })
     await fixture.openTab('Decisions')
     expect(await page.locator('[data-decision="D1"]').count()).toBe(0)
     await page.getByRole('button', { name: 'Archived (1)', exact: true }).click()
