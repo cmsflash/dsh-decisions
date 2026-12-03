@@ -403,7 +403,7 @@
       "format": "esm"
     },
     "src/client/decisions/OptionList.tsx": {
-      "bytes": 2992,
+      "bytes": 3089,
       "imports": [
         {
           "path": "src/host/markdown.ts",
@@ -1199,7 +1199,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 95168
+      "bytes": 95217
     },
     "lib/client.js": {
       "imports": [
@@ -1532,7 +1532,7 @@
           "bytesInOutput": 345
         },
         "src/client/decisions/OptionList.tsx": {
-          "bytesInOutput": 2074
+          "bytesInOutput": 2154
         },
         "src/client/decisions/view-store.ts": {
           "bytesInOutput": 585
@@ -1613,7 +1613,7 @@
           "bytesInOutput": 1002
         }
       },
-      "bytes": 185086
+      "bytes": 185166
     }
   }
 }

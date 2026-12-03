@@ -694,7 +694,7 @@ describe('Decisions browser suite', () => {
         mermaid: true,
         decisions: [importedDecision(1, 'Diagram in context', {
           context: MERMAID_DIAGRAM,
-          followUps: [{ index: 1, question: 'What follows?', answer: MERMAID_DIAGRAM, answeredAt: '2026-11-28T12:00:00.000Z' }],
+          followUps: [{ index: 1, question: 'What follows?', answer: MERMAID_DIAGRAM }],
         })],
         questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
       })
