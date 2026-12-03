@@ -10,9 +10,9 @@ import type { CatalogSource, CatalogState } from '../contract.ts';
  */
 export declare function urgencyRank(tier: UrgencyTier | undefined): number;
 /**
- * Tell whether a summary or body is on its final frame out of the live table.
- * @param item - a live row or the final archived copy of one already listed.
- * @returns whether archive fields are present; fresh baselines never carry such a row.
+ * Check the Host-supplied archive fields rather than infer them from a summary's move.
+ * @param item - a readable record or catalog summary.
+ * @returns whether actual archive fields are present.
  */
 export declare function isArchived(item: ItemRecord | ItemSummary): boolean;
 /**

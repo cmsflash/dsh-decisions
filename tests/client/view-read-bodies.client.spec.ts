@@ -2,7 +2,7 @@
 /** Bodies are fetched for a watched thread, again when its catalog rows change, and forgotten when nobody watches. */
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ThreadView } from '../../src/host/types.ts'
+import type { ArchivedItemRecord, ItemRecord, ThreadView } from '../../src/host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import type { CatalogState } from '../../src/client/contract.ts'
@@ -12,6 +12,7 @@ import { createActions } from '../../src/client/data/actions.ts'
 import { decision, itemId, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 
 type Result = { ok: true; value: ThreadView } | { ok: false; error: { code: string; message: string } }
+type ItemResult = { ok: true; value: ItemRecord | ArchivedItemRecord | null } | { ok: false; error: { code: string; message: string } }
 
 function bench(archiveSupported = false) {
   const pending: PromiseWithResolvers<Result>[] = []
@@ -22,12 +23,12 @@ function bench(archiveSupported = false) {
   })
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
-  const item = vi.fn()
+  const item = vi.fn(async (): Promise<ItemResult> => ({ ok: true, value: null }))
   ctx.provide('remote', { decisions: { thread, item } })
   const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
   const actions = createActions(ctx)
-  actions.archiveSupported = archiveSupported
-  actions.archivedSupported = archiveSupported
+  Reflect.set(actions, 'archiveSupported', archiveSupported)
+  Reflect.set(actions, 'archivedSupported', archiveSupported)
   const bodies = createThreadBodies(ctx, { state, start: () => () => {} }, actions)
   const frame = (next: Parameters<typeof applyFrame>[1]): void => { state.set(applyFrame(state.getSnapshot(), next)) }
   const settle = async (index: number, result: Result): Promise<void> => {
@@ -171,4 +172,39 @@ it('retains the previous held body when the opt-in finished-item read fails', as
   b.frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'latest' }) })
   await b.settle(2, ok(view(2)))
   expect(source.getSnapshot().view?.items).toEqual(view(2).items)
+})
+
+it('contains a rejected individual body read and retains the previous view', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  source.subscribe(() => {})
+  await b.settle(0, ok(view(1)))
+  b.item.mockRejectedValueOnce(new Error('offline'))
+  b.frame({ type: 'item', item: summary(1, { updatedAt: 'later' }) })
+  await b.settle(1, ok(view(1)))
+  expect(source.getSnapshot()).toEqual({ status: 'error', view: view(1) })
+})
+
+it('keeps the live view when a failed individual read has no previous item body', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  source.subscribe(() => {})
+  await b.settle(0, ok(view(1)))
+  b.item.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/unavailable', message: 'down' } })
+  b.frame({ type: 'item', item: summary(2) })
+  await b.settle(1, ok(view(1)))
+  expect(source.getSnapshot()).toEqual({ status: 'error', view: view(1) })
+})
+
+it('ignores an individual body rejection that arrives after the last watcher leaves', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  const unsubscribe = source.subscribe(() => {})
+  const rejected = Promise.withResolvers<ItemResult>()
+  b.item.mockReturnValueOnce(rejected.promise)
+  b.frame({ type: 'item', item: summary(1) })
+  unsubscribe()
+  rejected.reject(new Error('offline'))
+  await b.settle(1, ok(view(1)))
+  expect(source.getSnapshot()).toEqual({ status: 'loading', view: undefined })
 })

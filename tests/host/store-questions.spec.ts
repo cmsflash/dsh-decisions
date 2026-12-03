@@ -90,8 +90,8 @@ it('refuses a write to an entry that does not exist, to a log entry, with nothin
   await store.drop(family.id, 'user', 1)
   expect(await refusal(store.answerEntry(family.id, 1, { answer: 'x' }))).toEqual(['DECISIONS_DROPPED', 'Q1.1 was dropped. Nothing recorded.'])
   await store.drop(family.id, 'user')
-  expect(await refusal(store.answerEntry(family.id, 0, { answer: 'x' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
-  expect(await refusal(store.addFollowUp(family.id, { question: 'More?', askedIn: 'chat' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
+  expect(await refusal(store.answerEntry(family.id, 0, { answer: 'x' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived: the user removed it. Only the user can restore it.'])
+  expect(await refusal(store.addFollowUp(family.id, { question: 'More?', askedIn: 'chat' }))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived: the user removed it. Only the user can restore it.'])
 })
 
 it('drops a family with its follow-ups as a state change, tells the thread once, and restores it', async () => {
@@ -105,7 +105,7 @@ it('drops a family with its follow-ups as a state change, tells the thread once,
   expect(dropped.entries).toHaveLength(3)
   expect(dropped.history.at(-1)).toEqual({ at: droppedAt, by: 'user', what: 'dropped' })
   expect(store.readableItem(family.id)).toBe(dropped)
-  expect(await refusal(store.drop(family.id, 'user'))).toEqual(['DECISIONS_ARCHIVED', 'Q1 is archived; restore it from the Archived list before changing it.'])
+  expect(await store.drop(family.id, 'user')).toBe(dropped)
   expect(store.thread(one)?.notices).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([{ at: droppedAt, what: 'dropped', labels: ['Q1', 'Q1.1', 'Q1.2'] }])
   expect(await store.takeNotices(one)).toEqual([])

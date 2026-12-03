@@ -47,7 +47,7 @@ it('moves only finished states automatically and archives logs only on an explic
   expect(store.archiveCount({ sessionId: one })).toEqual({ decision: 2, qa: 2, log: 1 })
   expect(store.archiveCount({ sessionId: one, kind: 'decision' })).toEqual({ decision: 2, qa: 0, log: 0 })
   expect(store.archiveCount({ sessionId: two })).toEqual({ decision: 1, qa: 0, log: 0 })
-  await expect(store.archive(done.id)).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
+  expect(await store.archive(done.id)).toBe(archivedDone)
   expect(store.readableItem(done.id)).toBe(archivedDone)
 })
 

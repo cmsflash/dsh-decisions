@@ -80,7 +80,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const catalog = props.useCatalog(state => state)
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
   const stale = catalog.status === 'error'
-  const threadArchived = props.useWorkspaces(state => state.archivedSessionIds.includes(sessionId))
+  const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
   const title = props.useTitle(value => value)
   const toolbar = props.useToolbar(entries => entries)
   const panels = props.usePanels(entries => entries)

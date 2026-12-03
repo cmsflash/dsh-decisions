@@ -4,7 +4,6 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '../../host/remote-contribution.ts'
 import type { DecisionsFollowFrame, ItemRecord, ItemSummary, ThreadSummary, UrgencyTier } from '../../host/types.ts'
-import { archiveReasonOf } from '../../host/archive-state.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogSource, CatalogState } from '../contract.ts'
 
@@ -29,12 +28,12 @@ export function urgencyRank(tier: UrgencyTier | undefined): number {
 }
 
 /**
- * Tell whether a summary or body is on its final frame out of the live table.
- * @param item - a live row or the final archived copy of one already listed.
- * @returns whether archive fields are present; fresh baselines never carry such a row.
+ * Check the Host-supplied archive fields rather than infer them from a summary's move.
+ * @param item - a readable record or catalog summary.
+ * @returns whether actual archive fields are present.
  */
 export function isArchived(item: ItemRecord | ItemSummary): boolean {
-  return archiveReasonOf(item) !== undefined
+  return 'archivedAt' in item && 'archivedReason' in item
 }
 
 function withItems(
@@ -65,7 +64,8 @@ export function applyFrame(state: CatalogState, frame: DecisionsFollowFrame): Ca
         else items.push(item)
       }
       for (const [sessionId, rows] of state.itemsBySession) {
-        const held = rows.filter(item => isArchived(item) && !liveIds.has(item.id))
+        // Holding the visit's finished projection does not infer that the Host archived it.
+        const held = rows.filter(item => item.move === 'none' && !liveIds.has(item.id))
         if (held.length > 0) itemsBySession.set(sessionId, [...(itemsBySession.get(sessionId) ?? []), ...held])
       }
       return { status: 'ready', threads, itemsBySession }

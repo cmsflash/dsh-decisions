@@ -96,7 +96,7 @@ it('refuses to replace a label that is unknown, a follow-up, not a decision, not
   expect(await raise('D9')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'D9 does not exist in this thread. List items with read_decisions.'])
   expect(await raise('D1.1')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'D1.1 does not exist in this thread. List items with read_decisions.'])
   expect(await raise('Q1')).toEqual(['DECISIONS_UNKNOWN_LABEL', 'Q1 is not a decision.'])
-  expect(await raise('D2')).toEqual(['DECISIONS_ARCHIVED', 'D2 is archived; restore it from the Archived list before changing it.'])
+  expect(await raise('D2')).toEqual(['DECISIONS_ARCHIVED', 'D2 is archived; call update_decision with action reopen first to change it.'])
   expect(await refusal(store.rewriteDecision(decision.id, {}, { replaces: ['D1'] }))).toEqual(['DECISIONS_INVALID_CONTENT', 'D1 cannot replace itself.'])
   expect(store.thread(one)?.next.decision).toBe(3)
 })
@@ -166,7 +166,7 @@ it('refuses a rewrite of what is not an open decision, and one that leaves the c
   const dropped = await store.raiseDecision(one, content(), {})
   await store.drop(dropped.id, 'user')
   expect(await refusal(store.rewriteDecision(dropped.id, { title: 'New' }, {}))).toEqual([
-    'DECISIONS_ARCHIVED', 'D2 is archived; restore it from the Archived list before changing it.',
+    'DECISIONS_ARCHIVED', 'D2 is archived: the user removed it. Only the user can restore it.',
   ])
   const family = await store.askQuestion(one, { question: 'What is ISTIO?', askedIn: 'chat' })
   expect(await refusal(store.rewriteDecision(family.id, {}, {}))).toEqual(['DECISIONS_UNKNOWN_LABEL', 'Q1 is not a decision.'])
@@ -293,9 +293,7 @@ it('tracks the stop order of a read answer, and turns it too late when the threa
     answers: [{ cancel: { at, kind: 'too_late', delivery: { stage: 'sent' } } }],
   })
   expect(done.history.at(-1)).toEqual({ at: later, by: 'thread', what: 'done', note: 'Already posted before the stop order.' })
-  expect(await refusal(store.setConsequence(decision.id, 'done', 'Linked it.'))).toEqual([
-    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
-  ])
+  expect((await store.setConsequence(decision.id, 'done', 'Linked it.')).consequence?.text).toBe('Linked it.')
 })
 
 it('stores a cancel that is too late as given, leaving the decision answered', async () => {
@@ -315,9 +313,7 @@ it('closes an open decision with a reason and opens an answered or closed one ag
   const closed = await store.closeDecision(decision.id, 'handed_over', 'Atlas rollout owns it now.')
   expect(closed).toMatchObject({ state: 'closed', closeReason: 'handed_over', stateNote: 'Atlas rollout owns it now.', closedAt })
   expect(closed.history.at(-1)).toEqual({ at: closedAt, by: 'thread', what: 'closed', note: 'handed_over: Atlas rollout owns it now.' })
-  expect(await refusal(store.closeDecision(decision.id, 'moot', 'Again.'))).toEqual([
-    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
-  ])
+  expect(await store.closeDecision(decision.id, 'moot', 'Again.')).toMatchObject({ state: 'closed', closeReason: 'handed_over' })
   const reopened = await store.restore(decision.id, 'thread') as DecisionRecord
   expect(reopened).toMatchObject({ state: 'open', stateNote: 'Restored from the archive.' })
   expect(reopened.closeReason).toBeUndefined()
@@ -326,7 +322,7 @@ it('closes an open decision with a reason and opens an answered or closed one ag
   expect(await refusal(store.reopenDecision(decision.id, 'Again.'))).toEqual(['DECISIONS_NOT_OPEN', 'D1 is already open.'])
   await store.drop(decision.id, 'user')
   expect(await refusal(store.reopenDecision(decision.id, 'Again.'))).toEqual([
-    'DECISIONS_ARCHIVED', 'D1 is archived; restore it from the Archived list before changing it.',
+    'DECISIONS_ARCHIVED', 'D1 is archived: the user removed it. Only the user can restore it.',
   ])
 })
 

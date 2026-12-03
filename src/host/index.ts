@@ -82,7 +82,10 @@ export class Decisions extends TypertRemoteService {
 
   protected async [Service.init](): Promise<void> {
     const domain = await this.ctx.storageDomain.open(decisionsDomain)
-    const store = new DecisionStore(domain, { historyRetentionDays: this.config.historyRetentionDays, now: nowInstant })
+    const store = new DecisionStore(domain, {
+      historyRetentionDays: this.config.historyRetentionDays, now: nowInstant,
+      log: message => this.ctx.logger.warn(`decisions: ${message}`),
+    })
     await store.migrate()
     const delivery = new Delivery(this.ctx, store, {
       retries: this.config.deliveryRetries, retryDelayMs: this.config.deliveryRetryDelayMs,
@@ -157,6 +160,11 @@ export class Decisions extends TypertRemoteService {
   @Remote('archive')
   async archive(request: ArchiveRequest): Promise<ArchivedItemRecord> {
     request = parseRemoteRequest('decisions/archive', remoteRequestSchemas.archive, request)
+    const item = this.known(request.itemId)
+    if (this.ctx.get('workspaceRegistry')?.archivedSessionIds?.includes(item.sessionId) === true) {
+      throw new RemoteError('gateway/bad-request', 'Restore the thread before restoring its archived items.', {})
+    }
+    await this.restorableSession(this.known(request.itemId).sessionId)
     return await this.opened.archive(this.known(request.itemId).id)
   }
 

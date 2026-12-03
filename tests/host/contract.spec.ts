@@ -13,6 +13,8 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { MemoryMediaPool, MemoryStorageBackend } from '@dsh-checkout/storage-domain-test-memory'
 import Decisions, { DecisionsError, type Config, type DecisionAnswerId, type DecisionItemId, type ItemRecord } from '../../src/host/index.ts'
+import { liveCopy } from '../../src/host/archive.ts'
+import type { Instant } from '../../src/host/types.ts'
 
 const TOOLS = [
   'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision',
@@ -66,6 +68,27 @@ it('opens the decisions domain, registers nine tools, and removes both when the 
   await again.dispose()
 })
 
+it('warns through the actual Host logger while recovering a conflicting archived log record', async () => {
+  const { ctx, facility } = await boot()
+  const log = await ctx.decisions.store.log(sessionId, { entryKind: 'call', title: 'Original', text: 'Keep me.' })
+  await ctx.decisions.store.archive(log.id)
+  const archived = ctx.decisions.store.archivedItem(log.id)
+  expect(archived).toBeDefined()
+  const later = { ...liveCopy(archived!), title: 'Newer live record', loggedAt: '2035-01-01T00:00:00.000Z' as Instant }
+  const domain = facility.get('decisions')!
+  const backup = vi.fn(async () => 'fixture-backup')
+  const unit = Reflect.get(domain, 'unit')
+  expect(unit).toBeDefined()
+  Reflect.set(unit, 'backupRecord', backup)
+  await domain.table('items').put(log.id, later)
+  const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+  await ctx.decisions.store.migrate()
+  expect(ctx.decisions.store.archivedItem(log.id)).toBeUndefined()
+  expect(ctx.decisions.store.item(log.id)).toMatchObject(later)
+  expect(backup).toHaveBeenCalledExactlyOnceWith('archive', log.id)
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining(`archive conflict for ${log.id}`))
+})
+
 it('keeps legacy results field-free and exposes archive metadata only through new or opted-in methods', async () => {
   const { ctx } = await boot()
   const service = ctx.decisions
@@ -115,14 +138,19 @@ it('refuses archive restoration when its thread is archived or missing', async (
     const item = await service.store.raiseDecision(sessionId, {
       title: 'Restore refusal', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
     }, {})
-    await service.archive({ itemId: item.id })
+    if (behavior.archived === true) {
+      await expect(service.archive({ itemId: item.id })).rejects.toThrow('Restore the thread before restoring its archived items.')
+    } else {
+      await service.store.archive(item.id)
+    }
     const expected = behavior.archived === true
       ? { code: 'gateway/bad-request', message: 'Restore the thread before restoring its archived items.' }
       : behavior.missing === true
         ? { code: 'session/not-found', message: `session "${sessionId}" not found` }
         : { message: 'read failed' }
     await expect(service.restore({ itemId: item.id })).rejects.toMatchObject(expected)
-    expect(service.store.archivedItem(item.id)).toBeDefined()
+    if (behavior.archived === true) expect(service.store.item(item.id)).toBeDefined()
+    else expect(service.store.archivedItem(item.id)).toBeDefined()
   }
 })
 

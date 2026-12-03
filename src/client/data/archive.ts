@@ -47,7 +47,6 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
   let enabled = false
   let probing = false
   let probeQueued = false
-  let probeId = 0
   let started = false
   let lastStatus: CatalogState['status'] = catalog.state.getSnapshot().status
   const entryOf = (scope: ArchiveScope): Entry => {
@@ -80,9 +79,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       return
     }
     probing = true
-    const currentProbe = ++probeId
     void Promise.resolve().then(() => ctx.remote.decisions.archivedCount({ kind: 'decision' })).then((result) => {
-      if (currentProbe !== probeId) return
       support(result.ok)
       if (result.ok) {
         for (const entry of entries.values()) {
@@ -90,7 +87,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
           if (entry.opened) refresh(entry.scope)
         }
       }
-    }).catch(() => { if (currentProbe === probeId) support(false) }).finally(() => {
+    }).catch(() => { support(false) }).finally(() => {
       probing = false
       if (probeQueued) {
         probeQueued = false
@@ -128,12 +125,13 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
     if (!enabled || entry.state.status === 'loading' || entry.state.loadingMore) return
     const first = cursor === undefined
     const signature = liveSignature(catalog.state.getSnapshot(), scope)
+    const limit = Math.max(20, entry.state.items.length)
     publish(entry, {
       ...entry.state, status: first ? 'loading' : entry.state.status, loadingMore: !first,
       loadError: null, errorPage: null,
     })
     const base = requestOf(scope)
-    const request = cursor === undefined ? base : { ...base, cursor }
+    const request = cursor === undefined ? { ...base, ...entry.state.items.length === 0 ? {} : { limit } } : { ...base, cursor }
     void Promise.resolve().then(() => ctx.remote.decisions.archived(request)).then((result) => {
       if (!result.ok) {
         if (result.error.code === 'gateway/invocation-unavailable') {

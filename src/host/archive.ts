@@ -1,12 +1,13 @@
 /** Archive lifecycle rules, version-1 conversion and paged archive reads. */
+import { isDeepStrictEqual } from 'node:util'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { decisionsDomain } from './spec.ts'
+import { archiveReasonOf as finishedReason } from './archive-state.ts'
+import { DecisionsError } from './errors.ts'
 import type {
-  ArchiveFields, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, Instant, ItemRecord,
+  ArchiveFields, ArchiveListRequest, ArchiveListView, ArchiveReason, ArchivedItemRecord, Instant, ItemRecord,
 } from './types.ts'
-import { archiveReasonOf } from './archive-state.ts'
-export { archiveReasonOf } from './archive-state.ts'
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -14,6 +15,19 @@ const MAX_LIMIT = 50
 /** Whether a readable item is its archive copy. @param item - live or archived item. @returns true for the archive copy. */
 export function isArchived<T extends ItemRecord>(item: T | (T & ArchiveFields)): item is T & ArchiveFields {
   return 'archivedAt' in item && 'archivedReason' in item
+}
+
+/** Give the thread the action available under this archive reason. */
+export function archiveMutationSentence(label: string, reason: ArchiveReason): string {
+  if (reason === 'done' || reason === 'closed') {
+    return `${label} is archived; call update_decision with action reopen first to change it.`
+  }
+  return `${label} is archived: the user removed it. Only the user can restore it.`
+}
+
+/** The finished state that archives an item, if it has one. @param item - live item. @returns its archive reason. */
+export function archiveReasonOf(item: ItemRecord): ArchiveReason | undefined {
+  return finishedReason(item)
 }
 
 /** Add archive fields without changing the record's own fields. @param item - live item. @returns its archive copy. */
@@ -38,17 +52,74 @@ function finishedAt(item: ItemRecord, reason: ArchiveReason, fallback: Instant):
   return item.history.findLast(entry => entry.what === what && entry.entryIndex === undefined)?.at ?? fallback
 }
 
+interface BackupUnit {
+  readonly backupRecord?: (table: string, key: string) => Promise<string>
+}
+
+function modifiedAt(item: ItemRecord): number {
+  if (item.kind === 'log') return Date.parse(item.loggedAt)
+  return Math.max(Date.parse(item.updatedAt), ...item.history.map(entry => Date.parse(entry.at)))
+}
+
+function backupUnit(domain: Domain<typeof decisionsDomain>): BackupUnit {
+  // The domain keeps its opened unit private; this bounded read reaches its existing per-record backup operation.
+  return Reflect.get(domain, 'unit') as BackupUnit
+}
+
 /**
  * Convert finished version-1 records and repair archive-first moves. A record in both tables resolves to `archive`.
  * @param domain - opened version-2 domain accepting version 1.
  * @param now - fallback archive time and clock for this conversion.
  * @returns after every duplicate and finished record has been reconciled.
  */
-export async function migrateArchive(domain: Domain<typeof decisionsDomain>, now: () => Instant): Promise<void> {
+export async function migrateArchive(
+  domain: Domain<typeof decisionsDomain>, now: () => Instant,
+  log?: (message: string) => void,
+): Promise<void> {
   const live = domain.table('items')
   const archive = domain.table('archive')
   for (const [id] of archive.entries()) {
-    if (live.get(id) !== undefined) await live.delete(id)
+    const current = live.get(id)
+    const existing = archive.get(id)
+    if (current === undefined || existing === undefined) continue
+    if (isDeepStrictEqual(current, liveCopy(existing))) {
+      await live.delete(id)
+    } else {
+      if (log === undefined) throw new DecisionsError(`${id} differs between live and archive copies; no conflict logger is configured.`, 'DECISIONS_ARCHIVE_FAILED')
+      const unit = backupUnit(domain)
+      if (unit.backupRecord === undefined) {
+        throw new DecisionsError(
+          `${id} differs between live and archive copies. The storage backend cannot back up the older copy.`,
+          'DECISIONS_ARCHIVE_FAILED',
+        )
+      }
+      const keepLive = modifiedAt(current) > modifiedAt(existing)
+      const table = keepLive ? 'archive' : 'items'
+      const backupPath = await unit.backupRecord(table, id)
+      if (keepLive) await archive.delete(id)
+      else await live.delete(id)
+      log(`archive conflict for ${id}: kept ${keepLive ? 'live' : 'archive'} record, backed up ${table} to ${backupPath}`)
+    }
+  }
+  const counters = new Map<string, { decision: number; qa: number; log: number }>()
+  for (const items of [live, archive]) {
+    for (const [, item] of items.entries()) {
+      const thread = counters.get(item.sessionId) ?? { decision: 1, qa: 1, log: 1 }
+      thread[item.kind] = Math.max(thread[item.kind], item.number + 1)
+      counters.set(item.sessionId, thread)
+    }
+  }
+  for (const [sessionId, thread] of domain.table('threads').entries()) {
+    const counter = counters.get(sessionId)
+    if (counter === undefined) continue
+    if (counter.decision <= thread.next.decision && counter.qa <= thread.next.qa && counter.log <= thread.next.log) continue
+    await domain.table('threads').put(sessionId, {
+      ...thread, next: {
+        decision: Math.max(thread.next.decision, counter.decision),
+        qa: Math.max(thread.next.qa, counter.qa),
+        log: Math.max(thread.next.log, counter.log),
+      },
+    })
   }
   if (domain.global.get().archiveMigration !== 0) return
   for (const [id, item] of [...live.entries()]) {

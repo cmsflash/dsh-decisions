@@ -5,6 +5,7 @@ import { ToolContextUnavailableError, type ToolRunContext } from '@deepseek-ai/d
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { DecisionsError } from '../errors.ts'
 import { isArchived } from '../archive.ts'
+import { archiveMutationSentence } from '../archive.ts'
 import { formatLabel } from '../labels.ts'
 import { describeState, optionsPhrase, quote } from '../render.ts'
 import { formatInstant, parseInstant, timeFormatProblem } from '../time.ts'
@@ -91,12 +92,12 @@ export function requireItem(store: DecisionStore, sessionId: SessionId, label: s
  * @param label - a label the model gave.
  * @returns the decision and its label as the store writes it; throws `DECISIONS_UNKNOWN_LABEL` otherwise.
  */
-export function requireDecision(store: DecisionStore, sessionId: SessionId, label: string): { item: DecisionRecord; label: string } {
+export function requireDecision(store: DecisionStore, sessionId: SessionId, label: string, allowArchived = false): { item: DecisionRecord; label: string } {
   const { item, entryIndex } = requireItem(store, sessionId, label)
   if (item.kind !== 'decision' || entryIndex !== undefined) {
     throw new DecisionsError(`${label.trim()} is not a decision. List decisions with read_decisions.`, 'DECISIONS_UNKNOWN_LABEL')
   }
-  requireNotArchived(store, item)
+  if (!allowArchived) requireNotArchived(store, item)
   return { item, label: labelOf(store, item) }
 }
 
@@ -104,7 +105,7 @@ export function requireDecision(store: DecisionStore, sessionId: SessionId, labe
 export function requireNotArchived(store: DecisionStore, item: ItemRecord): void {
   if (isArchived(item)) {
     throw new DecisionsError(
-      `${labelOf(store, item)} is archived; restore it from the Archived list before changing it.`, 'DECISIONS_ARCHIVED',
+      archiveMutationSentence(labelOf(store, item), item.archivedReason), 'DECISIONS_ARCHIVED',
     )
   }
 }
@@ -185,7 +186,7 @@ export function notQuestion(label: string): never {
  */
 export function requireLive(item: DecisionRecord | QaFamilyRecord, entryIndex: number | undefined, label: string, timeZone: string): void {
   if (isArchived(item)) {
-    throw new DecisionsError(`${label} is archived; restore it from the Archived list before changing it.`, 'DECISIONS_ARCHIVED')
+    throw new DecisionsError(archiveMutationSentence(label, item.archivedReason), 'DECISIONS_ARCHIVED')
   }
   const entries = item.kind === 'decision' ? item.followUps : item.entries
   const droppedAt = item.state === 'dropped' ? item.updatedAt : entries.find(entry => entry.index === entryIndex)?.dropped?.at

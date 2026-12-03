@@ -80,12 +80,12 @@
       "format": "esm"
     },
     "src/client/data/actions.ts": {
-      "bytes": 2162,
+      "bytes": 1957,
       "imports": [],
       "format": "esm"
     },
     "src/client/data/catalog.ts": {
-      "bytes": 9082,
+      "bytes": 9220,
       "imports": [
         {
           "path": "@deepseek-ai/dsh-client-store",
@@ -100,30 +100,34 @@
       "imports": [],
       "format": "esm"
     },
+    "src/client/shared/archive-failure.ts": {
+      "bytes": 1304,
+      "imports": [],
+      "format": "esm"
+    },
     "src/client/data/archive.ts": {
-      "bytes": 8148,
+      "bytes": 11404,
       "imports": [
         {
           "path": "src/client/archive/state.ts",
           "kind": "import-statement",
           "original": "../archive/state.ts"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         }
       ],
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 5057,
-      "imports": [
-        {
-          "path": "src/client/data/catalog.ts",
-          "kind": "import-statement",
-          "original": "./catalog.ts"
-        }
-      ],
+      "bytes": 5551,
+      "imports": [],
       "format": "esm"
     },
     "src/client/contract.ts": {
-      "bytes": 8384,
+      "bytes": 8396,
       "imports": [],
       "format": "esm"
     },
@@ -222,7 +226,7 @@
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 5795,
+      "bytes": 5551,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -274,10 +278,55 @@
       "format": "esm"
     },
     "src/client/shared/archive-focus.ts": {
-      "bytes": 2415,
+      "bytes": 2509,
       "imports": [
         {
           "path": "react",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
+    "src/client/shared/swallowClicks.ts": {
+      "bytes": 1201,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/client/shared/ArchiveButton.module.css": {
+      "bytes": 823,
+      "imports": []
+    },
+    "src/client/shared/ArchiveButton.tsx": {
+      "bytes": 2917,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/shared/swallowClicks.ts",
+          "kind": "import-statement",
+          "original": "./swallowClicks.ts"
+        },
+        {
+          "path": "src/client/shared/archive-focus.ts",
+          "kind": "import-statement",
+          "original": "./archive-focus.ts"
+        },
+        {
+          "path": "src/client/shared/ArchiveButton.module.css",
+          "kind": "import-statement",
+          "original": "./ArchiveButton.module.css"
+        },
+        {
+          "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
         }
@@ -315,7 +364,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 11624,
+      "bytes": 12077,
       "imports": [
         {
           "path": "react",
@@ -351,6 +400,21 @@
           "path": "src/client/shared/archive-focus.ts",
           "kind": "import-statement",
           "original": "../shared/archive-focus.ts"
+        },
+        {
+          "path": "src/client/shared/swallowClicks.ts",
+          "kind": "import-statement",
+          "original": "../shared/swallowClicks.ts"
+        },
+        {
+          "path": "src/client/shared/ArchiveButton.tsx",
+          "kind": "import-statement",
+          "original": "../shared/ArchiveButton.tsx"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         },
         {
           "path": "src/client/shared/words.ts",
@@ -391,56 +455,11 @@
       ],
       "format": "esm"
     },
-    "src/client/shared/swallowClicks.ts": {
-      "bytes": 1201,
-      "imports": [],
-      "format": "esm"
-    },
     "src/client/shared/useHeldTop.ts": {
       "bytes": 4837,
       "imports": [
         {
           "path": "react",
-          "kind": "import-statement",
-          "external": true
-        }
-      ],
-      "format": "esm"
-    },
-    "src/client/shared/ArchiveButton.module.css": {
-      "bytes": 823,
-      "imports": []
-    },
-    "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 2756,
-      "imports": [
-        {
-          "path": "react",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "src/client/shared/swallowClicks.ts",
-          "kind": "import-statement",
-          "original": "./swallowClicks.ts"
-        },
-        {
-          "path": "src/client/shared/archive-focus.ts",
-          "kind": "import-statement",
-          "original": "./archive-focus.ts"
-        },
-        {
-          "path": "src/client/shared/ArchiveButton.module.css",
-          "kind": "import-statement",
-          "original": "./ArchiveButton.module.css"
-        },
-        {
-          "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
         }
@@ -525,12 +544,17 @@
       "format": "esm"
     },
     "src/client/decisions/item-actions.ts": {
-      "bytes": 3843,
+      "bytes": 3819,
       "imports": [
         {
           "path": "src/client/shared/timeZone.ts",
           "kind": "import-statement",
           "original": "../shared/timeZone.ts"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         }
       ],
       "format": "esm"
@@ -567,7 +591,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 6281,
+      "bytes": 6572,
       "imports": [
         {
           "path": "react",
@@ -598,6 +622,11 @@
           "path": "src/client/shared/ArchiveButton.tsx",
           "kind": "import-statement",
           "original": "../shared/ArchiveButton.tsx"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         },
         {
           "path": "src/client/shared/words.ts",
@@ -643,7 +672,7 @@
       "format": "esm"
     },
     "src/client/decisions/view-store.ts": {
-      "bytes": 2204,
+      "bytes": 2202,
       "imports": [
         {
           "path": "@deepseek-ai/dsh-client-store",
@@ -654,7 +683,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 9722,
+      "bytes": 9865,
       "imports": [
         {
           "path": "react",
@@ -761,7 +790,7 @@
       "format": "esm"
     },
     "src/client/locales/archive.ts": {
-      "bytes": 7146,
+      "bytes": 10304,
       "imports": [],
       "format": "esm"
     },
@@ -848,7 +877,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 7660,
+      "bytes": 7713,
       "imports": [
         {
           "path": "react",
@@ -911,6 +940,11 @@
           "original": "../shared/ArchiveButton.tsx"
         },
         {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
@@ -919,7 +953,7 @@
       "format": "esm"
     },
     "src/client/qa/qa.module.css": {
-      "bytes": 3246,
+      "bytes": 3061,
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
@@ -964,7 +998,7 @@
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 6113,
+      "bytes": 6198,
       "imports": [
         {
           "path": "react",
@@ -990,6 +1024,11 @@
           "path": "src/client/qa/QaEntries.tsx",
           "kind": "import-statement",
           "original": "../qa/QaEntries.tsx"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         },
         {
           "path": "src/client/page/page.module.css",
@@ -1223,7 +1262,7 @@
       "format": "esm"
     },
     "src/client/qa/QaFamily.tsx": {
-      "bytes": 3074,
+      "bytes": 3442,
       "imports": [
         {
           "path": "react",
@@ -1239,6 +1278,11 @@
           "path": "src/client/shared/timeZone.ts",
           "kind": "import-statement",
           "original": "../shared/timeZone.ts"
+        },
+        {
+          "path": "src/client/shared/archive-failure.ts",
+          "kind": "import-statement",
+          "original": "../shared/archive-failure.ts"
         },
         {
           "path": "src/client/qa/QaEntries.tsx",
@@ -1259,7 +1303,7 @@
       "format": "esm"
     },
     "src/client/qa/QaView.tsx": {
-      "bytes": 6365,
+      "bytes": 6391,
       "imports": [
         {
           "path": "react",
@@ -1346,7 +1390,7 @@
       "format": "esm"
     },
     "src/client/mount.ts": {
-      "bytes": 3036,
+      "bytes": 3071,
       "imports": [
         {
           "path": "src/client/data/actions.ts",
@@ -1423,7 +1467,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 124160
+      "bytes": 128229
     },
     "lib/client.js": {
       "imports": [
@@ -1493,26 +1537,6 @@
           "external": true
         },
         {
-          "path": "react/jsx-runtime",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react/jsx-runtime",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
           "path": "react",
           "kind": "require-call",
           "external": true
@@ -1524,6 +1548,26 @@
         },
         {
           "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -1709,19 +1753,22 @@
           "bytesInOutput": 10998
         },
         "src/client/data/actions.ts": {
-          "bytesInOutput": 1660
+          "bytesInOutput": 1474
         },
         "src/client/data/catalog.ts": {
-          "bytesInOutput": 5225
+          "bytesInOutput": 5232
         },
         "src/client/archive/state.ts": {
           "bytesInOutput": 204
         },
+        "src/client/shared/archive-failure.ts": {
+          "bytesInOutput": 586
+        },
         "src/client/data/archive.ts": {
-          "bytesInOutput": 6969
+          "bytesInOutput": 10086
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 3701
+          "bytesInOutput": 4210
         },
         "src/client/contract.ts": {
           "bytesInOutput": 42
@@ -1739,7 +1786,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 7963
+          "bytesInOutput": 8106
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4281
@@ -1751,7 +1798,7 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10216
+          "bytesInOutput": 10438
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1769,7 +1816,16 @@
           "bytesInOutput": 345
         },
         "src/client/shared/archive-focus.ts": {
-          "bytesInOutput": 1386
+          "bytesInOutput": 1480
+        },
+        "src/client/shared/swallowClicks.ts": {
+          "bytesInOutput": 424
+        },
+        "src/client/shared/ArchiveButton.tsx": {
+          "bytesInOutput": 1737
+        },
+        "src/client/shared/ArchiveButton.module.css": {
+          "bytesInOutput": 68
         },
         "src/client/shared/safeUrl.ts": {
           "bytesInOutput": 220
@@ -1784,19 +1840,10 @@
           "bytesInOutput": 272
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 4693
-        },
-        "src/client/shared/swallowClicks.ts": {
-          "bytesInOutput": 424
+          "bytesInOutput": 4852
         },
         "src/client/shared/useHeldTop.ts": {
           "bytesInOutput": 2830
-        },
-        "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 1750
-        },
-        "src/client/shared/ArchiveButton.module.css": {
-          "bytesInOutput": 68
         },
         "src/client/decisions/OptionBox.tsx": {
           "bytesInOutput": 1692
@@ -1814,7 +1861,7 @@
           "bytesInOutput": 94
         },
         "src/client/decisions/item-actions.ts": {
-          "bytesInOutput": 2300
+          "bytesInOutput": 2225
         },
         "src/client/decisions/OptionList.tsx": {
           "bytesInOutput": 2081
@@ -1829,7 +1876,7 @@
           "bytesInOutput": 1136
         },
         "src/client/locales/archive.ts": {
-          "bytesInOutput": 8237
+          "bytesInOutput": 12793
         },
         "src/client/locales/decisions.ts": {
           "bytesInOutput": 20485
@@ -1850,7 +1897,7 @@
           "bytesInOutput": 8344
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 7166
+          "bytesInOutput": 7133
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1030
@@ -1862,7 +1909,7 @@
           "bytesInOutput": 391
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6444
+          "bytesInOutput": 6439
         },
         "src/client/qa/QaEntries.tsx": {
           "bytesInOutput": 1355
@@ -1886,13 +1933,13 @@
           "bytesInOutput": 471
         },
         "src/client/qa/QaView.tsx": {
-          "bytesInOutput": 6350
+          "bytesInOutput": 6388
         },
         "src/client/qa/markdown.ts": {
           "bytesInOutput": 314
         },
         "src/client/qa/QaFamily.tsx": {
-          "bytesInOutput": 2189
+          "bytesInOutput": 2335
         },
         "src/client/shared/InlineInput.tsx": {
           "bytesInOutput": 2048
@@ -1901,10 +1948,10 @@
           "bytesInOutput": 2163
         },
         "src/client/mount.ts": {
-          "bytesInOutput": 1138
+          "bytesInOutput": 1174
         }
       },
-      "bytes": 237684
+      "bytes": 246549
     }
   }
 }

@@ -5,7 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { DecisionsError } from './errors.ts'
-import { archivePage, archiveReasonOf, archivedCopy, isArchived, liveCopy, migrateArchive } from './archive.ts'
+import { archiveMutationSentence, archivePage, archiveReasonOf, archivedCopy, isArchived, liveCopy, migrateArchive } from './archive.ts'
 import { validateImport } from './import.ts'
 import { formatLabel, parseLabel } from './labels.ts'
 import { archivedItemSchema, itemSchema, threadSchema, type decisionsDomain } from './spec.ts'
@@ -95,6 +95,8 @@ export interface StoreChange {
 export interface DecisionStoreOptions {
   readonly historyRetentionDays: number
   readonly now: () => Instant
+  /** Record an archive conflict that could be recovered without losing either version. */
+  readonly log?: (message: string) => void
 }
 
 const DAY_MS = 86_400_000
@@ -137,6 +139,7 @@ function entriesOf(item: Conversation): readonly QaEntry[] {
 export class DecisionStore {
   private chain: Promise<unknown> = Promise.resolve()
   private readonly listeners = new Set<(change: StoreChange) => void>()
+  private readonly archiveOnly = new Set<DecisionItemId>()
 
   /**
    * @param domain - the opened `decisions` domain; the caller closes it.
@@ -149,7 +152,7 @@ export class DecisionStore {
 
   /** Convert existing finished records and repair archive-first moves before the store serves readers. */
   async migrate(): Promise<void> {
-    await migrateArchive(this.domain, this.options.now)
+    await migrateArchive(this.domain, this.options.now, this.options.log)
   }
 
   /**
@@ -188,7 +191,7 @@ export class DecisionStore {
    * @returns every stored item, by thread and, within a thread, in number order per kind.
    */
   allItems(): readonly ItemRecord[] {
-    return [...this.domain.table('items').entries()].map(([, item]) => item).sort((a, b) =>
+    return [...this.domain.table('items').entries()].filter(([id]) => !this.archiveOnly.has(id)).map(([, item]) => item).sort((a, b) =>
       a.sessionId.localeCompare(b.sessionId) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.number - b.number)
   }
 
@@ -245,6 +248,7 @@ export class DecisionStore {
    * @returns the live item, or `undefined` when no live item has that key.
    */
   item(id: DecisionItemId): ItemRecord | undefined {
+    if (this.archiveOnly.has(id)) return undefined
     return this.domain.table('items').get(id)
   }
 
@@ -465,6 +469,8 @@ export class DecisionStore {
    */
   setConsequence(id: DecisionItemId, status: 'acting' | 'done', text: string): Promise<DecisionRecord> {
     return this.serialize(async () => {
+      const archived = this.archivedItem(id)
+      if (archived?.kind === 'decision' && archived.archivedReason === 'done') return archived
       const before = this.decision(id)
       const label = this.label(before)
       const consequence = { status, text, at: this.options.now() }
@@ -492,6 +498,8 @@ export class DecisionStore {
    */
   closeDecision(id: DecisionItemId, reason: CloseReason, note: string): Promise<DecisionRecord> {
     return this.serialize(async () => {
+      const archived = this.archivedItem(id)
+      if (archived?.kind === 'decision' && archived.archivedReason === 'closed') return archived
       const before = this.open(id)
       const next = { ...before, state: 'closed' as const, closeReason: reason, stateNote: note, closedAt: this.options.now() }
       return await this.saveDecision(before, next, this.stamp('closed', 'thread', `${reason}: ${note}`))
@@ -598,6 +606,8 @@ export class DecisionStore {
   /** Explicitly archive one live item for the user. */
   archive(id: DecisionItemId): Promise<ArchivedItemRecord> {
     return this.serialize(async () => {
+      const archived = this.archivedItem(id)
+      if (archived !== undefined) return archived
       const before = this.known(id)
       return await this.moveToArchive(before, 'user', this.options.now())
     })
@@ -613,6 +623,8 @@ export class DecisionStore {
    */
   drop(id: DecisionItemId, by: Actor, entryIndex?: number, said?: DropSaid): Promise<ItemRecord> {
     return this.serialize(async () => {
+      const archived = this.archivedItem(id)
+      if (archived !== undefined) return archived
       const before = this.conversation(id)
       const at = said?.at ?? this.options.now()
       if (entryIndex !== undefined && entryIndex !== 0) {
@@ -648,9 +660,25 @@ export class DecisionStore {
         if (entryIndex !== undefined && entryIndex !== 0) {
           throw new DecisionsError('Restore the archived item itself, not one of its follow-ups.', 'DECISIONS_INVALID_CONTENT')
         }
+        const previousLive = this.item(id)
         const stored = this.restoreArchived(archived, by)
         await this.writeItem(stored)
-        await this.domain.table('archive').delete(id)
+        try {
+          await this.domain.table('archive').delete(id)
+        } catch (error: unknown) {
+          try {
+            if (previousLive !== undefined) await this.domain.table('items').put(id, previousLive)
+            else await this.domain.table('items').delete(id)
+          } catch (rollbackError: unknown) {
+            this.archiveOnly.add(id)
+            for (const listener of this.listeners) listener({ archivedItem: archived })
+            throw new DecisionsError(
+              `${this.label(archived)} could not be restored, and the live copy could not be undone. It will be treated as archived.`,
+              'DECISIONS_ARCHIVE_FAILED', { cause: rollbackError },
+            )
+          }
+          throw error
+        }
         for (const listener of this.listeners) listener({ item: stored })
         if (stored.kind !== 'log') await this.notice(stored.sessionId, by, 'restored', this.labels(stored))
         return stored
@@ -884,6 +912,7 @@ export class DecisionStore {
   }
 
   private async writeItem<T extends ItemRecord>(record: T): Promise<T> {
+    if (this.archiveOnly.has(record.id)) throw this.archivedRefusal(record)
     // A record that fails its schema would be moved aside at the next start; refuse it while the caller can still act.
     const checked = itemSchema.safeParse(record)
     if (!checked.success) {
@@ -913,7 +942,21 @@ export class DecisionStore {
   private async moveToArchive<T extends ItemRecord>(record: T, reason: ArchiveFields['archivedReason'], at: Instant): Promise<T & ArchiveFields> {
     const archived = archivedCopy(record, reason, at)
     await this.writeArchived(archived)
-    await this.domain.table('items').delete(record.id)
+    try {
+      await this.domain.table('items').delete(record.id)
+    } catch (error: unknown) {
+      try {
+        await this.domain.table('archive').delete(record.id)
+      } catch (rollbackError: unknown) {
+        this.archiveOnly.add(record.id)
+        for (const listener of this.listeners) listener({ archivedItem: archived })
+        throw new DecisionsError(
+          `${this.label(record)} could not move to the archive, and the archive copy could not be undone. It will be treated as archived.`,
+          'DECISIONS_ARCHIVE_FAILED', { cause: rollbackError },
+        )
+      }
+      throw error
+    }
     for (const listener of this.listeners) listener({ archivedItem: archived })
     return archived
   }
@@ -1135,9 +1178,9 @@ export class DecisionStore {
     return new DecisionsError(`${label} was dropped. Nothing recorded.`, 'DECISIONS_DROPPED')
   }
 
-  private archivedRefusal(item: ArchivedItemRecord): DecisionsError {
+  private archivedRefusal(item: ItemRecord): DecisionsError {
     return new DecisionsError(
-      `${this.label(item)} is archived; restore it from the Archived list before changing it.`, 'DECISIONS_ARCHIVED',
+      archiveMutationSentence(this.label(item), isArchived(item) ? item.archivedReason : 'user'), 'DECISIONS_ARCHIVED',
     )
   }
 

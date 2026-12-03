@@ -3,6 +3,7 @@ import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } 
 import { DecisionsError } from '../errors.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
 import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem, requireNotArchived } from './shared.ts'
+import { isArchived } from '../archive.ts'
 
 /** Name the model calls the tool by. */
 export const DROP_ITEMS = 'drop_items'
@@ -28,29 +29,35 @@ async function drop(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{
   const said = compact({ words: args.words, at: parseTime('at', args.at) })
   const targets = args.ids.map((id) => {
     const found = requireItem(deps.store, sessionId, id)
-    requireNotArchived(deps.store, found.item)
     if (found.item.kind === 'log') {
+      requireNotArchived(deps.store, found.item)
       throw new DecisionsError(
         `${labelOf(deps.store, found.item)} is a logged call, not a decision or a question.`, 'DECISIONS_UNKNOWN_LABEL',
       )
     }
     const whole = found.entryIndex === undefined
     const entries = found.item.kind === 'decision' ? found.item.followUps : found.item.entries
-    const gone = whole ? found.item.state === 'dropped' : entries.some(entry => entry.index === found.entryIndex && entry.dropped !== undefined)
+    const gone = whole
+      ? found.item.state === 'dropped' || isArchived(found.item)
+      : entries.some(entry => entry.index === found.entryIndex && found.item.kind !== 'log' && entry.dropped !== undefined)
     return { ...found, whole, gone, label: labelOf(deps.store, found.item, whole ? undefined : found.entryIndex) }
   })
   const fresh = targets.filter(target => !target.gone)
   for (const target of fresh) await deps.store.drop(target.item.id, 'thread', target.entryIndex, said)
-  const already = targets.filter(target => target.gone).map(target => target.label)
+  const alreadyItems = targets.filter(target => target.gone)
+  const already = alreadyItems.map(target => target.label)
   const phrases = fresh.map((target) => {
     if (target.item.kind !== 'qa' || !target.whole) return target.label
     const followUps = target.item.entries.filter(entry => entry.index > 0 && entry.dropped === undefined)
       .map(entry => labelOf(deps.store, target.item, entry.index))
     return followUps.length === 0 ? target.label : `${target.label} (with ${followUps.join(', ')})`
   })
+  const repeats = already.length === 0 ? [] : [`${listed(already)} ${already.length === 1 ? 'was' : 'were'} already ${
+    alreadyItems.every(target => isArchived(target.item) && target.item.kind !== 'log' && target.item.state !== 'dropped') ? 'archived' : 'dropped'
+  }. Nothing changed${phrases.length === 0 ? '' : ' there'}.`]
   const sentences = [
     ...phrases.length === 0 ? [] : [`Dropped ${listed(phrases)}.`],
-    ...already.length === 0 ? [] : [`${listed(already)} ${already.length === 1 ? 'was' : 'were'} already dropped. Nothing changed${phrases.length === 0 ? '' : ' there'}.`],
+    ...repeats,
   ]
   return await finish(deps.store, sessionId, sentences.join(' '), deps.timeZone)
 }

@@ -57,14 +57,14 @@ export function content(overrides: Partial<DecisionContentInput> = {}): Decision
   }
 }
 
-async function open(root: string, clock: Clock, historyRetentionDays: number, live: Set<Context>): Promise<StoreFixture> {
+async function open(root: string, clock: Clock, historyRetentionDays: number, live: Set<Context>, log?: (message: string) => void): Promise<StoreFixture> {
   const ctx = new Context()
   live.add(ctx)
   await ctx.plugin(Storage)
   await ctx.plugin(StorageJson, { root })
   await ctx.plugin(StorageDomain, { backend: 'json' })
   const domain = await ctx.storageDomain.open(decisionsDomain)
-  const store = new DecisionStore(domain, { historyRetentionDays, now: clock.now })
+  const store = new DecisionStore(domain, { historyRetentionDays, now: clock.now, ...log === undefined ? {} : { log } })
   await store.migrate()
   return {
     store,
@@ -77,7 +77,7 @@ async function open(root: string, clock: Clock, historyRetentionDays: number, li
       await domain.close()
       live.delete(ctx)
       await ctx.fiber.dispose()
-      return await open(root, clock, historyRetentionDays, live)
+      return await open(root, clock, historyRetentionDays, live, log)
     },
   }
 }
@@ -87,12 +87,12 @@ async function open(root: string, clock: Clock, historyRetentionDays: number, li
  * @param options - retention and the clock's start.
  * @returns the store, its domain and the clock.
  */
-export async function openStore(options: { historyRetentionDays?: number; start?: Instant } = {}): Promise<StoreFixture> {
+export async function openStore(options: { historyRetentionDays?: number; start?: Instant; log?: (message: string) => void } = {}): Promise<StoreFixture> {
   const root = await mkdtemp(join(tmpdir(), 'dsh-decisions-store-'))
   const live = new Set<Context>()
   onTestFinished(async () => {
     for (const ctx of live) await ctx.fiber.dispose()
     await rm(root, { recursive: true, force: true })
   })
-  return await open(root, clockAt(options.start), options.historyRetentionDays ?? 30, live)
+  return await open(root, clockAt(options.start), options.historyRetentionDays ?? 30, live, options.log)
 }

@@ -156,6 +156,7 @@ export class Delivery {
   async answer(request: AnswerRequest): Promise<AnswerResult> {
     this.ready()
     const item = this.decision(request.itemId)
+    if (this.store.archivedItem(item.id) !== undefined) return { outcome: 'not_open', item }
     const words = wordsOf(request)
     if (item.state !== 'open') return { outcome: 'not_open', item }
     if (request.revision !== item.revision) return { outcome: 'stale', item }
@@ -225,6 +226,7 @@ export class Delivery {
   async followUp(request: FollowUpRequest): Promise<QuestionResult> {
     this.ready()
     const item = this.conversation(request.itemId)
+    if (this.store.archivedItem(item.id) !== undefined) return { outcome: 'not_open', item }
     const question = questionOf(request.text)
     if (item.state === 'dropped') return { outcome: 'not_open', item }
     if (this.archived(item.sessionId)) return { outcome: 'archived', item }

@@ -11,6 +11,8 @@ export interface ArchiveButtonProps {
     readonly onArchive: () => Promise<boolean>;
     readonly onEmpty: () => void;
 }
+/** Resolve the list whose controls need the removal guard. @param element - the clicked control. @returns the containing view or page, or the element itself. */
+export declare function archiveRootOf(element: HTMLElement): HTMLElement;
 /**
  * Render the shared archive glyph as an always-visible button, guarding the list against the row that moves under the pointer.
  * @param props - the item identity, accessible label, pending state and callbacks.

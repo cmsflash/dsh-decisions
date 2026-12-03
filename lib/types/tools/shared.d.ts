@@ -60,7 +60,7 @@ export declare function requireItem(store: DecisionStore, sessionId: SessionId, 
  * @param label - a label the model gave.
  * @returns the decision and its label as the store writes it; throws `DECISIONS_UNKNOWN_LABEL` otherwise.
  */
-export declare function requireDecision(store: DecisionStore, sessionId: SessionId, label: string): {
+export declare function requireDecision(store: DecisionStore, sessionId: SessionId, label: string, allowArchived?: boolean): {
     item: DecisionRecord;
     label: string;
 };

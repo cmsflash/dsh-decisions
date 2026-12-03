@@ -112,7 +112,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
   readonly openFile?: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink: (url: string) => void
   readonly state: ArchiveListState
-  readonly onRestore: (itemId: DecisionItemId, anchor?: HTMLElement) => void
+  readonly onRestore: (itemId: DecisionItemId, anchor: HTMLElement) => void
 }): ReactElement | null {
   const [expanded, setExpanded] = useState(false)
   const label = `${letter}${record.number}`
@@ -199,11 +199,11 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
     if (state.errorPage === 'next') props.more()
     else props.open()
   }
-  const restore = (itemId: DecisionItemId, anchor?: HTMLElement): void => {
-    const root = anchor === undefined ? undefined : archiveRootOf(anchor)
+  const restore = (itemId: DecisionItemId, anchor: HTMLElement): void => {
+    const root = archiveRootOf(anchor)
     void props.restore(itemId).then((restored) => {
       if (!restored) return
-      if (root !== undefined) swallowClicks(root)
+      swallowClicks(root)
       setPendingFocus(itemId)
     })
   }

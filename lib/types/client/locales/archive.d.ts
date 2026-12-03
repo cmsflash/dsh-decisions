@@ -7,12 +7,16 @@ export declare const en: {
     'archive.pageCounted': string;
     'archive.loading': string;
     'archive.loadError': string;
+    'archive.thread': string;
+    'archive.sessionMissing': string;
+    'archive.refused': string;
     'archive.retry': string;
     'archive.more': string;
     'archive.restore': string;
     'archive.restoreShort': string;
     'archive.action': string;
     'archive.failed': string;
+    'archive.restoreFailed': string;
     'archive.reason.done': string;
     'archive.reason.closed': string;
     'archive.reason.dropped': string;

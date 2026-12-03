@@ -12,6 +12,7 @@ import { dictionaries } from '../../src/client/locales/index.ts'
 import { archivedDecision, archivedQa, archiveState } from './archive-fixtures.client.ts'
 import { answer } from './view-interactive-fixtures.client.ts'
 import { followUp, OTHER, SID } from './view-read-fixtures.client.ts'
+import { archiveFailureMessage } from '../../src/client/shared/archive-failure.ts'
 
 const t = makeTranslate(dictionaries.en)
 const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
@@ -57,6 +58,12 @@ it('is absent when unsupported or empty, closed by default, and loads only after
   const empty = bench(archiveState())
   expect(empty.view.container.textContent).toBe('')
   cleanup()
+  const exhausted = bench(archiveState({ total: 1, status: 'ready' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  expect(exhausted.view.container.textContent).toBe('')
+  exhausted.view.unmount()
+  expect(exhausted.close).toHaveBeenCalledOnce()
+  cleanup()
   const b = bench(archiveState({ total: 2, status: 'loading' }))
   const disclosure = screen.getByRole('button', { name: 'Archived (2)' })
   expect(disclosure.getAttribute('aria-expanded')).toBe('false')
@@ -77,6 +84,14 @@ it('stays absent before a keyed archive snapshot exists', () => {
   const b = bench(archiveState({ total: 1 }), { missingSource: true })
   expect(b.view.container.textContent).toBe('')
   expect(b.open).not.toHaveBeenCalled()
+})
+
+it('maps archive failures to their localized session, refusal, archive and read messages', () => {
+  expect(archiveFailureMessage(t, 'session/not-found', 'D1', 'load')).toBe(t('archive.sessionMissing'))
+  expect(archiveFailureMessage(t, 'gateway/bad-request', 'D1', 'load')).toBe(t('archive.loadError'))
+  expect(archiveFailureMessage(t, 'DECISIONS_ARCHIVED', 'D1', 'archive')).toBe(t('archive.refused'))
+  expect(archiveFailureMessage(t, undefined, 'D1', 'archive')).toBe(t('archive.failed', { label: 'D1' }))
+  expect(archiveFailureMessage(t, undefined, 'D1', 'restore')).toBe(t('archive.loadError'))
 })
 
 it('renders a done decision as the same read-only document with its carried-out answer and no second action', () => {

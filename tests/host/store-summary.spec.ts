@@ -15,6 +15,9 @@ it('gives an open decision to the user, to the thread while a follow-up is unans
   await store.addFollowUp(decision.id, { question: 'And then?', askedIn: 'view' })
   expect(moveOf(await store.drop(decision.id, 'user', 2))).toBe('user')
   expect(moveOf(await store.rewriteDecision(decision.id, {}, { waitingOn: 'Atlas rollout' }))).toBe('report')
+  const projected = summaryOf(store.item(decision.id)!, store.thread(one)!)
+  expect(projected).toMatchObject({ move: 'report' })
+  expect(moveOf(projected!)).toBe('report')
 })
 
 it('gives an answered decision to the thread until it reports done, and a settled one to nobody', async () => {
