@@ -20,6 +20,7 @@ export interface ArchivedItemsProps {
     readonly close: () => void;
     readonly more: () => void;
     readonly restore: (itemId: DecisionItemId) => Promise<boolean>;
+    readonly focusRestored?: ((itemId: DecisionItemId) => void) | undefined;
     readonly t: TranslateNS<'decisions'>;
     readonly letterFor: (sessionId: SessionId) => string;
     readonly groups?: (items: readonly ArchivedItemRecord[]) => readonly ArchiveGroup[];

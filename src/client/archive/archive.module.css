@@ -138,6 +138,11 @@
 }
 
 @media (pointer: coarse) {
+  .recordHeading > .action:last-child {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+  }
+
   .disclosure,
   .recordToggle,
   .action,

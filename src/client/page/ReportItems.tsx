@@ -1,9 +1,12 @@
 /** Open items of nested Reports below a Manager's own Decisions view. */
 import { useState, type ReactElement } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { DecisionItemId } from '../../host/types.ts'
 import type { ViewExtensionProps, ViewExtensionRuntime } from '../contract.ts'
 import { ExpandedDecision } from './DecisionRows.tsx'
+import { ItemDocument } from '../shared/ItemMarkdown.tsx'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { pageThreadTitle, reportGroups, seenWith } from './model.ts'
 import css from './page.module.css'
 
@@ -16,6 +19,27 @@ function face(runtime: ViewExtensionRuntime) {
   }
 }
 
+function ReportArchive({ runtime, sessionId, letter, localFocus }: {
+  readonly runtime: ViewExtensionRuntime
+  readonly sessionId: SessionId
+  readonly letter: string
+  readonly localFocus: (itemId: DecisionItemId) => void
+}): ReactElement | null {
+  const hasArchives = runtime.archives(sessionId, state => (state?.total ?? 0) > 0)
+  if (!runtime.requests.archivedSupported || !hasArchives) return null
+  return (
+    <div className={css.expanded}><ItemDocument>
+      <ArchivedItems scope={{ kind: 'decision', sessionId }} supported
+        useArchive={selector => runtime.archives(sessionId, selector)}
+        open={() => { runtime.openArchive(sessionId) }} close={() => { runtime.closeArchive(sessionId) }}
+        more={() => { runtime.moreArchive(sessionId) }} restore={itemId => runtime.restoreArchive(sessionId, itemId)}
+        t={runtime.t} letterFor={() => letter}
+        openItem={runtime.openItem} openFile={runtime.openFile} openExternalLink={runtime.openExternalLink}
+        focusRestored={runtime.focusRestored ?? localFocus} />
+    </ItemDocument></div>
+  )
+}
+
 function ReportPanel({ sessionId, runtime }: {
   readonly sessionId: SessionId
   readonly runtime: ViewExtensionRuntime
@@ -24,6 +48,7 @@ function ReportPanel({ sessionId, runtime }: {
   const workspaces = runtime.workspaces(state => state)
   const catalog = runtime.catalog(state => state)
   const sessions = runtime.sessions(state => state)
+  const localFocus = useArchiveFocus().focusRestored
   const [listedSessions, setListedSessions] = useState<ReadonlySet<SessionId>>(new Set())
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
   if (!enabled) return null
@@ -48,14 +73,8 @@ function ReportPanel({ sessionId, runtime }: {
               <ExpandedDecision key={item.id} summary={item} {...face(runtime)}
                 focusArchive={() => { runtime.focusArchive(group.sessionId) }} />
             ))}
-            {runtime.requests.archivedSupported && (
-              <ArchivedItems scope={{ kind: 'decision', sessionId: group.sessionId }} supported
-                useArchive={selector => runtime.archives(group.sessionId, selector)}
-                open={() => { runtime.openArchive(group.sessionId) }} close={() => { runtime.closeArchive(group.sessionId) }}
-                more={() => { runtime.moreArchive(group.sessionId) }} restore={itemId => runtime.restoreArchive(group.sessionId, itemId)}
-                t={runtime.t} letterFor={() => catalog.threads.get(group.sessionId)?.letters.decision ?? 'D'}
-                openItem={runtime.openItem} openFile={runtime.openFile} openExternalLink={runtime.openExternalLink} />
-            )}
+            <ReportArchive runtime={runtime} sessionId={group.sessionId}
+              letter={catalog.threads.get(group.sessionId)?.letters.decision ?? 'D'} localFocus={localFocus} />
           </section>
         )
       })}

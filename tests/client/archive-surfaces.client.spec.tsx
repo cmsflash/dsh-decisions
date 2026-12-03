@@ -8,17 +8,24 @@ import { DecisionsView, type DecisionsViewProps } from '../../src/client/decisio
 import { createDecisionsViewStore } from '../../src/client/decisions/view-store.ts'
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
+import { ReportItems } from '../../src/client/page/ReportItems.tsx'
 import { QaView, type QaViewProps } from '../../src/client/qa/QaView.tsx'
 import type { ArchiveKind, ArchiveListState, CatalogState, DecisionsActions, ThreadBodiesState } from '../../src/client/contract.ts'
 import type { DecisionItemId, ItemRecord } from '../../src/host/types.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { ArchiveButton } from '../../src/client/shared/ArchiveButton.tsx'
 import { archivedDecision, archivedQa, archiveDeps } from './archive-fixtures.client.ts'
-import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, pageBench } from './global-page-fixtures.client.tsx'
+import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, pageBench, extensionBench } from './global-page-fixtures.client.tsx'
 import { qaFamily } from './qa-view-fixtures.client.ts'
-import { decision, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
+import { decision, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 
 const t = makeTranslate(dictionaries.en)
+
+function noSnapshot(_key: string): ArchiveListState | undefined
+function noSnapshot<S>(_key: string, selector: (state: ArchiveListState | undefined) => S): S | undefined
+function noSnapshot<S>(_key: string, selector?: (state: ArchiveListState | undefined) => S): S | ArchiveListState | undefined {
+  return selector?.(undefined)
+}
 
 function viewBench(kind: ArchiveKind) {
   const item: ItemRecord = kind === 'decision' ? decision(1) : qaFamily(1)
@@ -149,4 +156,46 @@ it('uses a next bare archive control itself when there is no item ancestor', asy
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
   await vi.waitFor(() => { expect(onArchive).toHaveBeenCalledOnce() })
   expect(onEmpty).not.toHaveBeenCalled()
+})
+
+it.each(['decision', 'qa'] as const)('omits archive content for unsupported or absent hooks in the %s view and global page', kind => {
+  const b = viewBench(kind)
+  const props = { ...b.props, useArchive: undefined }
+  b.view.unmount()
+  render(kind === 'decision' ? <DecisionsView {...props as never as DecisionsViewProps} /> : <QaView {...props as never as QaViewProps} />)
+  expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
+  cleanup()
+  const noSourceProps = { ...b.props, useArchive: bindSnapshotSelector(createSnapshotStore<ArchiveListState | undefined>(undefined)) }
+  render(kind === 'decision'
+    ? <DecisionsView {...noSourceProps as never as DecisionsViewProps} />
+    : <QaView {...noSourceProps as never as QaViewProps} />)
+  expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
+  cleanup()
+
+  const page = globalBench(kind)
+  render(<DecisionsPage {...{ ...page.props, useArchive: noSnapshot }} />)
+  if (kind === 'qa') fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.queryByRole('button', { name: 'Archived items (1)' })).toBeNull()
+})
+
+it('keeps Reports closed when archive controls are unsupported', () => {
+  const b = extensionBench({ ...EMPTY_WORKSPACES, sessionParents: { [OTHER]: SID } })
+  b.preferences.set(SID, true)
+  b.catalog.set({
+    status: 'ready', threads: new Map(),
+    itemsBySession: new Map([
+      [OTHER, [summary(1, { sessionId: OTHER })]],
+    ]),
+  })
+  b.setBodies(OTHER, [decision(1, { sessionId: OTHER })])
+  b.archive.state.set({ ...b.archive.state.getSnapshot(), total: 1, items: [archivedDecision(1, { sessionId: OTHER })] })
+  const runtime = { ...b.runtime, requests: { ...b.runtime.requests, archivedSupported: false }, archives: noSnapshot }
+  render(<ReportItems sessionId={SID} view="decisions" runtime={runtime} />)
+  expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
+  cleanup()
+  const owner = vi.fn()
+  render(<ReportItems sessionId={SID} view="decisions" runtime={{
+    ...runtime, archives: b.runtime.archives, requests: { ...runtime.requests, archivedSupported: true }, focusRestored: owner,
+  }} />)
+  expect(screen.getByRole('button', { name: 'Archived (1)' })).toBeTruthy()
 })

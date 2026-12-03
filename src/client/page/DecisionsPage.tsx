@@ -78,14 +78,17 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
     refresh: props.refresh, openItem: props.openItem, openFile: props.openFile, openExternalLink: props.openExternalLink, t,
     focusArchive: archiveFocus.focusArchive,
   }
-  const archiveFor = (kind: ArchiveKind): ReactElement | null => props.requests.archivedSupported ? (
-    <ArchivedItems scope={{ kind }} supported={props.requests.archivedSupported} useArchive={selector => props.useArchive(kind, selector)}
+  const archiveFor = (kind: ArchiveKind): ReactElement | null => {
+    const hasArchives = props.useArchive?.(kind, state => (state?.total ?? 0) > 0) ?? false
+    if (!props.requests.archivedSupported || !hasArchives) return null
+    return <div className={css.summaryRow}><ArchivedItems scope={{ kind }} supported={props.requests.archivedSupported} useArchive={selector => props.useArchive(kind, selector)}
       open={() => { props.openArchive(kind) }} close={() => { props.closeArchive(kind) }} more={() => { props.moreArchive(kind) }}
       restore={itemId => props.restoreArchive(kind, itemId)} t={t}
       letterFor={sessionId => catalog.threads.get(sessionId)?.letters[kind] ?? (kind === 'decision' ? 'D' : 'Q')}
       groups={items => archivedItemGroups(items, sessions, workspaces.sessionParents ?? {})}
-      openItem={props.openItem} openFile={props.openFile} openExternalLink={props.openExternalLink} />
-  ) : null
+       openItem={props.openItem} openFile={props.openFile} openExternalLink={props.openExternalLink}
+       focusRestored={archiveFocus.focusRestored} /></div>
+  }
   const titleOf = (sessionId: SessionId): string => pageThreadTitle(sessions, sessionId)
   return (
     <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">

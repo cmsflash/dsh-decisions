@@ -20,6 +20,7 @@ import { dictionaries } from '../../src/client/locales/index.ts'
 import { decision, followUp, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 import { archiveDeps } from './archive-fixtures.client.ts'
 import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
+import { diagramCount, FOLLOWUP_MERMAID_FENCE, MERMAID_FENCE, startMermaidObserver } from './mermaid-observer.fixture.ts'
 
 afterEach(() => {
   cleanup()
@@ -396,4 +397,26 @@ it('injects one thread\'s sources, its title, the requests, a refresh and a link
 it('renders a local Markdown image in a decision and falls back to its alt text on failure', async () => {
   bench(ready(thread(decision(1, { context: IMAGE_MARKDOWN }))))
   await assertLocalImage(document.querySelector('[data-decision="D1"]')!)
+})
+
+it('renders Mermaid in a decision and a follow-up with the installed observer', async () => {
+  const observer = await startMermaidObserver()
+  bench(ready(thread(decision(1, {
+    context: MERMAID_FENCE,
+    followUps: [followUp(1, { answer: FOLLOWUP_MERMAID_FENCE, answeredAt: '2026-11-28T12:00:00.000Z' })],
+  }))))
+  const row = document.querySelector('[data-decision="D1"]')!
+  await vi.waitFor(() => { expect(diagramCount(row)).toBe(2) })
+  expect(observer.render).toHaveBeenCalledTimes(2)
+})
+
+it('keeps a fenced option literal and outside Mermaid enhancement', async () => {
+  const observer = await startMermaidObserver()
+  bench(ready(thread(decision(1, { options: [{ letter: 'A', text: MERMAID_FENCE }] }))))
+  const option = document.querySelector('[data-option="A"]')!
+  expect(option.textContent).toContain('```mermaid')
+  expect(option.textContent).toContain('graph LR')
+  expect(option.querySelector('.md-code-block')).toBeNull()
+  expect(diagramCount(option)).toBe(0)
+  expect(observer.render).not.toHaveBeenCalled()
 })

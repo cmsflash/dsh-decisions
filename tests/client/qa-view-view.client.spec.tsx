@@ -16,6 +16,7 @@ import { browserTimeZone } from '../../src/client/shared/timeZone.ts'
 import { decision, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 import { qaEntry, qaFamily } from './qa-view-fixtures.client.ts'
 import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
+import { diagramCount, MERMAID_FENCE, startMermaidObserver } from './mermaid-observer.fixture.ts'
 
 afterEach(() => {
   cleanup()
@@ -275,4 +276,11 @@ it('says where a relayed family and a relayed follow-up came from, in the questi
 it('renders a local Markdown image in a Q&A answer and falls back to its alt text on failure', async () => {
   bench(ready(thread(qaFamily(1, { entries: [qaEntry(0, { answer: IMAGE_MARKDOWN })] }))))
   await assertLocalImage(document.querySelector('[data-qa="Q1"]')!)
+})
+
+it('renders Mermaid in a Q&A answer with the installed observer', async () => {
+  await startMermaidObserver()
+  bench(ready(thread(qaFamily(1, { entries: [qaEntry(0, { answer: MERMAID_FENCE })] }))))
+  const family = document.querySelector('[data-qa="Q1"]')!
+  await vi.waitFor(() => { expect(diagramCount(family)).toBe(1) })
 })

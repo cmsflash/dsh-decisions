@@ -51,6 +51,7 @@ export function QaView(props: QaViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(identity)
   const archived = props.useWorkspaces(state => state.archivedSessionIds.includes(sessionId))
+  const archiveCount = props.useArchive?.(state => state?.total ?? 0) ?? 0
   const liveCount = props.useCatalog(state => liveQuestions(state, sessionId, archived).length)
   const stale = props.useCatalog(state => state.status === 'error')
   const title = props.useTitle(identity)
@@ -99,13 +100,13 @@ export function QaView(props: QaViewProps): ReactElement {
             <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests}
               onEmptyArchive={archiveFocus.focusArchive} threadArchived={archived} />
           ))}
-        </ItemDocument>
-        {requests.archivedSupported && (
+          {archiveCount > 0 && requests.archivedSupported && (
           <ArchivedItems scope={{ kind: 'qa', sessionId }} supported useArchive={props.useArchive}
             open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
             t={t} letterFor={() => letter} openFile={(_id, path, options) => { props.openFile?.(path, options) }}
-            openExternalLink={props.openExternalLink} />
+            openExternalLink={props.openExternalLink} focusRestored={archiveFocus.focusRestored} />
         )}
+        </ItemDocument>
       </>
     )
   }

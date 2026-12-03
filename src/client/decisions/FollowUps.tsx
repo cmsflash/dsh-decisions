@@ -4,7 +4,7 @@ import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/clien
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { joined, type DecisionMarkdown } from '../../host/markdown.ts'
 import type { DecisionRecord } from '../../host/types.ts'
-import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries } from '../shared/words.ts'
 import { OptionBox } from './OptionBox.tsx'
 
@@ -36,7 +36,8 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
       {markdown.followUps.length > 0 && <ItemMarkdown text={markdown.followUpsLabel} labels={props.labels} />}
       {markdown.followUps.map(entry => (
         <div key={entry.index} data-follow-up={entry.index}>
-          <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={props.labels} />
+          <ItemMarkdown text={joined([entry.question,
+            answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined])} labels={props.labels} />
         </div>
       ))}
       <OptionBox value={props.draft} onChange={props.onDraft} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}

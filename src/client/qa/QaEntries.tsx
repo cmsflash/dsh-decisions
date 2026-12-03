@@ -5,7 +5,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { familyMarkdown, joined } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './qa.module.css'
 
@@ -34,16 +34,19 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
   const answered = answeredEntries(props.item.entries)
   return (
     <>
-      {familyMarkdown(props.item, props.label, words).map((entry, index) => (
-        <section key={entry.index} className={props.archive !== undefined && index === 0 ? css.qaEntryWithControl : css.qaEntry}
-          data-qa-entry={props.entryIds === 'index' ? entry.index : entry.index === 0 ? props.label : `${props.label}.${entry.index}`}>
-          {props.archive !== undefined && index === 0 && (
-            <ArchiveButton itemId={props.item.id} label={props.label} t={props.t} pending={props.archive.pending}
-              onArchive={props.archive.run} onEmpty={props.archive.onEmpty} />
-          )}
-          <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={props.labels} />
-        </section>
-      ))}
+      {familyMarkdown(props.item, props.label, words).map((entry, index) => {
+        const source = props.item.entries.find(record => record.index === entry.index)!
+        return (
+          <section key={entry.index} className={props.archive !== undefined && index === 0 ? css.qaEntryWithControl : css.qaEntry}
+            data-qa-entry={props.entryIds === 'index' ? entry.index : entry.index === 0 ? props.label : `${props.label}.${entry.index}`}>
+            {props.archive !== undefined && index === 0 && (
+              <ArchiveButton itemId={props.item.id} label={props.label} t={props.t} pending={props.archive.pending}
+                onArchive={props.archive.run} onEmpty={props.archive.onEmpty} />
+            )}
+            <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined])} labels={props.labels} />
+          </section>
+        )
+      })}
     </>
   )
 }

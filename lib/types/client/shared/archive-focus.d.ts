@@ -14,10 +14,11 @@ export declare function focusItemHeading(item: HTMLElement): boolean;
 export declare function focusRestoredHeading(itemId: DecisionItemId): boolean;
 /**
  * Track one request to focus the archive disclosure after the last live row leaves.
- * @returns the root ref and the callback an item calls when no other live item remains.
+ * @returns the root ref and callbacks for archived disclosure and restored-item focus.
  */
 export declare function useArchiveFocus(defaultSessionId?: SessionId): {
     readonly root: (node: HTMLElement | null) => void;
     readonly focusArchive: (sessionId?: SessionId) => void;
+    readonly focusRestored: (itemId: DecisionItemId) => void;
 };
 //# sourceMappingURL=archive-focus.d.ts.map

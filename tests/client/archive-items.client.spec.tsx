@@ -9,6 +9,7 @@ import type { ArchiveListState, ArchiveScope } from '../../src/client/contract.t
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { formatTime } from '../../src/client/decisions/format.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
+import { focusRestoredHeading } from '../../src/client/shared/archive-focus.ts'
 import { archivedDecision, archivedQa, archiveState } from './archive-fixtures.client.ts'
 import { answer } from './view-interactive-fixtures.client.ts'
 import { followUp, OTHER, SID } from './view-read-fixtures.client.ts'
@@ -19,7 +20,7 @@ const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
 
 const noArchiveSnapshot: SnapshotSelectorHook<ArchiveListState | undefined> = <S,>(_selector: (state: ArchiveListState | undefined) => S): S => undefined as S
 
-function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean } = {}) {
+function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean; readonly focusRestored?: ArchivedItemsProps['focusRestored'] } = {}) {
   const state = createSnapshotStore(initial)
   const open = vi.fn()
   const close = vi.fn()
@@ -34,7 +35,7 @@ function bench(initial: ArchiveListState, options: { readonly supported?: boolea
   }
   const props: ArchivedItemsProps = {
     scope, supported: options.supported ?? true, useArchive: options.missingSource === true ? noArchiveSnapshot : bindSnapshotSelector(state),
-    open, close, more, restore, t, letterFor: sessionId => sessionId === OTHER ? 'P' : 'D',
+    open, close, more, restore, focusRestored: options.focusRestored, t, letterFor: sessionId => sessionId === OTHER ? 'P' : 'D',
     ...(options.page === true ? { groups } : {}),
     openItem, openFile, openExternalLink,
   }
@@ -200,11 +201,24 @@ it('focuses the restored live heading only after the restore succeeds and the li
   b.restore.mockReturnValue(deferred.promise)
   fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
   fireEvent.click(screen.getByRole('button', { name: 'Restore D1' }))
+  await act(async () => { deferred.resolve(true); await deferred.promise })
   act(() => { b.state.set(archiveState({ total: 0, status: 'ready', items: [] })) })
-  deferred.resolve(true)
-  await vi.waitFor(() => { expect(document.activeElement?.textContent).toBe('D1. Restored heading') })
+  await vi.waitFor(() => { expect(document.activeElement?.tagName).toBe('H2') })
+  expect(document.activeElement?.textContent).toBe('D1. Restored heading')
   expect(document.querySelector('[data-archive-item="dui_1"]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
+})
+
+it('delegates restore focus to the owning view when that owner is supplied', async () => {
+  const record = archivedDecision(1)
+  const owner = vi.fn((itemId: typeof record.id) => { focusRestoredHeading(itemId) })
+  const b = bench(archiveState({ total: 1, status: 'ready', items: [record] }), { live: true, focusRestored: owner })
+  b.restore.mockResolvedValue(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Restore D1' }))
+  await vi.waitFor(() => { expect(owner).toHaveBeenCalledExactlyOnceWith(record.id) })
+  expect(document.activeElement?.tagName).toBe('H2')
+  expect(document.activeElement?.textContent).toBe('D1. Restored heading')
 })
 
 it('leaves a failed restore without moving focus to the live heading', async () => {

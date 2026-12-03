@@ -29,11 +29,12 @@ export function focusRestoredHeading(itemId: DecisionItemId): boolean {
 
 /**
  * Track one request to focus the archive disclosure after the last live row leaves.
- * @returns the root ref and the callback an item calls when no other live item remains.
+ * @returns the root ref and callbacks for archived disclosure and restored-item focus.
  */
 export function useArchiveFocus(defaultSessionId?: SessionId): {
   readonly root: (node: HTMLElement | null) => void
   readonly focusArchive: (sessionId?: SessionId) => void
+  readonly focusRestored: (itemId: DecisionItemId) => void
 } {
   const root = useRef<HTMLElement>(null)
   const [pending, setPending] = useState<SessionId | null | undefined>()
@@ -46,5 +47,9 @@ export function useArchiveFocus(defaultSessionId?: SessionId): {
     setPending(undefined)
   })
   const focusArchive = useCallback((sessionId?: SessionId) => { setPending(sessionId ?? defaultSessionId ?? null) }, [defaultSessionId])
-  return { root: (node) => { root.current = node }, focusArchive }
+  const [restored, setRestored] = useState<DecisionItemId | undefined>()
+  useEffect(() => {
+    if (restored !== undefined && focusRestoredHeading(restored)) setRestored(undefined)
+  })
+  return { root: (node) => { root.current = node }, focusArchive, focusRestored: setRestored }
 }

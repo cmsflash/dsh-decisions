@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactEle
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { decisionMarkdown, familyMarkdown, joined } from '../../host/markdown.ts'
+import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.ts'
 import type {
   ArchivedDecisionRecord, ArchivedItemRecord, ArchivedQaFamilyRecord, DecisionItemId,
 } from '../../host/types.ts'
@@ -11,12 +11,13 @@ import type { ArchiveListState, ArchiveScope } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
 import { markerText } from '../decisions/AnswerMarker.tsx'
 import { markerOf } from '../decisions/marker-state.ts'
-import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { QaEntries } from '../qa/QaEntries.tsx'
 import { focusRestoredHeading } from '../shared/archive-focus.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
-import { answeredEntries, decisionWords, qaWords } from '../shared/words.ts'
+import { answeredEntries, decisionWords } from '../shared/words.ts'
 import css from './archive.module.css'
 import { EMPTY } from './state.ts'
 
@@ -41,6 +42,7 @@ export interface ArchivedItemsProps {
   readonly close: () => void
   readonly more: () => void
   readonly restore: (itemId: DecisionItemId) => Promise<boolean>
+  readonly focusRestored?: ((itemId: DecisionItemId) => void) | undefined
   readonly t: TranslateNS<'decisions'>
   readonly letterFor: (sessionId: SessionId) => string
   readonly groups?: (items: readonly ArchivedItemRecord[]) => readonly ArchiveGroup[]
@@ -66,9 +68,9 @@ function DecisionBody({ record, label, t, labels }: {
   return (
     <>
       <ItemMarkdown labels={labels} headed text={joined([
-        written.heading, written.comment, written.context, written.options, written.drafts,
+        written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
         written.followUps.length === 0 ? undefined : written.followUpsLabel,
-        ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? entry.answer : undefined]),
+        ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, record.followUps.find(source => source.index === entry.index)!) : undefined]),
         written.recommendation,
       ])} />
       {marker.kind !== 'open' && <div className={css.answerLine}>{markerText(marker, label, t)}</div>}
@@ -82,17 +84,7 @@ function QaBody({ record, label, t, labels }: {
   readonly t: TranslateNS<'decisions'>
   readonly labels: MarkdownLabels
 }): ReactElement {
-  const words = useMemo(() => qaWords(t), [t])
-  const answered = answeredEntries(record.entries)
-  return (
-    <>
-      {familyMarkdown(record, label, words).map(entry => (
-        <section key={entry.index} data-qa-entry={entry.index === 0 ? label : `${label}.${entry.index}`}>
-          <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={labels} />
-        </section>
-      ))}
-    </>
-  )
+  return <QaEntries item={record} label={label} t={t} labels={labels} />
 }
 
 function titleOf(record: ArchivedItemRecord, label: string): string {
@@ -145,11 +137,11 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
       {error !== undefined && <div className={css.notice} role="alert">{archiveFailureMessage(t, error, label, 'restore')}</div>}
       {expanded && (
         <ItemMarkdownScope openFile={openItemFile} openExternalLink={openExternalLink}>
-          <div className={css.expanded}><ItemDocument>
+          <div className={css.expanded}>
             {record.kind === 'decision'
               ? <DecisionBody record={record} label={label} t={t} labels={labels} />
               : <QaBody record={record} label={label} t={t} labels={labels} />}
-          </ItemDocument></div>
+          </div>
         </ItemMarkdownScope>
       )}
     </article>
@@ -205,7 +197,8 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
     void props.restore(itemId).then((restored) => {
       if (!restored) return
       swallowClicks(root, { left, right, top, bottom })
-      setPendingFocus(itemId)
+      if (props.focusRestored === undefined) setPendingFocus(itemId)
+      else props.focusRestored(itemId)
     })
   }
   const notice = state.loadError === null ? null : (

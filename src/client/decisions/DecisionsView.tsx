@@ -78,6 +78,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(state => state)
   const catalog = props.useCatalog(state => state)
+  const archiveCount = props.useArchive?.(state => state?.total ?? 0) ?? 0
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
   const stale = catalog.status === 'error'
   const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
@@ -137,12 +138,13 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
               ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests}
               onEmptyArchive={archiveFocus.focusArchive} threadArchived={threadArchived} />
           ))}
-        </ItemDocument>
-        {requests.archivedSupported && (
+          {archiveCount > 0 && requests.archivedSupported && (
           <ArchivedItems scope={{ kind: 'decision', sessionId }} supported useArchive={props.useArchive}
             open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
-            t={t} letterFor={() => letter} openFile={props.openFileThread} openExternalLink={props.openExternalLink} />
+            t={t} letterFor={() => letter} openFile={props.openFileThread} openExternalLink={props.openExternalLink}
+            focusRestored={archiveFocus.focusRestored} />
         )}
+        </ItemDocument>
       </>
     )
   }
@@ -152,6 +154,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
     archives: props.useArchives,
     setIncludeReports: props.setIncludeReports, requests, refresh: props.refreshThread, openItem: props.openItem,
     focusArchive: archiveFocus.focusArchive,
+    focusRestored: archiveFocus.focusRestored,
     openArchive: props.openThreadArchive, closeArchive: props.closeThreadArchive,
     moreArchive: props.moreThreadArchive, restoreArchive: props.restoreThreadArchive,
     openFile: props.openFileThread, openExternalLink: props.openExternalLink, t,

@@ -13,6 +13,7 @@ import { OTHER, SID, decision, summary } from './view-read-fixtures.client.ts'
 import { answer, ANSWERED_AT, delivery, ok } from './view-interactive-fixtures.client.ts'
 import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, extensionBench, family, pageBench, sessionList } from './global-page-fixtures.client.tsx'
 import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
+import { diagramCount, MERMAID_FENCE, startMermaidObserver } from './mermaid-observer.fixture.ts'
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -339,4 +340,53 @@ it('renders a local Markdown image in global Q&A results and falls back on error
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   await assertLocalImage(document.querySelector('[data-qa-entry]')!)
+})
+
+it('renders Mermaid in an expanded global decision with the installed observer', async () => {
+  await startMermaidObserver()
+  const b = pageBench(catalog(open()))
+  b.setBodies(SID, [decision(1, { context: MERMAID_FENCE })])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  await vi.waitFor(() => { expect(diagramCount(document.querySelector('[data-page-item]')!)).toBe(1) })
+})
+
+it('renders Mermaid in global Q&A results with the installed observer', async () => {
+  const observer = await startMermaidObserver({ viewportGated: true })
+  const b = pageBench(catalog({ ...open(), kind: 'qa', state: 'live', label: 'Q1', title: 'Question 1' }))
+  b.setBodies(SID, [family(SID, 1, MERMAID_FENCE)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Q1\. What is ISTIO\?$/u }))
+  await observer.reveal(document.querySelector('[data-qa-entry]')!)
+  await vi.waitFor(() => { expect(diagramCount(document.querySelector('[data-qa-entry]')!)).toBe(1) })
+})
+
+it('renders a Mermaid fence when a collapsed global row becomes visible', async () => {
+  const observer = await startMermaidObserver({ viewportGated: true })
+  const b = pageBench(catalog(open(SID, 1)))
+  b.setBodies(SID, [decision(1, { context: MERMAID_FENCE })])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  b.actions.answer.mockResolvedValue(ok({ outcome: 'recorded', answerId: 'dua_1' as never, item: { ...sent(1), context: MERMAID_FENCE } }))
+  fireEvent.click(document.querySelector('[data-option="A"]')!)
+  await screen.findByRole('button', { name: 'Retract the answer A to D1' })
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1, { state: 'answered', move: 'none' })))
+    b.setBodies(SID, [{ ...sent(1), context: MERMAID_FENCE }])
+  })
+  expect(diagramCount(document)).toBe(0)
+  const reopened = decision(1, { context: MERMAID_FENCE })
+  b.actions.cancelAnswer.mockResolvedValue(ok({ outcome: 'undone', item: reopened }))
+  await afterSend()
+  fireEvent.click(screen.getByRole('button', { name: 'Retract the answer A to D1' }))
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1)))
+    b.setBodies(SID, [reopened])
+  })
+  const toggle = screen.getByRole('button', { name: 'D1. Decision 1' })
+  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle)
+  const row = document.querySelector('[data-page-item]')!
+  await observer.reveal(row)
+  await vi.waitFor(() => { expect(diagramCount(row)).toBe(1) })
 })

@@ -151,6 +151,7 @@ export interface ViewExtensionRuntime {
   readonly restoreArchive: (sessionId: SessionId, itemId: DecisionItemId) => Promise<boolean>
   /** Focus the current view's archive disclosure after its last live item leaves. */
   readonly focusArchive: (sessionId?: SessionId) => void
+  readonly focusRestored?: (itemId: DecisionItemId) => void
   readonly openItem: AreaDeps['openItem']
   readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink: (url: string) => void

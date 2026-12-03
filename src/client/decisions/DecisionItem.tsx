@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { decisionMarkdown, joined } from '../../host/markdown.ts'
+import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.ts'
 import type { DecisionRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
-import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown, labelledMarkdown } from '../shared/ItemMarkdown.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
@@ -113,7 +113,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
             return archived
           }} onEmpty={props.onEmptyArchive} />
       )}
-      <ItemMarkdown text={joined([markdown.heading, markdown.comment, markdown.context, `**${words.options}**`])} labels={labels} headed />
+      <ItemMarkdown text={joined([markdown.heading, markdown.comment, labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)), `**${words.options}**`])} labels={labels} headed />
       <OptionList item={item} t={t} labels={labels} pending={ui.pending} draft={optionDraft} onDraft={setOptionDraft}
         onOption={(letter) => {
           sent()

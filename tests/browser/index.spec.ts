@@ -15,6 +15,7 @@ interface SeedOptions {
   readonly initialScript?: ModelReply[]
   readonly leaveRunning?: boolean
   readonly restarting?: boolean
+  readonly mermaid?: boolean
 }
 
 let fixture: BrowserFixture
@@ -32,8 +33,8 @@ afterEach(async () => {
   expect(errors).toEqual([])
 })
 
-async function seeded({ decisions = [], questions = [], touch = false, initialScript, leaveRunning = false, restarting = false }: SeedOptions = {}) {
-  await fixture.start({ touch, restarting })
+async function seeded({ decisions = [], questions = [], touch = false, initialScript, leaveRunning = false, restarting = false, mermaid = false }: SeedOptions = {}) {
+  await fixture.start({ touch, restarting, mermaid })
   if (initialScript) fixture.model.script = initialScript
   const title = `Browser T${++serial}`
   const sessionId = await fixture.newThread(title)
@@ -70,7 +71,7 @@ async function archiveAlignment(root: Locator, summary = false): Promise<void> {
     const heading = element.querySelector<HTMLElement>(isSummary ? '[aria-expanded]' : 'h2, [data-qa-entry] strong')
     if (!icon || !heading) throw new Error('Missing an archive icon or its first heading line')
     const range = document.createRange()
-    range.selectNodeContents(heading)
+    range.selectNodeContents(heading.firstElementChild ?? heading)
     const lines = range.getClientRects()
     const declaredLineHeight = Number.parseFloat(getComputedStyle(heading).lineHeight)
     const maximumLineHeight = Number.isFinite(declaredLineHeight) ? Math.max(24, declaredLineHeight * 2) : 24
@@ -135,6 +136,33 @@ async function touchDiagnostics(page: Page, stage: string): Promise<void> {
     }
   })
   console.log(`[touch DOM ${stage}] ${JSON.stringify(diagnostics)}`)
+}
+
+const MERMAID_DIAGRAM = '```mermaid\ngraph LR\n A --> B\n C --> D\n```'
+
+async function expectFence(root: Locator, diagram: boolean): Promise<void> {
+  const nested = root.locator('.md-code-block')
+  const fence = await nested.count() === 0 ? root : nested.first()
+  await fence.scrollIntoViewIfNeeded()
+  if (diagram) {
+    await fence.locator('.dsh-mermaid svg').waitFor({ state: 'visible', timeout: 30_000 })
+    await fence.locator('pre').filter({ hasText: 'graph LR' }).waitFor({ state: 'hidden', timeout: 30_000 })
+    expect(await fence.getByText('graph LR', { exact: false }).count()).toBe(0)
+  } else {
+    await fence.locator('pre').waitFor({ state: 'visible', timeout: 30_000 })
+    expect(await fence.locator('pre').textContent()).toContain('graph LR')
+    expect(await root.locator('.dsh-mermaid').count()).toBe(0)
+  }
+  expect(await root.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  const document = root.locator('xpath=ancestor::*[@data-item-document][1]')
+  if (await document.count()) expect(await document.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  if (diagram) {
+    const widths = await fence.evaluate(node => ({
+      allowed: node.getBoundingClientRect().width,
+      actual: node.querySelector('svg')?.getBoundingClientRect().width ?? Infinity,
+    }))
+    expect(widths.actual).toBeLessThanOrEqual(widths.allowed + 1)
+  }
 }
 
 describe('Decisions browser suite', () => {
@@ -736,6 +764,105 @@ describe('Decisions browser suite', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 
+  for (const touch of [false, true]) {
+    it(`renders the real Mermaid plugin in both views and global content (touch: ${touch})`, async () => {
+      await seeded({
+        touch,
+        mermaid: true,
+        decisions: [importedDecision(1, 'Diagram in context', {
+          context: MERMAID_DIAGRAM,
+          followUps: [{ index: 1, question: 'What follows?', answer: MERMAID_DIAGRAM }],
+        })],
+        questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
+      })
+      const page = fixture.page
+      await fixture.openTab('Decisions', page, touch)
+      await expectFence(page.locator('[data-decision="D1"] .md-code-block').first(), true)
+      await expectFence(page.locator('[data-follow-up="1"]'), true)
+      await fixture.openTab('Q&A', page, touch)
+      await expectFence(page.locator('[data-qa="Q1"]'), true)
+      await fixture.openGlobal(page, touch)
+      const toggle = page.getByRole('button', { name: 'D1. Diagram in context', exact: true })
+      if (touch) await toggle.tap()
+      else await toggle.click()
+      await expectFence(page.locator('[data-page-item] .md-code-block').first(), true)
+      const qaTab = page.getByRole('tab', { name: 'Q&A', exact: true })
+      if (touch) await qaTab.tap()
+      else await qaTab.click()
+      const qaToggle = page.getByRole('button', { name: 'Q1. Which relationship is shown?', exact: true })
+      if (touch) await qaToggle.tap()
+      else await qaToggle.click()
+      await expectFence(page.locator('[data-page-item]').filter({ hasText: 'Which relationship is shown?' }).locator('.md-code-block').first(), true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
+  }
+
+  it('renders Mermaid in an archived Q&A through the Host archive flow', async () => {
+    await seeded({
+      mermaid: true, questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
+    })
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    const requests = fakemodelRequests(fixture)
+    await page.getByRole('button', { name: 'Archive Q1', exact: true }).click()
+    const disclosure = page.getByRole('button', { name: 'Archived (1)', exact: true })
+    await disclosure.waitFor({ state: 'visible', timeout: 30_000 })
+    await disclosure.click()
+    const row = page.locator('[data-archive-item]').filter({ has: page.getByRole('button', { name: 'Restore Q1', exact: true }) })
+    await row.getByRole('button', { name: 'Q1. Which relationship is shown?', exact: true }).click()
+    await expectFence(row.locator('[data-qa-entry="Q1"]'), true)
+    expect(fakemodelRequests(fixture)).toBe(requests)
+  }, 90_000)
+
+  it.each([{ touch: false, label: 'desktop' }, { touch: true, label: 'touch' }])('keeps archive bodies in the item document column: $label', async ({ touch }) => {
+    const { sessionId } = await seeded({
+      decisions: [importedDecision(1, 'Archive section choice'), importedDecision(2, 'Live comparison item')],
+      questions: [importedQuestion(1, 'Archived relationship?'), importedQuestion(2, 'Live relationship?')], touch,
+    })
+    const page = fixture.page
+    const hit = async (locator: Locator): Promise<void> => { if (touch) await locator.tap(); else await locator.click() }
+    await fixture.openTab('Decisions', page, touch)
+    await hit(page.getByRole('button', { name: 'Archive D1', exact: true }))
+    await hit(page.getByRole('button', { name: 'Archived (1)', exact: true }))
+    await archiveColumns(page.locator('[data-decision="D2"]'), page.getByRole('region', { name: 'Archived', exact: true }))
+
+    await fixture.openTab('Q&A', page, touch)
+    await hit(page.getByRole('button', { name: 'Archive Q1', exact: true }))
+    await hit(page.getByRole('button', { name: 'Archived (1)', exact: true }))
+    await archiveColumns(page.locator('[data-qa="Q2"]'), page.getByRole('region', { name: 'Archived', exact: true }))
+
+    const report = await fixture.newThread('Archive column report')
+    await fixture.import(report, { decisions: [importedDecision(1, 'Report archive'), importedDecision(2, 'Report comparison item')] })
+    await fixture.api('workspace/setSessionParent', { request: { sessionId: report, parentSessionId: sessionId } })
+    await fixture.openTab('Decisions', page, touch)
+    await page.getByRole('switch', { name: 'Include Reports', exact: true }).click()
+    const reportChoice = page.locator('[data-decision="D1"]').filter({ hasText: 'Report archive' })
+    await reportChoice.waitFor({ state: 'visible', timeout: 30_000 })
+    await hit(reportChoice.getByRole('button', { name: 'Archive D1', exact: true }))
+    const reportArchive = page.locator(`[data-archive-scope="${report}"]`).locator('..')
+    await hit(reportArchive.getByRole('button', { name: 'Archived (1)', exact: true }))
+    await archiveColumns(page.locator('[data-decision="D2"]').filter({ hasText: 'Report comparison item' }), reportArchive)
+
+    await fixture.openGlobal(page, touch)
+    await hit(page.getByRole('button', { name: 'Archived items (2)', exact: true }))
+    await archiveColumns(page.locator('[data-page-item]').filter({ hasText: 'Live comparison item' }), page.getByRole('region', { name: 'Archived items', exact: true }))
+    await hit(page.getByRole('tab', { name: 'Q&A', exact: true }))
+    await hit(page.getByRole('button', { name: 'Archived items (1)', exact: true }))
+    await archiveColumns(page.locator('[data-page-item]').filter({ hasText: 'Live relationship?' }), page.getByRole('region', { name: 'Archived items', exact: true }))
+  }, 90_000)
+
+  it('keeps the Mermaid fence as a readable code block without the Mermaid plugin', async () => {
+    await seeded({
+      decisions: [importedDecision(1, 'Diagram without the plugin', { context: MERMAID_DIAGRAM })],
+      questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
+    })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    await expectFence(page.locator('[data-decision="D1"] .md-code-block').first(), false)
+    await fixture.openTab('Q&A')
+    await expectFence(page.locator('[data-qa="Q1"]'), false)
+  })
+
   it('Host restart recovers open thread and global views without a document reload', async () => {
     const { sessionId, title } = await seeded({
       decisions: [importedDecision(1, 'Survive the restart'), importedDecision(2, 'Remain open')], restarting: true,
@@ -1148,3 +1275,38 @@ function decision(view: ThreadView, number: number): DecisionRecord {
   if (item?.kind !== 'decision') throw new Error(`Missing D${number}`)
   return item
 }
+  async function archiveColumns(reference: Locator, archive: Locator): Promise<void> {
+    const measured = await reference.evaluate((element) => {
+      const heading = element.querySelector<HTMLElement>('h2, [data-qa-entry] strong, [aria-expanded]')
+      if (heading === null) throw new Error('An item heading is required for archive column comparison')
+      const range = document.createRange()
+      range.selectNodeContents(heading.firstElementChild ?? heading)
+      const line = [...range.getClientRects()][0] ?? heading.getBoundingClientRect()
+      return { left: line.x, right: (heading.closest<HTMLElement>('[class*="summaryHeading"]') ?? element).getBoundingClientRect().right }
+    })
+    const actual = await archive.evaluate((section) => {
+      const firstLine = (element: HTMLElement | null): number => {
+        if (element === null) throw new Error('Missing an archive label, reason or Restore control')
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        return ([...range.getClientRects()][0] ?? element.getBoundingClientRect()).x
+      }
+      const rule = section.getBoundingClientRect()
+      const record = section.querySelector<HTMLElement>('[data-archive-item]')
+      return {
+        disclosure: firstLine(section.querySelector<HTMLElement>('[data-archive-disclosure]')),
+        label: firstLine(record?.querySelector<HTMLElement>('[aria-expanded]') ?? null),
+        reason: firstLine(record?.querySelector<HTMLElement>('[class*="reason"]') ?? null),
+        restore: record?.querySelector<HTMLElement>('[aria-label^="Restore "]')?.getBoundingClientRect().right,
+        ruleLeft: rule.left, ruleRight: rule.right,
+      }
+    })
+    console.log(`[archive column] ${JSON.stringify({ reference: measured, actual })}`)
+    expect(Math.abs(actual.disclosure - measured.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(actual.label - measured.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(actual.reason - measured.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(actual.ruleLeft - measured.left)).toBeLessThanOrEqual(1)
+    expect(Math.abs(actual.ruleRight - measured.right)).toBeLessThanOrEqual(1)
+    expect(actual.restore).toBeDefined()
+    expect(Math.abs(actual.restore! - measured.right)).toBeLessThanOrEqual(1)
+  }

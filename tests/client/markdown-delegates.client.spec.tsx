@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, localPathMediaUrl } from '../../src/client/shared/ItemMarkdown.tsx'
 import { IMAGE_ALT, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
+import { diagramCount, MERMAID_FENCE, NON_MERMAID_FENCE, startMermaidObserver } from './mermaid-observer.fixture.ts'
 const labels = itemMarkdownLabels({ copy: 'Copy', copied: 'Copied', code: 'Code', wrap: 'Wrap lines', unwrap: 'Do not wrap lines', footnotes: 'Footnotes' })
 
 afterEach(() => {
@@ -136,4 +137,13 @@ it('omits raw HTML when the caller opts out of it', () => {
   const { container } = render(<ItemMarkdown text="<strong>Not a rendered tag</strong>" labels={labels} omitHtml={true} />)
   expect(container.querySelector('strong')).toBeNull()
   expect(container.textContent).toBe('Not a rendered tag')
+})
+
+it('lets the installed Mermaid observer enhance only a matching settled fence', async () => {
+  const observer = await startMermaidObserver()
+  const { container } = render(<ItemMarkdown text={`${MERMAID_FENCE}\n\n${NON_MERMAID_FENCE}`} labels={labels} />)
+  await vi.waitFor(() => { expect(diagramCount(container)).toBe(1) })
+  expect(observer.render).toHaveBeenCalledOnce()
+  expect(container.querySelectorAll('pre')).toHaveLength(1)
+  expect(container.querySelector('pre')?.textContent).toContain('const value = 1')
 })
