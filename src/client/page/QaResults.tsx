@@ -6,15 +6,12 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
+import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import css from './page.module.css'
 import { qaMatches } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 
 const BATCH_SIZE = 20
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 function QaFamilyResult({ item, label, face }: {
   readonly item: QaFamilyRecord
@@ -24,7 +21,7 @@ function QaFamilyResult({ item, label, face }: {
   const [expanded, setExpanded] = useState(false)
   const [pending, setPending] = useState(false)
   const [removed, setRemoved] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null | undefined>(null)
   const labels = useMemo(() => pageMarkdownLabels(face.t), [face.t])
   if (removed) return null
   const title = item.entries[0]?.question ?? item.about ?? label
@@ -35,11 +32,11 @@ function QaFamilyResult({ item, label, face }: {
     try {
       const result = await face.requests.archive({ itemId: item.id })
       if (!result.ok) {
-        setFailure(result.error.message)
+        setFailure(result.error.code)
         return false
       }
     } catch (error: unknown) {
-      setFailure(messageOf(error))
+      setFailure(archiveFailureCode(error))
       return false
     } finally {
       setPending(false)
@@ -58,7 +55,7 @@ function QaFamilyResult({ item, label, face }: {
           <ArchiveButton itemId={item.id} label={label} t={face.t} pending={pending} onArchive={archive} onEmpty={face.focusArchive} />
         )}
       </div>
-      {failure !== null && <div className={css.notice} role="alert">{failure}</div>}
+      {failure !== null && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure, label, 'archive')}</div>}
       <div className={css.expanded} hidden={!expanded}><ItemDocument>
           <QaEntries item={item} label={label} t={face.t} labels={labels}
             entryIds="index" archive={expanded && face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined} />
@@ -81,6 +78,7 @@ function QaThread({ sessionId, title, query, face }: {
   }
   const letter = bodies.view.thread?.letters.qa ?? 'Q'
   const families = bodies.view.items.filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live' && qaMatches(item, query))
+    .sort((a, b) => a.number - b.number)
   if (families.length === 0) return null
   const openFile = face.openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
     face.openFile?.(sessionId, path, options)

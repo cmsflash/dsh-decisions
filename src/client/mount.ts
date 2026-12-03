@@ -46,12 +46,13 @@ export async function mountDecisions(ctx: Context, contribution: TypertRemoteCon
 function registerUi(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('decisions', dictionaries), 'decisions: locale')
   const catalog = createCatalogSource(ctx)
-  const archives = createArchiveSource(ctx, catalog)
+  const actions = createActions(ctx)
+  const archives = createArchiveSource(ctx, catalog, actions)
   const deps: AreaDeps = {
     catalog,
     archives,
-    bodies: createThreadBodies(ctx, catalog),
-    actions: createActions(ctx),
+    bodies: createThreadBodies(ctx, catalog, actions),
+    actions,
     extensions: createViewExtensions(),
     openItem: (sessionId) => {
       ctx.uiWorkspace.openSession(sessionId)

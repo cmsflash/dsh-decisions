@@ -9,6 +9,7 @@ import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { decisionWords } from '../shared/words.ts'
 import { AnswerMarker } from './AnswerMarker.tsx'
 import css from './decisions.module.css'
@@ -22,7 +23,7 @@ const NOTICE_KEY = {
   stale: 'decisions.notice.stale',
   archived: 'decisions.notice.archived',
   failed: 'decisions.notice.failed',
-} as const satisfies Record<ItemNotice, string>
+} as const satisfies Record<Exclude<ItemNotice, 'archive-failed'>, string>
 
 /** Props of one decision. The item reads nothing else from where it is mounted. */
 export interface DecisionItemProps {
@@ -43,6 +44,7 @@ export interface DecisionItemProps {
   readonly onEmptyArchive: () => void
   /** Remove an owning global summary row when the archive request succeeds. */
   readonly onRemoved?: (() => void) | undefined
+  readonly threadArchived?: boolean
 }
 
 /**
@@ -83,10 +85,10 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   }, [place, busy])
   const cancelSwallow = useRef<() => void>(() => {})
   useEffect(() => () => { cancelSwallow.current() }, [])
-  const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
+  const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.notice === 'archive-failed' ? archiveFailureMessage(t, ui.noticeText, label, 'archive') : ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
   const shell = (state: string, children: ReactNode): ReactElement => (
     <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
-      data-archivable={props.requests.archiveSupported && state === 'open' ? '' : undefined}>{children}{notice}</article>
+      data-archivable={props.requests.archiveSupported && props.threadArchived !== true && state === 'open' ? '' : undefined}>{children}{notice}</article>
   )
   if (archived) return null
   if (marker.kind !== 'open') {
@@ -100,7 +102,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   }
   return shell('open', (
     <>
-      {props.requests.archiveSupported && (
+      {props.requests.archiveSupported && props.threadArchived !== true && (
         <ArchiveButton itemId={item.id} label={label} t={t} pending={ui.pending === 'archive'}
           onArchive={async () => {
             const archived = await operations.archive()

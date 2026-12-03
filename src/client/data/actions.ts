@@ -11,14 +11,16 @@ import type { DecisionsActions } from '../contract.ts'
  */
 export function createActions(ctx: Context): DecisionsActions {
   const remote = ctx.remote.decisions
-  let archiveSupported = typeof Reflect.get(remote, 'archive') === 'function'
-  let archivedSupported = typeof Reflect.get(remote, 'archived') === 'function' && typeof Reflect.get(remote, 'archivedCount') === 'function'
+  let archiveSupported = false
+  let archivedSupported = false
   return {
     get archiveSupported() { return archiveSupported },
+    set archiveSupported(value) { archiveSupported = value },
     get archivedSupported() { return archivedSupported },
+    set archivedSupported(value) { archivedSupported = value },
     archive: async (request) => {
       const result = await remote.archive(request)
-      if (!result.ok && result.error.code === 'gateway/invocation-unavailable') {
+      if (!result.ok) {
         archiveSupported = false
         archivedSupported = false
       }
@@ -26,7 +28,7 @@ export function createActions(ctx: Context): DecisionsActions {
     },
     archived: async (request) => {
       const result = await remote.archived(request)
-      if (!result.ok && result.error.code === 'gateway/invocation-unavailable') {
+      if (!result.ok) {
         archiveSupported = false
         archivedSupported = false
       }
@@ -34,7 +36,7 @@ export function createActions(ctx: Context): DecisionsActions {
     },
     archivedCount: async (request) => {
       const result = await remote.archivedCount(request)
-      if (!result.ok && result.error.code === 'gateway/invocation-unavailable') {
+      if (!result.ok) {
         archiveSupported = false
         archivedSupported = false
       }

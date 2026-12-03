@@ -6,6 +6,7 @@ import type { QaFamilyRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import { InlineInput } from '../shared/InlineInput.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
+import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import { QaEntries } from './QaEntries.tsx'
 import css from './qa.module.css'
 
@@ -16,11 +17,8 @@ export interface QaFamilyProps {
   readonly t: TranslateNS<'decisions'>
   readonly labels: MarkdownLabels
   readonly actions: DecisionsActions
+  readonly threadArchived?: boolean
   readonly onEmptyArchive: () => void
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /**
@@ -31,7 +29,7 @@ function messageOf(error: unknown): string {
  */
 export function QaFamily(props: QaFamilyProps): ReactElement | null {
   const { item, label, t, labels, actions } = props
-  const [failure, setFailure] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null | undefined>(null)
   const [archiving, setArchiving] = useState(false)
   const [archived, setArchived] = useState(false)
   const followUp = async (text: string): Promise<void> => {
@@ -52,11 +50,11 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
     try {
       const result = await actions.archive({ itemId: item.id })
       if (!result.ok) {
-        setFailure(result.error.message)
+        setFailure(result.error.code)
         return false
       }
     } catch (error: unknown) {
-      setFailure(messageOf(error))
+      setFailure(archiveFailureCode(error))
       return false
     } finally {
       setArchiving(false)
@@ -67,9 +65,9 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   return (
     <article className={css.item} data-qa={label} data-item-id={item.id}>
       <QaEntries item={item} label={label} t={t} labels={labels}
-        archive={actions.archiveSupported ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
+        archive={actions.archiveSupported && props.threadArchived !== true ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
       <InlineInput placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
-      {failure !== null && <div className={css.notice} role="alert">{failure}</div>}
+      {failure !== null && <div className={css.notice} role="alert">{failure === undefined ? t('archive.failed', { label }) : archiveFailureMessage(t, failure, label, 'archive')}</div>}
     </article>
   )
 }

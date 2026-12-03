@@ -3,7 +3,7 @@ import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-sto
 import type { DecisionRecord } from '../../host/types.ts'
 
 /** The line an item shows after a request did not do what was asked. */
-export type ItemNotice = 'stale' | 'archived' | 'failed'
+export type ItemNotice = 'stale' | 'archived' | 'failed' | 'archive-failed'
 
 /** View state of one decision. */
 export interface ItemUi {
@@ -12,7 +12,7 @@ export interface ItemUi {
   readonly notice: ItemNotice | null
   /** The latest record a request returned; shown until the fetched body is newer. */
   readonly record: DecisionRecord | null
-  /** Host-supplied failure text, when the ordinary localized notice needs more detail. */
+  /** Stable Remote error code used by the archive failure mapper. */
   readonly noticeText?: string | undefined
 }
 

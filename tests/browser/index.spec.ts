@@ -54,6 +54,28 @@ async function cardBox(root: Page | Locator) {
   return box
 }
 
+async function archiveAlignment(root: Locator, summary = false): Promise<void> {
+  const measured = await root.evaluate((element, isSummary) => {
+    const icon = element.querySelector<HTMLElement>('[data-archive-control]')
+    const heading = element.querySelector<HTMLElement>(isSummary ? '[aria-expanded]' : 'h2, [data-qa-entry] strong')
+    if (!icon || !heading) throw new Error('Missing an archive icon or its first heading line')
+    const range = document.createRange()
+    range.selectNodeContents(heading)
+    const lines = range.getClientRects()
+    const line = lines[0] ?? heading.getBoundingClientRect()
+    const box = icon.getBoundingClientRect()
+    const scope = element.closest('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? element
+    return {
+      delta: Math.abs(line.y + line.height / 2 - (box.y + box.height / 2)),
+      left: scope.getBoundingClientRect().left,
+      headingPadding: getComputedStyle(heading).paddingRight,
+    }
+  }, summary)
+  expect(measured.delta).toBeLessThanOrEqual(2)
+  expect(measured.left).toBeGreaterThanOrEqual(0)
+  expect(measured.headingPadding).toBe('0px')
+}
+
 async function bbox(locator: Locator) {
   const box = await locator.boundingBox()
   if (box === null) throw new Error('Expected the row or marker to be visible for geometry measurement')
@@ -889,6 +911,43 @@ describe('Decisions browser suite', () => {
     await page.getByRole('button', { name: 'Restore Q1', exact: true }).tap()
     await page.locator('[data-qa="Q1"]').waitFor({ timeout: 30_000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }, 90_000)
+
+  it.each([{ touch: false, title: 'desktop' }, { touch: true, title: 'touch' }])('archive icons sit on the first heading line in every surface: $title', async ({ touch }) => {
+    const { sessionId, title } = await seeded({
+      decisions: [importedDecision(1, 'Single-line choice'), importedDecision(2, 'A much longer archive choice '.repeat(24))],
+      questions: [importedQuestion(1, 'A much longer archive question '.repeat(24))], touch,
+    })
+    const page = fixture.page
+    await fixture.openThread(title, page, touch)
+    await fixture.openTab('Decisions', page, touch)
+    await archiveAlignment(page.locator('[data-decision="D1"]'))
+    await archiveAlignment(page.locator('[data-decision="D2"]'))
+    await fixture.openTab('Q&A', page, touch)
+    await archiveAlignment(page.locator('[data-qa="Q1"]'))
+    const report = await fixture.newThread('Geometry report')
+    await fixture.import(report, { decisions: [importedDecision(1, 'Report archive choice')] })
+    await fixture.api('workspace/setSessionParent', { request: { sessionId: report, parentSessionId: sessionId } })
+    await fixture.openThread(title, page, touch)
+    await fixture.openTab('Decisions', page, touch)
+    const reportId = decision(await fixture.thread(report), 1).id
+    await page.getByRole('switch', { name: 'Include Reports', exact: true }).click()
+    await page.locator(`[data-item-id="${reportId}"]`).waitFor({ timeout: 30_000 })
+    await archiveAlignment(page.locator(`[data-item-id="${reportId}"]`))
+    await fixture.openGlobal(page, touch)
+    const firstId = decision(await fixture.thread(sessionId), 1).id
+    const secondId = decision(await fixture.thread(sessionId), 2).id
+    for (const id of [firstId, secondId]) {
+      const row = page.locator(`[data-page-item="${id}"]`)
+      await archiveAlignment(row, true)
+      await row.locator('[aria-expanded]').first().click()
+      await archiveAlignment(row)
+    }
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    const question = page.locator('[data-page-item]').filter({ hasText: 'much longer archive question' }).first()
+    await archiveAlignment(question, true)
+    await question.locator('[aria-expanded]').first().click()
+    await archiveAlignment(question)
   }, 90_000)
 })
 

@@ -3,9 +3,10 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '../../host/remote-contribution.ts'
-import type { ArchiveCountRequest } from '../../host/types.ts'
-import type { ArchiveListState, ArchiveScope, ArchiveSource, CatalogSource, CatalogState } from '../contract.ts'
+import type { ArchiveCountRequest, ArchivedItemRecord } from '../../host/types.ts'
+import type { ArchiveListState, ArchiveScope, ArchiveSource, CatalogSource, CatalogState, DecisionsActions } from '../contract.ts'
 import { EMPTY } from '../archive/state.ts'
+import { archiveFailureCode } from '../shared/archive-failure.ts'
 
 interface Entry {
   readonly scope: ArchiveScope
@@ -34,19 +35,21 @@ function liveSignature(state: CatalogState, scope: ArchiveScope): string {
     `${sessionId}:${items.map(item => `${item.id}@${item.updatedAt}:${item.state}:${item.move}`).join('|')}`).join('\n')
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /**
  * Create archive pages. Counts use a separate cheap request; bodies first load only after `open`.
  * @param ctx - a context with the `decisions` Remote mounted.
  * @param catalog - live changes that refresh mounted counts and any opened disclosure.
  * @returns one source per kind and optional thread id.
  */
-export function createArchiveSource(ctx: Context, catalog: CatalogSource): ArchiveSource {
+export function createArchiveSource(ctx: Context, catalog: CatalogSource, actions?: DecisionsActions): ArchiveSource {
   const entries = new Map<string, Entry>()
   const sources = new Map<string, ObservableSnapshot<ArchiveListState>>()
+  let enabled = false
+  let probing = false
+  let probeQueued = false
+  let probeId = 0
+  let started = false
+  let lastStatus: CatalogState['status'] = catalog.state.getSnapshot().status
   const entryOf = (scope: ArchiveScope): Entry => {
     const key = keyOf(scope)
     let entry = entries.get(key)
@@ -60,9 +63,44 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
     entry.state = state
     for (const listener of [...entry.listeners]) listener()
   }
+  const support = (supported: boolean): void => {
+    enabled = supported
+    if (actions !== undefined) {
+      Reflect.set(actions, 'archiveSupported', supported)
+      Reflect.set(actions, 'archivedSupported', supported)
+    }
+    for (const entry of entries.values()) {
+      if (!supported) publish(entry, { ...entry.state, status: 'ready', total: 0, items: [] })
+      else publish(entry, entry.state)
+    }
+  }
+  const probe = (): void => {
+    if (probing) {
+      probeQueued = true
+      return
+    }
+    probing = true
+    const currentProbe = ++probeId
+    void Promise.resolve().then(() => ctx.remote.decisions.archivedCount({ kind: 'decision' })).then((result) => {
+      if (currentProbe !== probeId) return
+      support(result.ok)
+      if (result.ok) {
+        for (const entry of entries.values()) {
+          if (entry.watchers > 0) loadCount(entry.scope)
+          if (entry.opened) refresh(entry.scope)
+        }
+      }
+    }).catch(() => { if (currentProbe === probeId) support(false) }).finally(() => {
+      probing = false
+      if (probeQueued) {
+        probeQueued = false
+        probe()
+      }
+    })
+  }
   const loadCount = (scope: ArchiveScope): void => {
     const entry = entryOf(scope)
-    if (entry.counting) return
+    if (entry.counting || !enabled) return
     entry.counting = true
     entry.signature = liveSignature(catalog.state.getSnapshot(), scope)
     const request = requestOf(scope)
@@ -76,15 +114,18 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
     }
     void Promise.resolve().then(() => ctx.remote.decisions.archivedCount(request)).then((result) => {
       if (result.ok) publish(entry, { ...entry.state, total: result.value[scope.kind] })
-      else if (result.error.code === 'gateway/invocation-unavailable') publish(entry, { ...entry.state, status: 'ready', total: 0, items: [] })
+      else {
+        support(false)
+      }
       settle()
     }).catch(() => {
+      support(false)
       settle()
     })
   }
   const load = (scope: ArchiveScope, cursor?: string): void => {
     const entry = entryOf(scope)
-    if (entry.state.status === 'loading' || entry.state.loadingMore) return
+    if (!enabled || entry.state.status === 'loading' || entry.state.loadingMore) return
     const first = cursor === undefined
     const signature = liveSignature(catalog.state.getSnapshot(), scope)
     publish(entry, {
@@ -101,7 +142,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
         }
         publish(entry, {
           ...entry.state, status: first ? 'error' : 'ready', loadingMore: false,
-          loadError: result.error.message, errorPage: first ? 'first' : 'next',
+          loadError: result.error.code, errorPage: first ? 'first' : 'next',
         })
         if (first && entry.opened && signature !== liveSignature(catalog.state.getSnapshot(), scope)) load(scope)
         return
@@ -121,12 +162,63 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
     }).catch((error: unknown) => {
       publish(entry, {
         ...entry.state, status: first ? 'error' : 'ready', loadingMore: false,
-        loadError: messageOf(error), errorPage: first ? 'first' : 'next',
+        loadError: archiveFailureCode(error), errorPage: first ? 'first' : 'next',
       })
       if (first && entry.opened && signature !== liveSignature(catalog.state.getSnapshot(), scope)) load(scope)
     })
   }
-  return {
+  const refresh = (scope: ArchiveScope): void => {
+    const entry = entryOf(scope)
+    if (!enabled || entry.state.status === 'loading' || entry.state.loadingMore) return
+    const wanted = entry.state.items.length
+    if (wanted === 0) {
+      load(scope)
+      return
+    }
+    publish(entry, { ...entry.state, status: 'loading' })
+    void (async () => {
+      const items: ArchivedItemRecord[] = []
+      let cursor: string | undefined
+      let total = wanted
+      let nextCursor: string | undefined
+      do {
+        const request = {
+          ...requestOf(scope), limit: Math.min(50, Math.max(20, wanted)),
+          ...(cursor === undefined ? {} : { cursor }),
+        }
+        const result = await ctx.remote.decisions.archived(request)
+        if (!result.ok) throw new Error(result.error.code)
+        items.push(...result.value.items)
+        total = result.value.total
+        nextCursor = result.value.nextCursor
+        cursor = nextCursor
+      } while (nextCursor !== undefined && items.length < wanted)
+      const { nextCursor: _previousCursor, ...current } = entry.state
+      publish(entry, {
+        ...current, status: 'ready', total, items,
+        ...(nextCursor === undefined ? {} : { nextCursor }), loadingMore: false, loadError: null, errorPage: null,
+      })
+    })().catch((error: unknown) => {
+      publish(entry, { ...entry.state, status: 'error', loadingMore: false, loadError: archiveFailureCode(error), errorPage: 'first' })
+    })
+  }
+  const ensureStarted = (): (() => void) => {
+    if (started) return () => {}
+    started = true
+    probe()
+    return catalog.state.subscribe(() => {
+      const snapshot = catalog.state.getSnapshot()
+      if (snapshot.status === 'ready' && lastStatus === 'error') probe()
+      lastStatus = snapshot.status
+      if (!enabled) return
+      for (const entry of entries.values()) {
+        if (entry.watchers === 0 || entry.signature === liveSignature(snapshot, entry.scope)) continue
+        loadCount(entry.scope)
+        if (entry.opened) refresh(entry.scope)
+      }
+    })
+  }
+  const source: ArchiveSource = {
     of(scope) {
       const key = keyOf(scope)
       let source = sources.get(key)
@@ -137,6 +229,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
             const entry = entryOf(scope)
             entry.listeners.add(listener)
             entry.watchers += 1
+            ensureStarted()
             if (entry.watchers === 1) loadCount(scope)
             return () => {
               entry.listeners.delete(listener)
@@ -149,7 +242,9 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
       return source
     },
     open(scope) {
+      ensureStarted()
       entryOf(scope).opened = true
+      if (!enabled) return
       loadCount(scope)
       load(scope)
     },
@@ -157,10 +252,12 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
       entryOf(scope).opened = false
     },
     more(scope) {
+      if (!enabled) return
       const cursor = entryOf(scope).state.nextCursor
       if (cursor !== undefined) load(scope, cursor)
     },
     async restore(scope, itemId) {
+      if (!enabled) return false
       const entry = entryOf(scope)
       if (entry.state.restoring.has(itemId)) return false
       const restoring = new Set(entry.state.restoring).add(itemId)
@@ -170,9 +267,9 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
       let message: string | undefined
       try {
         const result = await ctx.remote.decisions.restore({ itemId })
-        if (!result.ok) message = result.error.message
+        if (!result.ok) message = result.error.code ?? 'gateway/internal'
       } catch (error: unknown) {
-        message = messageOf(error)
+        message = archiveFailureCode(error) ?? 'gateway/internal'
       }
       const pending = new Set(entry.state.restoring)
       pending.delete(itemId)
@@ -188,14 +285,8 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
       return message === undefined
     },
     start() {
-      return catalog.state.subscribe(() => {
-        const snapshot = catalog.state.getSnapshot()
-        for (const entry of entries.values()) {
-          if (entry.watchers === 0 || entry.signature === liveSignature(snapshot, entry.scope)) continue
-          loadCount(entry.scope)
-          if (entry.opened) load(entry.scope)
-        }
-      })
+      return ensureStarted()
     },
   }
+  return source
 }

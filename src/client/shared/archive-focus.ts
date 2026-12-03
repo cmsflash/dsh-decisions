@@ -11,7 +11,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 export function focusItemHeading(item: HTMLElement): boolean {
   const heading = item.querySelector<HTMLElement>('h2, [data-qa-entry] strong, [aria-expanded], summary')
   if (heading === null) return false
-  heading.tabIndex = -1
+  if (heading.tagName !== 'BUTTON' && heading.tagName !== 'SUMMARY' && heading.tagName !== 'A') heading.tabIndex = -1
   heading.focus()
   return document.activeElement === heading
 }

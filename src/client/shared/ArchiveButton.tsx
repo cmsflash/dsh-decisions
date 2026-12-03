@@ -17,8 +17,10 @@ export interface ArchiveButtonProps {
   readonly onEmpty: () => void
 }
 
-function rootOf(element: HTMLElement): HTMLElement {
-  return element.closest<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? element
+/** Resolve the list whose controls need the removal guard. @param element - the clicked control. @returns the containing view or page, or the element itself. */
+export function archiveRootOf(element: HTMLElement): HTMLElement {
+  return element.closest<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]')
+    ?? element.closest<HTMLElement>('section[aria-label], article') ?? element
 }
 
 function nextItem(button: HTMLElement, root: HTMLElement): HTMLElement | undefined {
@@ -39,11 +41,10 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
     const control = button.current
     /* v8 ignore next 2 -- a committed component cannot receive a click after its button ref is detached */
     if (control === null) return
-    const root = rootOf(control)
+    const root = archiveRootOf(control)
     const next = nextItem(control, root)
-    const host = control.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? root
-    swallowClicks(host)
     if (!await props.onArchive()) return
+    swallowClicks(root)
     if (next === undefined) {
       props.onEmpty()
       return

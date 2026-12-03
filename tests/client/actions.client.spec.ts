@@ -3,6 +3,8 @@
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { createActions } from '../../src/client/data/actions.ts'
+import { createArchiveSource } from '../../src/client/data/archive.ts'
+import { createCatalogSource } from '../../src/client/data/catalog.ts'
 
 it('sends each request to its Remote method and returns the result as given', async () => {
   const ctx = new Context()
@@ -17,12 +19,16 @@ it('sends each request to its Remote method and returns the result as given', as
     return await Reflect.apply(action, actions, [request])
   }
   expect(Object.keys(actions)).toEqual(['archiveSupported', 'archivedSupported', ...methods])
-  expect(actions.archiveSupported).toBe(true)
+  expect(actions.archiveSupported).toBe(false)
+  expect(actions.archivedSupported).toBe(false)
+  const stop = createArchiveSource(ctx, createCatalogSource(ctx), actions).start()
+  onTestFinished(stop)
+  await vi.waitFor(() => { expect(actions.archiveSupported).toBe(true) })
   expect(actions.archivedSupported).toBe(true)
   for (const name of methods) {
     const request = { request: name }
     expect(await call(name, request)).toEqual({ ok: true, value: name })
-    expect(remote[name]).toHaveBeenCalledExactlyOnceWith(request)
+    expect(remote[name]).toHaveBeenLastCalledWith(request)
   }
   remote.answer!.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/internal' } } as never)
   expect(await call('answer', {})).toEqual({ ok: false, error: { code: 'gateway/internal' } })
@@ -45,8 +51,8 @@ it('turns archive support off after an unknown-method response instead of showin
     archive: vi.fn(async () => failure), archived: vi.fn(async () => failure), archivedCount: vi.fn(async () => failure),
   } as never })
   const actions = createActions(ctx)
-  expect(actions.archiveSupported).toBe(true)
-  expect(actions.archivedSupported).toBe(true)
+  expect(actions.archiveSupported).toBe(false)
+  expect(actions.archivedSupported).toBe(false)
   await actions.archivedCount({ kind: 'decision' })
   expect(actions.archiveSupported).toBe(false)
   expect(actions.archivedSupported).toBe(false)

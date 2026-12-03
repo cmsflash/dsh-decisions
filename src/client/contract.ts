@@ -75,7 +75,7 @@ export interface ArchiveListState {
   readonly items: readonly ArchivedItemRecord[]
   readonly nextCursor?: string
   readonly loadingMore: boolean
-  readonly loadError: string | null
+  readonly loadError: string | null | undefined
   readonly errorPage: 'first' | 'next' | null
   readonly restoring: ReadonlySet<DecisionItemId>
   readonly restoreErrors: ReadonlyMap<DecisionItemId, string>

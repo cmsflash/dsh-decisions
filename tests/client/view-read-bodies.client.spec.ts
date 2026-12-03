@@ -8,11 +8,12 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import type { CatalogState } from '../../src/client/contract.ts'
 import { applyFrame } from '../../src/client/data/catalog.ts'
 import { createThreadBodies } from '../../src/client/data/threads.ts'
+import { createActions } from '../../src/client/data/actions.ts'
 import { decision, itemId, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 
 type Result = { ok: true; value: ThreadView } | { ok: false; error: { code: string; message: string } }
 
-function bench() {
+function bench(archiveSupported = false) {
   const pending: PromiseWithResolvers<Result>[] = []
   const thread = vi.fn((_sessionId: SessionId) => {
     const next = Promise.withResolvers<Result>()
@@ -24,7 +25,10 @@ function bench() {
   const item = vi.fn()
   ctx.provide('remote', { decisions: { thread, item } })
   const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
-  const bodies = createThreadBodies(ctx, { state, start: () => () => {} })
+  const actions = createActions(ctx)
+  actions.archiveSupported = archiveSupported
+  actions.archivedSupported = archiveSupported
+  const bodies = createThreadBodies(ctx, { state, start: () => () => {} }, actions)
   const frame = (next: Parameters<typeof applyFrame>[1]): void => { state.set(applyFrame(state.getSnapshot(), next)) }
   const settle = async (index: number, result: Result): Promise<void> => {
     pending[index]!.resolve(result)
@@ -130,7 +134,7 @@ it('forgets a thread nobody watches: no refetch, no late result, and a fresh fet
 })
 
 it('keeps a previously shown finished decision with its final consequence while the live thread omits it', async () => {
-  const b = bench()
+  const b = bench(true)
   const source = b.bodies.of(SID)
   source.subscribe(() => {})
   await b.settle(0, ok(view(1, 2)))
@@ -154,7 +158,7 @@ it('keeps a previously shown finished decision with its final consequence while 
 })
 
 it('retains the previous held body when the opt-in finished-item read fails', async () => {
-  const b = bench()
+  const b = bench(true)
   const source = b.bodies.of(SID)
   source.subscribe(() => {})
   await b.settle(0, ok(view(1)))

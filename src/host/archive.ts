@@ -3,8 +3,10 @@ import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type { decisionsDomain } from './spec.ts'
 import type {
-  ArchiveFields, ArchiveListRequest, ArchiveListView, ArchiveReason, ArchivedItemRecord, Instant, ItemRecord,
+  ArchiveFields, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, Instant, ItemRecord,
 } from './types.ts'
+import { archiveReasonOf } from './archive-state.ts'
+export { archiveReasonOf } from './archive-state.ts'
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -12,17 +14,6 @@ const MAX_LIMIT = 50
 /** Whether a readable item is its archive copy. @param item - live or archived item. @returns true for the archive copy. */
 export function isArchived<T extends ItemRecord>(item: T | (T & ArchiveFields)): item is T & ArchiveFields {
   return 'archivedAt' in item && 'archivedReason' in item
-}
-
-/** The finished state that archives an item, if it has one. @param item - live item. @returns its archive reason. */
-export function archiveReasonOf(item: ItemRecord): ArchiveReason | undefined {
-  if (item.kind === 'decision') {
-    if (item.state === 'dropped') return 'dropped'
-    if (item.state === 'closed') return 'closed'
-    if (item.state === 'answered' && item.consequence?.status === 'done') return 'done'
-    return undefined
-  }
-  return item.kind === 'qa' && item.state === 'dropped' ? 'dropped' : undefined
 }
 
 /** Add archive fields without changing the record's own fields. @param item - live item. @returns its archive copy. */

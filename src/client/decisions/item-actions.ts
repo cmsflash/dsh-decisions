@@ -3,6 +3,7 @@ import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import type { ItemUi } from './view-store.ts'
+import { archiveFailureCode } from '../shared/archive-failure.ts'
 
 /** What the item operations need from where the item is mounted. */
 export interface ItemActionDeps {
@@ -24,10 +25,6 @@ export interface ItemOperations {
   retract(answerId: DecisionAnswerId): Promise<void>
   /** Archive an open item without creating a marker. */
   archive(): Promise<boolean>
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /**
@@ -74,11 +71,11 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
       try {
         const result = await actions.archive({ itemId: item.id })
         if (!result.ok) {
-          onUi({ pending: null, notice: 'failed', noticeText: result.error.message })
+          onUi({ pending: null, notice: 'archive-failed', noticeText: result.error.code })
           return false
         }
       } catch (error: unknown) {
-        onUi({ pending: null, notice: 'failed', noticeText: messageOf(error) })
+        onUi({ pending: null, notice: 'archive-failed', noticeText: archiveFailureCode(error) })
         return false
       }
       onUi({ pending: null })

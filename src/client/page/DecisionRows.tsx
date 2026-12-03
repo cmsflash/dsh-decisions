@@ -13,10 +13,7 @@ import css from './page.module.css'
 import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
+import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 
 /** Props of one expanded decision body. */
 export interface ExpandedDecisionProps extends PageItemFace {
@@ -90,7 +87,7 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
   const { summary } = props
   const [expanded, setExpanded] = useState(false)
   const [archivePending, setArchivePending] = useState(false)
-  const [archiveError, setArchiveError] = useState<string | null>(null)
+  const [archiveError, setArchiveError] = useState<string | null | undefined>(null)
   const [removed, setRemoved] = useState(false)
   const age = openAge(summary.raisedAt, Date.now())
   const settled = props.archived !== true && summary.state !== 'open'
@@ -102,11 +99,11 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
     try {
       const result = await props.requests.archive({ itemId: summary.id })
       if (!result.ok) {
-        setArchiveError(result.error.message)
+        setArchiveError(result.error.code)
         return false
       }
     } catch (error: unknown) {
-      setArchiveError(messageOf(error))
+      setArchiveError(archiveFailureCode(error))
       return false
     } finally {
       setArchivePending(false)
@@ -141,7 +138,7 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
           <span>{props.t(`page.move.${summary.move}`)}</span>
         </div>
       )}
-      {archiveError !== null && <div className={css.notice} role="alert">{archiveError}</div>}
+      {archiveError !== null && <div className={css.notice} role="alert">{archiveFailureMessage(props.t, archiveError, summary.label, 'archive')}</div>}
       {(expanded || settled) && <ExpandedDecision {...props} onRemoved={() => { setRemoved(true) }} />}
     </article>
   )

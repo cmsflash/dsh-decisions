@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type {} from '../../host/remote-contribution.ts'
 import type { DecisionsFollowFrame, ItemRecord, ItemSummary, ThreadSummary, UrgencyTier } from '../../host/types.ts'
+import { archiveReasonOf } from '../../host/archive-state.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogSource, CatalogState } from '../contract.ts'
 
@@ -33,11 +34,7 @@ export function urgencyRank(tier: UrgencyTier | undefined): number {
  * @returns whether archive fields are present; fresh baselines never carry such a row.
  */
 export function isArchived(item: ItemRecord | ItemSummary): boolean {
-  if (item.kind === 'log') return false
-  if (item.kind === 'qa') return item.state === 'dropped'
-  if (item.state === 'closed' || item.state === 'dropped') return true
-  if (item.state !== 'answered') return false
-  return 'move' in item ? item.move === 'none' : item.consequence?.status === 'done'
+  return archiveReasonOf(item) !== undefined
 }
 
 function withItems(
@@ -60,11 +57,16 @@ export function applyFrame(state: CatalogState, frame: DecisionsFollowFrame): Ca
   switch (frame.type) {
     case 'baseline': {
       const threads = new Map<SessionId, ThreadSummary>(frame.threads.map(thread => [thread.sessionId, thread]))
+      const liveIds = new Set(frame.items.map(item => item.id))
       const itemsBySession = new Map<SessionId, ItemSummary[]>()
       for (const item of frame.items) {
         const items = itemsBySession.get(item.sessionId)
         if (items === undefined) itemsBySession.set(item.sessionId, [item])
         else items.push(item)
+      }
+      for (const [sessionId, rows] of state.itemsBySession) {
+        const held = rows.filter(item => isArchived(item) && !liveIds.has(item.id))
+        if (held.length > 0) itemsBySession.set(sessionId, [...(itemsBySession.get(sessionId) ?? []), ...held])
       }
       return { status: 'ready', threads, itemsBySession }
     }
