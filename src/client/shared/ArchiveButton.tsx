@@ -41,10 +41,9 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
     if (control === null) return
     const root = rootOf(control)
     const next = nextItem(control, root)
-    const host = control.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? root
-    swallowClicks(host)
+    swallowClicks(root, 'archive')
     if (!await props.onArchive()) return
-    swallowClicks(root)
+    swallowClicks(root, 'archive')
     if (next === undefined) {
       props.onEmpty()
       return

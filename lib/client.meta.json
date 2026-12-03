@@ -85,7 +85,7 @@
       "format": "esm"
     },
     "src/host/item-move.ts": {
-      "bytes": 1433,
+      "bytes": 1625,
       "imports": [],
       "format": "esm"
     },
@@ -122,7 +122,7 @@
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 5155,
+      "bytes": 5265,
       "imports": [
         {
           "path": "src/host/item-move.ts",
@@ -295,7 +295,7 @@
       "format": "esm"
     },
     "src/client/shared/swallowClicks.ts": {
-      "bytes": 1201,
+      "bytes": 1485,
       "imports": [],
       "format": "esm"
     },
@@ -330,7 +330,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 12165,
+      "bytes": 12187,
       "imports": [
         {
           "path": "react",
@@ -427,7 +427,7 @@
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 2780,
+      "bytes": 2712,
       "imports": [
         {
           "path": "react",
@@ -1438,7 +1438,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 125746
+      "bytes": 125814
     },
     "lib/client.js": {
       "imports": [
@@ -1769,7 +1769,7 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10555
+          "bytesInOutput": 10577
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1790,7 +1790,7 @@
           "bytesInOutput": 1390
         },
         "src/client/shared/swallowClicks.ts": {
-          "bytesInOutput": 424
+          "bytesInOutput": 575
         },
         "src/client/shared/safeUrl.ts": {
           "bytesInOutput": 220
@@ -1811,7 +1811,7 @@
           "bytesInOutput": 2830
         },
         "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 1775
+          "bytesInOutput": 1719
         },
         "src/client/shared/ArchiveButton.module.css": {
           "bytesInOutput": 68
@@ -1922,7 +1922,7 @@
           "bytesInOutput": 1138
         }
       },
-      "bytes": 240438
+      "bytes": 240555
     }
   }
 }

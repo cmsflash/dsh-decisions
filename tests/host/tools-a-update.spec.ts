@@ -61,7 +61,7 @@ it('refuses an answer without words, with an unknown letter, with a bad time, or
     .rejects.toThrow('at must be an ISO 8601 time with an offset or Z, such as 2026-11-28T21:14:00-08:00. Nothing recorded.')
   await f.seed('closed')
   await expect(f.update({ id: 'D3', action: 'record_answer', words: 'A' })).rejects.toMatchObject({
-    code: 'DECISIONS_NOT_OPEN', message: 'D3 is not open: closed Nov 28, 9:14 PM PST (moot). Read it with read_decisions.',
+    code: 'DECISIONS_ARCHIVED', message: 'D3 is archived; call update_decision with action reopen first to change it.',
   })
   expect(f.item()).toMatchObject({ state: 'open', answers: [] })
 })

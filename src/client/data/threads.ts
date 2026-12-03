@@ -57,6 +57,7 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource): Thread
     const snapshot = catalog.state.getSnapshot()
     entry.fetched = signatureOf(snapshot, sessionId)
     const previous = entry.state.view?.items ?? []
+    // These requests learn the actual record; a responsibility summary alone never determines archive state.
     const archivedIds = (snapshot.itemsBySession.get(sessionId) ?? [])
       .filter(item => moveOf(item) === 'none').map(item => item.id)
     if (entry.state.status !== 'loading') publish(entry, { status: 'loading', view: entry.state.view })

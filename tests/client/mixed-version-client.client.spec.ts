@@ -9,6 +9,9 @@ import { createActions } from '../../src/client/data/actions.ts'
 import { applyFrame } from '../../src/client/data/catalog.ts'
 import { createThreadBodies } from '../../src/client/data/threads.ts'
 import { shownDecisions } from '../../src/client/decisions/format.ts'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { DecisionAnswerId } from '../../src/host/types.ts'
 import { archivedDecision } from './archive-fixtures.client.ts'
 import { decision, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 
@@ -20,6 +23,38 @@ function ctxFor(remote: object): Context {
 }
 
 const unavailable = { ok: false, error: { code: 'gateway/invocation-unavailable', message: 'Unavailable in this Host build.' } }
+
+it('uses item facts instead of move for a done decision whose delivery is still unread', async () => {
+  const answer = {
+    id: brandString<DecisionAnswerId>('answer-one'), words: 'A', options: ['A'], at: '2026-11-28T10:00:00.000Z',
+    revision: 1, givenIn: 'view' as const,
+    delivery: { requestId: brandString<SessionRequestId>('answer-one'), stage: 'sent' as const },
+  }
+  const liveDone = decision(1, {
+    state: 'answered', consequence: { status: 'done', text: 'Sent.', at: '2026-11-28T10:00:00.000Z' }, answers: [answer],
+  })
+  const archivedCount = vi.fn(async () => ({ ok: true, value: { decision: 0, qa: 0, log: 0 } }))
+  const item = vi.fn(async () => ({ ok: true, value: liveDone }))
+  const ctx = ctxFor({
+    thread: async () => ({ ok: true, value: { thread: threadSummary(), items: [liveDone] } }), item, archivedCount,
+  })
+  const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
+  state.set(applyFrame(state.getSnapshot(), {
+    type: 'baseline', threads: [threadSummary()], items: [summary(1, { state: 'answered', move: 'none' })],
+  }))
+  const bodies = createThreadBodies(ctx, { state, start: () => () => {} })
+  const source = bodies.of(SID)
+  source.subscribe(() => {})
+  await vi.waitFor(() => { expect(source.getSnapshot().status).toBe('ready') })
+  const record = source.getSnapshot().view?.items[0]
+  expect(record).not.toHaveProperty('archivedAt')
+  expect(record).not.toHaveProperty('archivedReason')
+  expect(record?.kind === 'decision' ? record.answers[0]?.delivery?.stage : undefined).toBe('sent')
+  expect(item).toHaveBeenCalledWith({ id: liveDone.id, withArchive: true })
+  await expect(ctx.remote.decisions.archivedCount({ kind: 'decision', sessionId: SID })).resolves.toMatchObject({
+    ok: true, value: { decision: 0 },
+  })
+})
 
 it('renders released-Host bodies and disables archive operations after the support probe', async () => {
   const item = vi.fn(async () => ({ ok: false, error: { code: 'gateway/bad-request', message: 'Invalid item request' } }))

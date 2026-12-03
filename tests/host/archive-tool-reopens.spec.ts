@@ -58,6 +58,11 @@ it('sets an archived decision aside for done-closed writes until the thread reop
     await expect(f.run('answer_question', { id: `D${item.number}.1`, answer: 'Reconsider.' }, f.root)).rejects.toThrow(
       `D${item.number}.1 is archived; call update_decision with action reopen first to change it.`,
     )
+    if (kind === 'closed') {
+      await expect(f.run('record_answer', { id: `D${item.number}`, words: 'B', options: ['B'] }, f.root)).rejects.toThrow(
+        `D${item.number} is archived; call update_decision with action reopen first to change it.`,
+      )
+    }
   }
 })
 

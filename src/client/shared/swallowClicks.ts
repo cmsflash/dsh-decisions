@@ -8,11 +8,13 @@ export const SWALLOW_MS = 500
  * or a click under way cannot act on the marker or a neighbouring option. Tabs, sidebar, composer and page chrome are
  * outside that container. The listener removes itself on timeout or an explicit unmount.
  * @param item - the answered decision's article in the thread or a global/report row.
+ * @param scope - every inner click by default; `archive` only suppresses archive controls, not unrelated actions.
  * @returns stop listening before the timer elapses, which cancels the timer if it is still pending.
  */
-export function swallowClicks(item: HTMLElement): () => void {
+export function swallowClicks(item: HTMLElement, scope: 'all' | 'archive' = 'all'): () => void {
   const surface = item.parentElement ?? item
   const swallow = (event: Event): void => {
+    if (scope === 'archive' && (!(event.target instanceof Element) || event.target.closest('[data-archive-control]') === null)) return
     event.stopPropagation()
     event.preventDefault()
   }

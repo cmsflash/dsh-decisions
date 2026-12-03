@@ -55,6 +55,29 @@ it('removes the guard on disposer/unmount and clears its timer', () => {
   expect(item).toBeDefined()
 })
 
+it('suppresses archive re-clicks without swallowing the disclosure and ordinary controls', () => {
+  vi.useFakeTimers()
+  const root = document.createElement('main')
+  const disclosure = document.createElement('button')
+  const archive = document.createElement('button')
+  archive.dataset.archiveControl = 'dui_2'
+  root.append(disclosure, archive)
+  document.body.append(root)
+  const opens = vi.fn()
+  const archives = vi.fn()
+  disclosure.addEventListener('click', opens)
+  archive.addEventListener('click', archives)
+  const dispose = swallowClicks(root, 'archive')
+  fireEvent.click(disclosure)
+  expect(opens).toHaveBeenCalledOnce()
+  fireEvent.click(archive)
+  expect(archives).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(SWALLOW_MS)
+  fireEvent.click(archive)
+  expect(archives).toHaveBeenCalledOnce()
+  dispose()
+})
+
 it('uses the item itself when it has no parent container yet', () => {
   vi.useFakeTimers()
   const item = document.createElement('article')

@@ -2,6 +2,7 @@
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DecisionsError } from '../errors.ts'
+import { archiveMutationSentence, isArchived } from '../archive.ts'
 import { entered } from '../messages.ts'
 import { optionsPhrase, quote } from '../render.ts'
 import { formatInstant } from '../time.ts'
@@ -74,6 +75,9 @@ async function sentenceOf({ store, timeZone }: ToolDeps, item: DecisionRecord, l
     const chosen = optionsPhrase(replaced.options)
     return `${label}: already recorded from ${placeOf(replaced.givenIn, 'Decisions')} (${quote(replaced.words)}${chosen === '' ? '' : `, ${chosen}`}). `
       + 'Nothing changed.'
+  }
+  if (isArchived(item) && item.archivedReason === 'closed') {
+    throw new DecisionsError(archiveMutationSentence(label, item.archivedReason), 'DECISIONS_ARCHIVED')
   }
   if (replaced === undefined) requireOpen(item, label, timeZone)
   if (item.consequence !== undefined) {

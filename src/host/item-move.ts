@@ -6,7 +6,8 @@ function pending(entries: readonly QaEntry[]): readonly QaEntry[] {
 }
 
 /**
- * Decide whose move an item is.
+ * Decide whose move an item is, not whether it is archived. A frame projecting this value cannot represent an
+ * unfinished delivery: learn archive state from the existing item { withArchive: true } result or archive count.
  * @param item - a stored body or a projected catalog row.
  * @returns whose move it is; a projected row's existing move.
  */

@@ -141,9 +141,9 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
             /* v8 ignore next 3 -- a mounted restore button cannot be clicked after its row is detached */
             if (row.current === null) return
             const root = row.current.closest<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? row.current
-            swallowClicks(root)
+            swallowClicks(root, 'archive')
             onRestore(record.id)
-            swallowClicks(root)
+            swallowClicks(root, 'archive')
           }}>
           {t('archive.restoreShort')}
         </button>
