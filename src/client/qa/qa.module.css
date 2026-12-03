@@ -99,16 +99,18 @@
   min-width: 0;
 }
 
+/* Floated, so the first question line wraps before the control instead of running under it. */
 .qaEntryWithControl > [data-archive-control] {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  top: 0;
-  right: 0;
+  float: right;
+  margin-left: 8px;
 }
 
 @media (pointer: coarse) {
   .qaEntryWithControl > [data-archive-control] {
-    top: -10px;
+    margin-top: -10px;
+    margin-bottom: -10px;
   }
 }
 

@@ -231,7 +231,7 @@
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 5551,
+      "bytes": 5698,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -365,7 +365,7 @@
       "format": "esm"
     },
     "src/client/qa/qa.module.css": {
-      "bytes": 3061,
+      "bytes": 3204,
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
@@ -1971,7 +1971,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 249910
+      "bytes": 250023
     }
   }
 }
