@@ -66,7 +66,15 @@ Five DSH runtime helpers are inlined because the app module table does not provi
 
 [DSH PR #4](https://github.com/cmsflash/deepseek-harness/pull/4) adds the composer-mode API and `plain` input prop in `packages/client/ui-conversation`. Composer modes let a selected conversation view reuse the docked chat input with its own draft, placeholder and send operation. The `plain` prop keeps the editor and send action while hiding attachments, commands, references, and model, permission and plan controls. The Q&A view uses a composer mode to take over the thread's docked composer. Without composer modes, it keeps the ordinary chat composer unchanged and offers only its own follow-up boxes, as described below.
 
+## Markdown and images
+
+Decisions, Q&A, expanded global rows and global Q&A results use the shared `MarkdownText` renderer. Native code fences, syntax highlighting, math, tables, task lists, footnotes and localized controls work from built-in primitives; custom code/render delegates are forwarded from the owner when available. Copy and line-wrapping controls retain the file viewer's behavior. Typed questions and answers remain verbatim text, and option rows remain unselectable buttons.
+
+Local image destinations are decoded once and use the authenticated `/api/file` route, so a real PNG displays through the same Host loader as chat and the file viewer. Relative or malformed destinations remain inert alt text; failed loads fall back to that text. Optional owner delegates supply file previews and their localized labels, context-menu bindings, custom fence renderers and recognized inline-code file mentions. Unrecognized file tokens and missing providers stay ordinary code or text. No additional Cordis image service or injection is required.
+
 ## Client section
+
+The client result parsers in [remote-results.ts](src/host/remote-results.ts) strip unknown object keys from future Host responses at every depth, while keeping current required fields. Request schemas, Host result generation and the list of client injections are unchanged.
 
 The sidebar entry is called **Decisions**. Thread tabs are Chat, Decisions, Q&A, then Trajectory. Each view shows an ordinary count paragraph, not a tab count, dot or pill: `Open decisions: {count}` and `Live questions: {count}`, shown whenever that visit lists at least one item, including `0` while only markers remain and omitted only in the empty state. The global page shows the same information across threads. "Open in thread" performs ordinary thread navigation; it does not select or scroll to an item.
 

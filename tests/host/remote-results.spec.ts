@@ -87,6 +87,28 @@ it('parses complete and empty thread views and nullable item reads', () => {
   expect(remoteResultSchemas.item.parse(null)).toBeNull()
 })
 
+it('strips unknown result fields at every depth without removing required fields', () => {
+  const baseline = {
+    type: 'baseline',
+    threads: [{ ...threadSummary, letters: { ...threadSummary.letters, futureLetter: true }, futureSummary: true }],
+    items: [{ ...itemSummary, futureDetail: { ignored: true } }], futureFrame: 2,
+  }
+  expect(remoteResultSchemas.follow.parse(baseline)).toEqual({ type: 'baseline', threads: [threadSummary], items: [itemSummary] })
+  const change = { type: 'item', item: { ...itemSummary, futureItem: true }, futureHost: { version: 2 } }
+  expect(remoteResultSchemas.follow.parse(change)).toEqual({ type: 'item', item: itemSummary })
+  const futureDecision = {
+    ...decision, futureRecord: true,
+    options: decision.options.map((option, index) => index === 0 ? { ...option, futureOption: true } : option),
+    history: [{ ...decision.history[0]!, futureHistory: true }],
+    answers: [{ ...decision.answers[0]!, delivery: { ...delivery, futureDelivery: true } }],
+  }
+  const view = { thread: { ...threadSummary, futureThread: true }, items: [futureDecision], futureThreadResult: true }
+  expect(remoteResultSchemas.thread.parse(view)).toEqual({ thread: threadSummary, items: [decision] })
+  expect(remoteResultSchemas.follow.safeParse({ type: 'baseline', threads: [] }).success).toBe(false)
+  expect(remoteResultSchemas.thread.safeParse({ thread: threadSummary, items: [{ ...decision, title: null }] }).success).toBe(false)
+  expect(remoteResultSchemas.export.parse({ markdown: '# Decisions\n', futureExport: true })).toEqual({ markdown: '# Decisions\n' })
+})
+
 it('parses history with and without a continuation cursor', () => {
   const page = { items: [decision, family, log], nextCursor: 'next-page' }
   expect(remoteResultSchemas.history.parse(page)).toEqual(page)
@@ -214,7 +236,7 @@ const malformed = {
     { thread: threadSummary },
     { thread: null, items: 'none' },
     { thread: null, items: [{ ...decision, kind: 'unknown' }] },
-    { thread: { ...threadSummary, extra: true }, items: [] },
+    { thread: { ...threadSummary, enabled: 'yes' }, items: [] },
   ],
   item: [
     42,
@@ -230,7 +252,6 @@ const malformed = {
     { answerId, item: decision },
     { outcome: 'recorded', item: decision },
     { outcome: 'recorded', answerId, item: family },
-    { outcome: 'stale', answerId, item: decision },
   ],
   cancelAnswer: [
     { item: decision },
@@ -251,7 +272,7 @@ const malformed = {
   ],
   drop: [
     { ...decision, revision: '2' },
-    { ...decision, extra: true },
+    { ...decision, title: 42 },
     itemSummary,
   ],
   restore: [
@@ -271,7 +292,7 @@ const malformed = {
     { ...archivedDecision, archivedReason: 'removed' },
   ],
   markSeen: [null, {}, 'done'],
-  export: [{}, { markdown: null }, { markdown: '# Decisions', extra: true }],
+  export: [{}, { markdown: null }],
   enable: [null, false],
   import: [
     { outcome: 'imported', labels: [] },

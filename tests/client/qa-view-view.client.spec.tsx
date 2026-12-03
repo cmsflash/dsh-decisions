@@ -15,6 +15,7 @@ import { QaView, type QaViewProps } from '../../src/client/qa/QaView.tsx'
 import { browserTimeZone } from '../../src/client/shared/timeZone.ts'
 import { decision, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 import { qaEntry, qaFamily } from './qa-view-fixtures.client.ts'
+import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
 
 afterEach(() => {
   cleanup()
@@ -269,4 +270,9 @@ it('says where a relayed family and a relayed follow-up came from, in the questi
   expect(label('Q1.2')).toBe(`Q1.2 (${time}).`)
   expect(label('Q2')).toBe(`Q2 (${time}; relayed from Billing Q7).`)
   expect(label('Q3')).toBe(`Q3 (${time}).`)
+})
+
+it('renders a local Markdown image in a Q&A answer and falls back to its alt text on failure', async () => {
+  bench(ready(thread(qaFamily(1, { entries: [qaEntry(0, { answer: IMAGE_MARKDOWN })] }))))
+  await assertLocalImage(document.querySelector('[data-qa="Q1"]')!)
 })

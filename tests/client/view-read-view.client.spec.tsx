@@ -19,6 +19,7 @@ import { createViewExtensions } from '../../src/client/extensions.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { decision, followUp, OTHER, SID, summary, threadSummary } from './view-read-fixtures.client.ts'
 import { archiveDeps } from './archive-fixtures.client.ts'
+import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
 
 afterEach(() => {
   cleanup()
@@ -390,4 +391,9 @@ it('injects one thread\'s sources, its title, the requests, a refresh and a link
   vi.stubGlobal('open', open)
   face.openExternalLink('https://example.com/')
   expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/', '_blank', 'noopener,noreferrer')
+})
+
+it('renders a local Markdown image in a decision and falls back to its alt text on failure', async () => {
+  bench(ready(thread(decision(1, { context: IMAGE_MARKDOWN }))))
+  await assertLocalImage(document.querySelector('[data-decision="D1"]')!)
 })

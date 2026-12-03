@@ -12,6 +12,7 @@ import type { CatalogState } from '../../src/client/contract.ts'
 import { OTHER, SID, decision, summary } from './view-read-fixtures.client.ts'
 import { answer, ANSWERED_AT, delivery, ok } from './view-interactive-fixtures.client.ts'
 import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, extensionBench, family, pageBench, sessionList } from './global-page-fixtures.client.tsx'
+import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
 
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -322,4 +323,20 @@ it('writes a relayed question\'s origin inside its label in the Q&A results, and
   expect([...document.querySelectorAll('[data-qa-entry] p:first-child > strong')].map(node => node.textContent)).toEqual([
     expect.stringMatching(/^Q1 \(.+; relayed from Atlas rollout Q10\)\.$/u), expect.stringMatching(/^Q1\.1 \(.+; relayed from Billing Q2\)\.$/u),
   ])
+})
+
+it('renders a local Markdown image in an expanded global decision and falls back on error', async () => {
+  const b = pageBench(catalog(open()))
+  b.setBodies(SID, [decision(1, { context: IMAGE_MARKDOWN })])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  await assertLocalImage(document.querySelector('[data-page-item]')!)
+})
+
+it('renders a local Markdown image in global Q&A results and falls back on error', async () => {
+  const b = pageBench(catalog({ ...open(), kind: 'qa', state: 'live', label: 'Q1', title: 'Question 1' }))
+  b.setBodies(SID, [family(SID, 1, IMAGE_MARKDOWN)])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  await assertLocalImage(document.querySelector('[data-qa-entry]')!)
 })
