@@ -15,6 +15,10 @@ import { followUp, OTHER, SID } from './view-read-fixtures.client.ts'
 const t = makeTranslate(dictionaries.en)
 const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
 
+function noArchiveSnapshot(): ArchiveListState | undefined {
+  return undefined
+}
+
 function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean } = {}) {
   const state = createSnapshotStore(initial)
   const open = vi.fn()
@@ -29,7 +33,7 @@ function bench(initial: ArchiveListState, options: { readonly supported?: boolea
     return [...byThread.values()].map((item, depth) => ({ sessionId: item.sessionId, title: `Thread ${item.sessionId}`, depth, items: [item] }))
   }
   const props: ArchivedItemsProps = {
-    scope, supported: options.supported ?? true, useArchive: options.missingSource === true ? () => undefined : bindSnapshotSelector(state),
+    scope, supported: options.supported ?? true, useArchive: options.missingSource === true ? noArchiveSnapshot : bindSnapshotSelector(state),
     open, close, more, restore, t, letterFor: sessionId => sessionId === OTHER ? 'P' : 'D',
     ...(options.page === true ? { groups } : {}),
     openItem, openFile, openExternalLink,

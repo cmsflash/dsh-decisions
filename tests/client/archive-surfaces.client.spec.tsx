@@ -32,7 +32,7 @@ function viewBench(kind: ArchiveKind) {
   const scope = { kind, sessionId: SID } as const
   const requests = {
     archiveSupported: false, archivedSupported: true,
-    archive: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: archive.source.restore,
+    archive: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
   const props = {
@@ -62,10 +62,10 @@ afterEach(cleanup)
 
 it.each(['decision', 'qa'] as const)('restores a %s from the matching thread-scoped disclosure', async kind => {
   const b = viewBench(kind)
-  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
   expect(b.archive.source.open).toHaveBeenCalledExactlyOnceWith({ kind, sessionId: SID })
   const label = kind === 'decision' ? 'D1' : 'Q1'
-  fireEvent.click(screen.getByRole('button', { name: `Restore ${label}`, exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: `Restore ${label}` }))
   expect(b.archive.source.restore).toHaveBeenCalledExactlyOnceWith({ kind, sessionId: SID }, kind === 'decision' ? 'dui_1' : 'dui_qa_1')
   act(() => {
     b.archive.state.set({ ...b.archive.state.getSnapshot(), total: 0, status: 'ready', items: [] })
@@ -85,9 +85,9 @@ it('opens a Q&A local link through the view archive row', () => {
       index: 0, question: 'Read notes?', askedAt: '2026-11-28T10:00:00.000Z', askedIn: 'chat', answer: 'Read [notes](notes.md).', answeredAt: '2026-11-28T11:00:00.000Z',
     }] })] })
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)', exact: true }))
-  fireEvent.click(screen.getByRole('button', { name: 'Q1. Read notes?', exact: true }))
-  fireEvent.click(screen.getByRole('button', { name: 'notes', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Q1. Read notes?' }))
+  fireEvent.click(screen.getByRole('button', { name: 'notes' }))
   expect(b.props.openFile).toHaveBeenCalledExactlyOnceWith('notes.md', undefined)
 })
 
@@ -118,15 +118,15 @@ it.each(['decision', 'qa'] as const)('restores a %s from the global archive tab 
   const b = globalBench(kind)
   render(<DecisionsPage {...b.props} />)
   if (kind === 'qa') fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)' }))
   expect(b.archive.source.open).toHaveBeenCalledExactlyOnceWith({ kind })
   act(() => { b.archive.state.set({ ...b.archive.state.getSnapshot(), nextCursor: 'next' }) })
-  fireEvent.click(screen.getByRole('button', { name: 'Show more', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
   expect(b.archive.source.more).toHaveBeenCalledExactlyOnceWith({ kind })
-  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)' }))
   expect(b.archive.source.close).toHaveBeenCalledExactlyOnceWith({ kind })
-  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)', exact: true }))
-  fireEvent.click(screen.getByRole('button', { name: `Restore ${kind === 'decision' ? 'D1' : 'Q1'}`, exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived items (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: `Restore ${kind === 'decision' ? 'D1' : 'Q1'}` }))
   expect(b.archive.source.restore).toHaveBeenCalledExactlyOnceWith({ kind }, kind === 'decision' ? 'dui_1' : 'dui_qa_1')
   expect(screen.queryByRole('button', { name: /^Archived threads/u })).toBeNull()
 })

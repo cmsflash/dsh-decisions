@@ -11,6 +11,7 @@ const after = decision(7, { revision: 3, state: 'answered', answers: [answer()] 
 
 function bench(from: 'view' | 'page' = 'view') {
   const actions = {
+    archive: vi.fn<DecisionsActions['archive']>(),
     answer: vi.fn<DecisionsActions['answer']>(), cancelAnswer: vi.fn<DecisionsActions['cancelAnswer']>(),
     followUp: vi.fn<DecisionsActions['followUp']>(),
   }

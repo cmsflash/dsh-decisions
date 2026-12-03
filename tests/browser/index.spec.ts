@@ -788,7 +788,7 @@ describe('Decisions browser suite', () => {
     const top = (await item.boundingBox())!.y
     await item.locator('[data-option="A"]').click()
     await item.locator('[data-marker="carried_out"]').waitFor({ timeout: 30_000 })
-    expect(await item.locator('[data-marker="carried_out"]').innerText()).toBe('D1 · A · Published the rollout.')
+    await expect.poll(() => item.locator('[data-marker="carried_out"]').innerText(), { timeout: 30_000 }).toBe('D1 · A · Published the rollout.')
     expect(Math.abs((await item.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
     await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 1')
     await expect.poll(() => page.getByRole('button', { name: 'Archived (1)', exact: true }).count()).toBe(1)
