@@ -138,6 +138,12 @@
   overflow-wrap: anywhere;
 }
 
+.summaryToggle > .itemLabel:only-child {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .openThread,
 .button {
   flex: none;
@@ -286,11 +292,29 @@
 
   .summaryToggle {
     min-width: 0;
-    flex-basis: 100%;
+    flex-basis: auto;
   }
 }
 
 @media (pointer: coarse) {
+  .summaryHeading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .summaryHeading > [data-archive-control] {
+    margin-top: -11px;
+  }
+
+  .summaryToggle {
+    align-content: flex-start;
+    align-items: flex-start;
+  }
+
+  .summaryToggle .itemTitle {
+    flex: 1 1 0%;
+  }
+
   .filter,
   .filterActive,
   .summaryToggle,

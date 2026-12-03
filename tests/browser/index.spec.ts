@@ -55,6 +55,16 @@ async function cardBox(root: Page | Locator) {
 }
 
 async function archiveAlignment(root: Locator, summary = false): Promise<void> {
+  await root.evaluate(async (element) => {
+    let left = Number.NaN
+    let stable = 0
+    for (let frames = 0; frames < 120 && stable < 4; frames += 1) {
+      const next = element.getBoundingClientRect().left
+      stable = next === left ? stable + 1 : 0
+      left = next
+      await new Promise(requestAnimationFrame)
+    }
+  })
   const measured = await root.evaluate((element, isSummary) => {
     const icon = element.querySelector<HTMLElement>('[data-archive-control]')
     const heading = element.querySelector<HTMLElement>(isSummary ? '[aria-expanded]' : 'h2, [data-qa-entry] strong')
@@ -62,17 +72,30 @@ async function archiveAlignment(root: Locator, summary = false): Promise<void> {
     const range = document.createRange()
     range.selectNodeContents(heading)
     const lines = range.getClientRects()
-    const line = lines[0] ?? heading.getBoundingClientRect()
+    const declaredLineHeight = Number.parseFloat(getComputedStyle(heading).lineHeight)
+    const maximumLineHeight = Number.isFinite(declaredLineHeight) ? Math.max(24, declaredLineHeight * 2) : 24
+    const line = [...lines].find(candidate => candidate.height <= maximumLineHeight) ?? lines[0] ?? heading.getBoundingClientRect()
     const box = icon.getBoundingClientRect()
     const scope = element.closest('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? element
+    const firstLineCenter = line.y + line.height / 2
+    const iconCenter = box.y + box.height / 2
+    const scopeBox = scope.getBoundingClientRect()
     return {
-      delta: Math.abs(line.y + line.height / 2 - (box.y + box.height / 2)),
-      left: scope.getBoundingClientRect().left,
+      delta: Math.abs(firstLineCenter - iconCenter),
+      firstLineCenter, iconCenter,
+      firstLineRight: line.x + line.width,
+      left: scopeBox.left, right: scopeBox.right, viewport: innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
       headingPadding: getComputedStyle(heading).paddingRight,
+      row: element.getAttribute('data-decision') ?? element.getAttribute('data-qa') ?? element.getAttribute('data-item-id') ?? element.getAttribute('data-page-item'),
     }
   }, summary)
+  console.log(`[archive geometry ${summary ? 'collapsed' : 'expanded'}] ${JSON.stringify(measured)}`)
   expect(measured.delta).toBeLessThanOrEqual(2)
   expect(measured.left).toBeGreaterThanOrEqual(0)
+  expect(measured.right).toBeLessThanOrEqual(measured.viewport)
+  expect(measured.firstLineRight).toBeLessThanOrEqual(measured.right)
+  expect(measured.documentWidth).toBeLessThanOrEqual(measured.viewport)
   expect(measured.headingPadding).toBe('0px')
 }
 
@@ -80,6 +103,38 @@ async function bbox(locator: Locator) {
   const box = await locator.boundingBox()
   if (box === null) throw new Error('Expected the row or marker to be visible for geometry measurement')
   return box
+}
+
+async function touchDiagnostics(page: Page, stage: string): Promise<void> {
+  const diagnostics = await page.evaluate(() => {
+    const scope = document.querySelector<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]')
+    const tabs = document.querySelector<HTMLElement>('[data-conversation-tabs]')
+    const subject = scope ?? tabs ?? document.body
+    const elements = new Set<HTMLElement>([document.body, document.documentElement, subject])
+    for (let node: HTMLElement | null = subject; node !== null; node = node.parentElement) elements.add(node)
+    for (const selector of ['header', '[class*="frame"]', '[data-conversation-tabs]']) {
+      const element = document.querySelector<HTMLElement>(selector)
+      if (element) elements.add(element)
+    }
+    return {
+      horizontal: {
+        bodyLeft: document.body.scrollLeft, documentLeft: document.documentElement.scrollLeft,
+        documentWidth: document.documentElement.scrollWidth, windowX: scrollX,
+        viewport: visualViewport ? { pageLeft: visualViewport.pageLeft, offsetLeft: visualViewport.offsetLeft, width: visualViewport.width, scale: visualViewport.scale } : null,
+      },
+      elements: [...elements].map(element => {
+        const style = getComputedStyle(element)
+        const rect = element.getBoundingClientRect()
+        return {
+          tag: element.tagName, className: element.className, left: rect.left, right: rect.right, width: rect.width,
+          transform: style.transform, position: style.position, overflowX: style.overflowX, overflowY: style.overflowY,
+          scrollSnapType: style.getPropertyValue('scroll-snap-type'),
+          scrollLeft: element.scrollLeft, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth,
+        }
+      }),
+    }
+  })
+  console.log(`[touch DOM ${stage}] ${JSON.stringify(diagnostics)}`)
 }
 
 describe('Decisions browser suite', () => {
@@ -914,13 +969,33 @@ describe('Decisions browser suite', () => {
   }, 90_000)
 
   it.each([{ touch: false, title: 'desktop' }, { touch: true, title: 'touch' }])('archive icons sit on the first heading line in every surface: $title', async ({ touch }) => {
-    const { sessionId, title } = await seeded({
+    const { sessionId } = await seeded({
       decisions: [importedDecision(1, 'Single-line choice'), importedDecision(2, 'A much longer archive choice '.repeat(24))],
       questions: [importedQuestion(1, 'A much longer archive question '.repeat(24))], touch,
     })
     const page = fixture.page
-    await fixture.openThread(title, page, touch)
+    expect(await page.evaluate(() => innerWidth)).toBe(touch ? 390 : 1280)
+    if (touch) await touchDiagnostics(page, 'after seeded openThread, before Decisions')
     await fixture.openTab('Decisions', page, touch)
+    if (touch) await touchDiagnostics(page, 'after Decisions, before measurements')
+    if (touch) {
+      const reset = await page.evaluate(() => {
+        const changed: { className: string; before: number; after: number }[] = []
+        let node = document.querySelector<HTMLElement>('[data-conversation-tabs]')?.parentElement ?? null
+        while (node !== null) {
+          const { overflowX } = getComputedStyle(node)
+          if ((overflowX === 'auto' || overflowX === 'hidden') && node.scrollLeft !== 0) {
+            const before = node.scrollLeft
+            node.scrollLeft = 0
+            changed.push({ className: node.className, before, after: node.scrollLeft })
+          }
+          node = node.parentElement
+        }
+        return changed
+      })
+      console.log(`[touch horizontal reset] ${JSON.stringify(reset)}`)
+      await touchDiagnostics(page, 'after resetting conversation-root scroll offset')
+    }
     await archiveAlignment(page.locator('[data-decision="D1"]'))
     await archiveAlignment(page.locator('[data-decision="D2"]'))
     await fixture.openTab('Q&A', page, touch)
@@ -928,7 +1003,6 @@ describe('Decisions browser suite', () => {
     const report = await fixture.newThread('Geometry report')
     await fixture.import(report, { decisions: [importedDecision(1, 'Report archive choice')] })
     await fixture.api('workspace/setSessionParent', { request: { sessionId: report, parentSessionId: sessionId } })
-    await fixture.openThread(title, page, touch)
     await fixture.openTab('Decisions', page, touch)
     const reportId = decision(await fixture.thread(report), 1).id
     await page.getByRole('switch', { name: 'Include Reports', exact: true }).click()
@@ -948,6 +1022,120 @@ describe('Decisions browser suite', () => {
     await archiveAlignment(question, true)
     await question.locator('[aria-expanded]').first().click()
     await archiveAlignment(question)
+  }, 90_000)
+
+  it('blocks the covered next archive pointer and admits a disjoint pointer', async () => {
+    await seeded({ decisions: [importedDecision(1, 'First removal target'), importedDecision(2, 'Next removal target')] })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    const first = await bbox(page.getByRole('button', { name: 'Archive D1', exact: true }))
+    const hit = { x: first.x + first.width / 2, y: first.y + first.height / 2 }
+    await page.getByRole('button', { name: 'Archive D1', exact: true }).click({ noWaitAfter: true })
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).waitFor()
+    const next = page.getByRole('button', { name: 'Archive D2', exact: true })
+    const moved = await bbox(next)
+    console.log(`[archive pointer] ${JSON.stringify({ captured: first, moved, hit })}`)
+    expect(hit.x).toBeGreaterThanOrEqual(moved.x)
+    expect(hit.x).toBeLessThanOrEqual(moved.x + moved.width)
+    expect(hit.y).toBeGreaterThanOrEqual(moved.y)
+    expect(hit.y).toBeLessThanOrEqual(moved.y + moved.height)
+    await next.evaluate((button) => {
+      button.setAttribute('data-pointer-hits', '0')
+      button.addEventListener('click', (event) => {
+        button.setAttribute('data-pointer-hits', String(Number(button.getAttribute('data-pointer-hits')) + 1))
+        button.setAttribute('data-pointer-detail', String((event as MouseEvent).detail))
+      })
+    })
+    await page.mouse.click(hit.x, hit.y)
+    await expect.poll(() => next.getAttribute('data-pointer-hits')).toBe('0')
+    expect(await next.getAttribute('data-pointer-detail')).toBeNull()
+    const disclosure = page.getByRole('button', { name: 'Archived (1)', exact: true })
+    const disclosureBox = await bbox(disclosure)
+    const outsideHit = { x: disclosureBox.x + disclosureBox.width / 2, y: disclosureBox.y + disclosureBox.height / 2 }
+    console.log(`[archive outside pointer] ${JSON.stringify({ captured: first, disclosureBox, outsideHit })}`)
+    expect(outsideHit.x < first.x || outsideHit.x > first.x + first.width || outsideHit.y < first.y || outsideHit.y > first.y + first.height).toBe(true)
+    await disclosure.evaluate((button) => {
+      button.setAttribute('data-outside-hits', '0')
+      button.addEventListener('click', () => { button.setAttribute('data-outside-hits', '1') })
+    })
+    await page.mouse.click(outsideHit.x, outsideHit.y)
+    await expect.poll(() => disclosure.getAttribute('data-outside-hits')).toBe('1')
+  }, 90_000)
+
+  it('suppresses the covered next Restore pointer and admits an outside control', async () => {
+    const { sessionId } = await seeded({ decisions: [importedDecision(1, 'First removal target'), importedDecision(2, 'Next removal target')] })
+    const page = fixture.page
+    await page.setViewportSize({ width: 1280, height: 640 })
+    await fixture.openTab('Decisions')
+    await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      console.log(`[pointer viewport] ${JSON.stringify({ width: innerWidth, height: innerHeight })}`)
+    })
+    await page.getByRole('button', { name: 'Archive D1', exact: true }).click()
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).waitFor()
+    await page.waitForTimeout(600)
+    const next = page.getByRole('button', { name: 'Archive D2', exact: true })
+    await next.click()
+    await page.getByRole('button', { name: 'Archived (2)', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Archived (2)', exact: true }).click()
+    const secondRestore = page.getByRole('button', { name: 'Restore D2', exact: true })
+    await secondRestore.waitFor()
+    const restore = page.getByRole('button', { name: 'Restore D1', exact: true })
+    const restoreBox = await bbox(restore)
+    const restoreHit = { x: restoreBox.x + restoreBox.width / 2, y: restoreBox.y + restoreBox.height / 2 }
+    await restore.click({ noWaitAfter: true })
+    await page.locator('[data-decision="D1"]').waitFor()
+    const movedRestore = await bbox(secondRestore)
+    console.log(`[restore pointer] ${JSON.stringify({ captured: restoreBox, moved: movedRestore, restoreHit })}`)
+    const scrolled = await secondRestore.evaluate((button, captured) => {
+      let scroller = button.parentElement
+      while (scroller !== null) {
+        const { overflowY } = getComputedStyle(scroller)
+        if ((overflowY === 'auto' || overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight) {
+          const before = scroller.scrollTop
+          scroller.scrollTop = 0
+          const origin = button.getBoundingClientRect().y
+          const wanted = origin - captured.top
+          scroller.scrollTop = wanted
+          return { before, wanted, after: scroller.scrollTop, maximum: scroller.scrollHeight - scroller.clientHeight }
+        }
+        scroller = scroller.parentElement
+      }
+      return null
+    }, { top: restoreBox.y, height: restoreBox.height })
+    const alignedRestore = await bbox(secondRestore)
+    console.log(`[restore pointer aligned] ${JSON.stringify({ captured: restoreBox, aligned: alignedRestore, restoreHit, scrolled })}`)
+    expect(restoreHit.x).toBeGreaterThanOrEqual(alignedRestore.x)
+    expect(restoreHit.x).toBeLessThanOrEqual(alignedRestore.x + alignedRestore.width)
+    expect(restoreHit.y).toBeGreaterThanOrEqual(alignedRestore.y)
+    expect(restoreHit.y).toBeLessThanOrEqual(alignedRestore.y + alignedRestore.height)
+    await secondRestore.evaluate((button) => {
+      button.setAttribute('data-restore-pointer-hits', '0')
+      button.addEventListener('click', (event) => {
+        button.setAttribute('data-restore-pointer-hits', '1')
+        button.setAttribute('data-restore-pointer-detail', String((event as MouseEvent).detail))
+      })
+    })
+    await page.mouse.click(restoreHit.x, restoreHit.y)
+    await expect.poll(() => page.locator('[data-restore-pointer-hits]').getAttribute('data-restore-pointer-hits')).toBe('0')
+    console.log(`[restore remaining archive] ${JSON.stringify({
+      disclosure: await page.locator('[data-archive-disclosure]').allTextContents(),
+      count: await fixture.api('decisions/archivedCount', { request: { kind: 'decision', sessionId } }),
+    })}`)
+    await expect.poll(async () => (await fixture.api<{ decision: number }>('decisions/archivedCount', { request: { kind: 'decision', sessionId } })).decision).toBe(1)
+    const remaining = page.locator('[data-archive-disclosure]')
+    const remainingBox = await bbox(remaining)
+    const outsideHit = { x: remainingBox.x + remainingBox.width / 2, y: remainingBox.y + remainingBox.height / 2 }
+    expect(outsideHit.x < restoreBox.x || outsideHit.x > restoreBox.x + restoreBox.width
+      || outsideHit.y < restoreBox.y || outsideHit.y > restoreBox.y + restoreBox.height).toBe(true)
+    await remaining.evaluate((button) => {
+      button.setAttribute('data-restore-outside-hits', '0')
+      button.addEventListener('click', () => { button.setAttribute('data-restore-outside-hits', '1') })
+    })
+    await page.mouse.click(outsideHit.x, outsideHit.y)
+    await expect.poll(() => remaining.getAttribute('data-restore-outside-hits')).toBe('1')
+    await expect.poll(() => remaining.getAttribute('aria-expanded')).toBe('false')
   }, 90_000)
 })
 

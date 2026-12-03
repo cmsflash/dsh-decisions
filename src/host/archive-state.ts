@@ -20,5 +20,5 @@ export function archiveReasonOf(item: ItemRecord | ItemSummary): ArchiveReason |
   if (!('move' in item) && unfinishedDelivery(item)) return undefined
   if (moveOf(item) !== 'none') return undefined
   if (item.state === 'closed') return 'closed'
-  return 'move' in item || item.consequence?.status === 'done' ? 'done' : undefined
+  return 'done'
 }

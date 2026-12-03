@@ -91,6 +91,50 @@ it('fetches counts for a mounted source and refreshes only relevant live changes
   expect(b.archived).not.toHaveBeenCalled()
 })
 
+it('returns the same real catalog disposer when an archive observable started the source', async () => {
+  const b = bench()
+  b.archivedCount.mockResolvedValue(ok(counts(1)))
+  const observable = b.source.of(scope)
+  const release = observable.subscribe(vi.fn())
+  const stop = b.source.start()
+  expect(b.source.start()).toBe(stop)
+  await vi.waitFor(() => { expect(observable.getSnapshot().total).toBe(1) })
+  expect(b.archivedCount).toHaveBeenCalledTimes(2)
+  stop()
+  b.state.set(catalog([summary(1)]))
+  expect(b.archivedCount).toHaveBeenCalledTimes(2)
+  release()
+})
+
+it('keeps loaded pages through disconnection and re-fetches their full width after a positive re-probe', async () => {
+  const b = bench()
+  const records = Array.from({ length: 45 }, (_, index) => archivedDecision(index + 1))
+  b.archivedCount.mockResolvedValue(ok(counts(records.length)))
+  b.archived.mockImplementation(async (request: { cursor?: string; limit?: number }) => {
+    const offset = request.cursor === undefined ? 0 : Number(request.cursor)
+    const limit = request.limit ?? 20
+    return ok(page(records.slice(offset, offset + limit), records.length,
+      offset + limit < records.length ? String(offset + limit) : undefined))
+  })
+  const observable = b.source.of(scope)
+  const release = observable.subscribe(vi.fn())
+  b.source.open(scope)
+  await vi.waitFor(() => { expect(observable.getSnapshot().items).toHaveLength(20) })
+  b.source.more(scope)
+  await vi.waitFor(() => { expect(observable.getSnapshot().items).toHaveLength(40) })
+  b.state.set({ ...catalog([summary(1)]), status: 'error' })
+  expect(observable.getSnapshot().items).toHaveLength(40)
+  expect(observable.getSnapshot().total).toBe(0)
+  b.source.more(scope)
+  expect(b.archived).toHaveBeenCalledTimes(2)
+  b.state.set(catalog([summary(1, { updatedAt: 'reconnected' })]))
+  await vi.waitFor(() => { expect(b.archived).toHaveBeenCalledTimes(3) })
+  await vi.waitFor(() => { expect(observable.getSnapshot()).toMatchObject({ status: 'ready', total: 45, items: records.slice(0, 40) }) })
+  expect(b.archivedCount).toHaveBeenCalledTimes(4)
+  expect(b.archived.mock.calls.at(-1)?.[0]).toMatchObject({ limit: 40 })
+  release()
+})
+
 it('re-arms a count and an opened list when a frame arrives during their requests', async () => {
   const b = bench()
   let total = 0
@@ -153,6 +197,26 @@ it('coalesces rapid stream reconnections into one queued capability re-probe', a
   recovering.resolve(ok(counts(0)))
   await vi.waitFor(() => { expect(b.archivedCount).toHaveBeenCalledTimes(3) })
   expect(b.archivedCount.mock.calls).toEqual([[{ kind: 'decision' }], [{ kind: 'decision' }], [{ kind: 'decision' }]])
+  stop()
+})
+
+it('ignores an obsolete failed reconnect probe and completes its queued replacement', async () => {
+  const b = bench()
+  const failing = Promise.withResolvers<{ readonly ok: true; readonly value: ArchiveCounts }>()
+  b.archivedCount.mockResolvedValueOnce(ok(counts(0))).mockReturnValueOnce(failing.promise).mockResolvedValue(ok(counts(0)))
+  let release: () => void = () => {}
+  const supported = vi.fn(() => { release() })
+  release = b.source.of(scope).subscribe(supported)
+  const stop = b.source.start()
+  await vi.waitFor(() => { expect(supported).toHaveBeenCalledOnce() })
+  b.state.set({ ...catalog(), status: 'error' })
+  b.state.set(catalog())
+  await vi.waitFor(() => { expect(b.archivedCount).toHaveBeenCalledTimes(2) })
+  b.state.set({ ...catalog(), status: 'error' })
+  b.state.set(catalog())
+  failing.reject(new Error('old connection failed'))
+  await vi.waitFor(() => { expect(b.archivedCount).toHaveBeenCalledTimes(3) })
+  expect(b.archivedCount.mock.calls.map(call => call[0])).toEqual([{ kind: 'decision' }, { kind: 'decision' }, { kind: 'decision' }])
   stop()
 })
 
@@ -308,7 +372,7 @@ it('restores once, removes and counts down on success, and keeps the row with th
   b.restore.mockRejectedValueOnce({ code: 7 })
   expect(await b.source.restore(scope, first.id)).toBe(false)
   expect(observable.getSnapshot().restoreErrors.get(first.id)).toBe('gateway/internal')
-  b.restore.mockResolvedValueOnce({ ok: false, error: { message: 'un coded failure' } })
+  b.restore.mockResolvedValueOnce({ ok: false, error: { message: 'failure without a code' } })
   expect(await b.source.restore(scope, first.id)).toBe(false)
   expect(observable.getSnapshot().restoreErrors.get(first.id)).toBe('gateway/internal')
 })

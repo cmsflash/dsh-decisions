@@ -106,7 +106,7 @@
       "format": "esm"
     },
     "src/client/data/archive.ts": {
-      "bytes": 11404,
+      "bytes": 11763,
       "imports": [
         {
           "path": "src/client/archive/state.ts",
@@ -289,7 +289,7 @@
       "format": "esm"
     },
     "src/client/shared/swallowClicks.ts": {
-      "bytes": 1201,
+      "bytes": 1660,
       "imports": [],
       "format": "esm"
     },
@@ -298,7 +298,7 @@
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 2917,
+      "bytes": 3020,
       "imports": [
         {
           "path": "react",
@@ -364,7 +364,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 12077,
+      "bytes": 12179,
       "imports": [
         {
           "path": "react",
@@ -846,7 +846,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 5112,
+      "bytes": 5522,
       "imports": []
     },
     "src/client/page/model.ts": {
@@ -1467,7 +1467,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 128229
+      "bytes": 128731
     },
     "lib/client.js": {
       "imports": [
@@ -1765,7 +1765,7 @@
           "bytesInOutput": 586
         },
         "src/client/data/archive.ts": {
-          "bytesInOutput": 10086
+          "bytesInOutput": 10418
         },
         "src/client/data/threads.ts": {
           "bytesInOutput": 4210
@@ -1798,7 +1798,7 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10438
+          "bytesInOutput": 10541
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1819,10 +1819,10 @@
           "bytesInOutput": 1480
         },
         "src/client/shared/swallowClicks.ts": {
-          "bytesInOutput": 424
+          "bytesInOutput": 692
         },
         "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 1737
+          "bytesInOutput": 1841
         },
         "src/client/shared/ArchiveButton.module.css": {
           "bytesInOutput": 68
@@ -1951,7 +1951,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 246549
+      "bytes": 247815
     }
   }
 }

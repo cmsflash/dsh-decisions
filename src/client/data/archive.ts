@@ -47,7 +47,8 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
   let enabled = false
   let probing = false
   let probeQueued = false
-  let started = false
+  let connection = 0
+  let stop: (() => void) | undefined
   let lastStatus: CatalogState['status'] = catalog.state.getSnapshot().status
   const entryOf = (scope: ArchiveScope): Entry => {
     const key = keyOf(scope)
@@ -69,7 +70,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       Reflect.set(actions, 'archivedSupported', supported)
     }
     for (const entry of entries.values()) {
-      if (!supported) publish(entry, { ...entry.state, status: 'ready', total: 0, items: [] })
+      if (!supported) publish(entry, { ...entry.state, status: 'ready', total: 0 })
       else publish(entry, entry.state)
     }
   }
@@ -79,7 +80,9 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       return
     }
     probing = true
+    const currentConnection = connection
     void Promise.resolve().then(() => ctx.remote.decisions.archivedCount({ kind: 'decision' })).then((result) => {
+      if (currentConnection !== connection) return
       support(result.ok)
       if (result.ok) {
         for (const entry of entries.values()) {
@@ -87,7 +90,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
           if (entry.opened) refresh(entry.scope)
         }
       }
-    }).catch(() => { support(false) }).finally(() => {
+    }).catch(() => { if (currentConnection === connection) support(false) }).finally(() => {
       probing = false
       if (probeQueued) {
         probeQueued = false
@@ -201,11 +204,18 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
     })
   }
   const ensureStarted = (): (() => void) => {
-    if (started) return () => {}
-    started = true
+    if (stop !== undefined) return stop
     probe()
-    return catalog.state.subscribe(() => {
+    stop = catalog.state.subscribe(() => {
       const snapshot = catalog.state.getSnapshot()
+      if (snapshot.status === 'error') {
+        if (lastStatus !== 'error') {
+          connection += 1
+          support(false)
+        }
+        lastStatus = snapshot.status
+        return
+      }
       if (snapshot.status === 'ready' && lastStatus === 'error') probe()
       lastStatus = snapshot.status
       if (!enabled) return
@@ -215,6 +225,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
         if (entry.opened) refresh(entry.scope)
       }
     })
+    return stop
   }
   const source: ArchiveSource = {
     of(scope) {

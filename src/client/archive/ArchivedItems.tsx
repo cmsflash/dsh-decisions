@@ -201,9 +201,10 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
   }
   const restore = (itemId: DecisionItemId, anchor: HTMLElement): void => {
     const root = archiveRootOf(anchor)
+    const { left, right, top, bottom } = anchor.getBoundingClientRect()
     void props.restore(itemId).then((restored) => {
       if (!restored) return
-      swallowClicks(root)
+      swallowClicks(root, { left, right, top, bottom })
       setPendingFocus(itemId)
     })
   }

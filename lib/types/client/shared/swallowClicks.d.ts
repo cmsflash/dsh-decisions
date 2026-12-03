@@ -6,7 +6,8 @@ export declare const SWALLOW_MS = 500;
  * or a click under way cannot act on the marker or a neighbouring option. Tabs, sidebar, composer and page chrome are
  * outside that container. The listener removes itself on timeout or an explicit unmount.
  * @param item - the answered decision's article in the thread or a global/report row.
+ * @param region - when supplied, suppress only pointer clicks inside these captured coordinates on `item` itself.
  * @returns stop listening before the timer elapses, which cancels the timer if it is still pending.
  */
-export declare function swallowClicks(item: HTMLElement): () => void;
+export declare function swallowClicks(item: HTMLElement, region?: Readonly<Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>>): () => void;
 //# sourceMappingURL=swallowClicks.d.ts.map

@@ -12,6 +12,7 @@ import { ReportItems } from '../../src/client/page/ReportItems.tsx'
 import { QaFamily } from '../../src/client/qa/QaFamily.tsx'
 import { itemMarkdownLabels } from '../../src/client/shared/ItemMarkdown.tsx'
 import { focusItemHeading, focusRestoredHeading, useArchiveFocus } from '../../src/client/shared/archive-focus.ts'
+import { SWALLOW_MS } from '../../src/client/shared/swallowClicks.ts'
 import { itemId, decision, OTHER, SID, summary } from './view-read-fixtures.client.ts'
 import { qaFamily } from './qa-view-fixtures.client.ts'
 import { archivedDecision, archiveState } from './archive-fixtures.client.ts'
@@ -101,13 +102,20 @@ it('ignores a second quick archive click after a row moves and focuses the next 
   const requests = actions()
   requests.archive = vi.fn(async () => ok(archivedDecision(1)))
   render(<DecisionList requests={requests} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
+  const first = screen.getByRole('button', { name: 'Archive D1' })
+  vi.spyOn(first, 'getBoundingClientRect').mockReturnValue({
+    left: 100, right: 120, top: 100, bottom: 120, x: 100, y: 100, width: 20, height: 20, toJSON: () => ({}),
+  })
+  fireEvent.click(first, { detail: 1, clientX: 110, clientY: 110 })
   await vi.advanceTimersByTimeAsync(100)
-  fireEvent.click(screen.getByRole('button', { name: 'Archive D2' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D2' }), { detail: 1, clientX: 110, clientY: 110 })
   await vi.waitFor(() => { expect(requests.archive).toHaveBeenCalledOnce() })
   expect(document.querySelector('[data-decision="D1"]')).toBeNull()
   expect(document.activeElement?.textContent).toBe('D2. Decision 2')
   expect(screen.queryByRole('button', { name: 'Archive D2' })).not.toHaveProperty('disabled', true)
+  await vi.advanceTimersByTimeAsync(SWALLOW_MS)
+  fireEvent.click(screen.getByRole('button', { name: 'Archive D2' }), { detail: 1, clientX: 110, clientY: 110 })
+  await vi.waitFor(() => { expect(requests.archive).toHaveBeenCalledTimes(2) })
 })
 
 it('uses the Q&A first line for the same action and keeps its failure line', async () => {
