@@ -2,7 +2,7 @@
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DecisionsError } from '../errors.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
-import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem } from './shared.ts'
+import { compact, finish, guardCaller, invalid, labelOf, parseTime, requireItem, requireNotArchived } from './shared.ts'
 import { isArchived } from '../archive.ts'
 
 /** Name the model calls the tool by. */
@@ -30,6 +30,7 @@ async function drop(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{
   const targets = args.ids.map((id) => {
     const found = requireItem(deps.store, sessionId, id)
     if (found.item.kind === 'log') {
+      requireNotArchived(deps.store, found.item)
       throw new DecisionsError(
         `${labelOf(deps.store, found.item)} is a logged call, not a decision or a question.`, 'DECISIONS_UNKNOWN_LABEL',
       )

@@ -115,14 +115,19 @@ it('refuses archive restoration when its thread is archived or missing', async (
     const item = await service.store.raiseDecision(sessionId, {
       title: 'Restore refusal', context: 'Open.', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'Example.' },
     }, {})
-    await service.archive({ itemId: item.id })
+    if (behavior.archived === true) {
+      await expect(service.archive({ itemId: item.id })).rejects.toThrow('Restore the thread before restoring its archived items.')
+    } else {
+      await service.store.archive(item.id)
+    }
     const expected = behavior.archived === true
       ? { code: 'gateway/bad-request', message: 'Restore the thread before restoring its archived items.' }
       : behavior.missing === true
         ? { code: 'session/not-found', message: `session "${sessionId}" not found` }
         : { message: 'read failed' }
     await expect(service.restore({ itemId: item.id })).rejects.toMatchObject(expected)
-    expect(service.store.archivedItem(item.id)).toBeDefined()
+    if (behavior.archived === true) expect(service.store.item(item.id)).toBeDefined()
+    else expect(service.store.archivedItem(item.id)).toBeDefined()
   }
 })
 

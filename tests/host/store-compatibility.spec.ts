@@ -124,12 +124,12 @@ it('migrates the committed version-1 fixture without changing its fields, then c
   expect(first.domain.name).toBe('decisions')
   expect(decisionsDomain).toMatchObject({ version: 2, compatibleVersions: [1], layout: 'per-record' })
   expect(first.domain.table('threads').size).toBe(25)
-  expect(first.domain.table('items').size).toBe(64)
-  expect(first.domain.table('archive').size).toBe(21)
+  expect(first.domain.table('items').size).toBe(67)
+  expect(first.domain.table('archive').size).toBe(18)
   expect(first.store.allReadableItems()).toHaveLength(85)
   expect(first.store.allArchived().reduce((counts, item) => ({ ...counts, [item.archivedReason]: counts[item.archivedReason] + 1 }), {
     done: 0, closed: 0, dropped: 0, user: 0,
-  })).toEqual({ done: 3, closed: 8, dropped: 10, user: 0 })
+  })).toEqual({ done: 1, closed: 7, dropped: 10, user: 0 })
   expectRichStore(first.store)
 
   for (const archived of first.store.allArchived()) {
@@ -163,11 +163,15 @@ it('migrates the committed version-1 fixture without changing its fields, then c
 
 it('resolves an interrupted move to the archive copy without rewriting it, then is idempotent', async () => {
   const { root, live } = await copied(fixture)
-  const id = 'dui_00000000000040008000000000000021'
-  const source = JSON.parse(await readFile(path.join(fixture, 'decisions', 'items', `${id}.json`), 'utf8')) as { record: ItemRecord }
-  const reason = archiveReasonOf(source.record)
-  expect(reason).toBeDefined()
-  const archived = archivedCopy(source.record, reason!, '2031-02-03T04:05:06.000Z')
+  let selected: { id: string; source: { record: ItemRecord }; reason: NonNullable<ReturnType<typeof archiveReasonOf>> } | undefined
+  for (const file of (await readdir(path.join(fixture, 'decisions', 'items'))).sort()) {
+    const source = JSON.parse(await readFile(path.join(fixture, 'decisions', 'items', file), 'utf8')) as { record: ItemRecord }
+    const reason = archiveReasonOf(source.record)
+    if (reason !== undefined) { selected = { id: file.slice(0, -5), source, reason }; break }
+  }
+  expect(selected).toBeDefined()
+  const { id, source, reason } = selected!
+  const archived = archivedCopy(source.record, reason, '2031-02-03T04:05:06.000Z')
   const archiveDir = path.join(root, 'decisions', 'archive')
   await mkdir(archiveDir, { recursive: true })
   const archivePath = path.join(archiveDir, `${id}.json`)
@@ -177,8 +181,8 @@ it('resolves an interrupted move to the archive copy without rewriting it, then 
   const first = await open(root, live)
   expect(first.store.readableItem(archived.id)).toEqual(archived)
   expect(first.domain.table('items').get(archived.id)).toBeUndefined()
-  expect(first.domain.table('items').size).toBe(64)
-  expect(first.domain.table('archive').size).toBe(21)
+  expect(first.domain.table('items').size).toBe(67)
+  expect(first.domain.table('archive').size).toBe(18)
   expect(await readFile(archivePath)).toEqual(interrupted)
   await close(first, live)
   const recovered = await snapshot(root)

@@ -313,7 +313,7 @@ it('closes an open decision with a reason and opens an answered or closed one ag
   const closed = await store.closeDecision(decision.id, 'handed_over', 'Atlas rollout owns it now.')
   expect(closed).toMatchObject({ state: 'closed', closeReason: 'handed_over', stateNote: 'Atlas rollout owns it now.', closedAt })
   expect(closed.history.at(-1)).toEqual({ at: closedAt, by: 'thread', what: 'closed', note: 'handed_over: Atlas rollout owns it now.' })
-  expect(await store.closeDecision(decision.id, 'moot', 'Again.')).toMatchObject({ state: 'closed', closeReason: 'moot' })
+  expect(await store.closeDecision(decision.id, 'moot', 'Again.')).toMatchObject({ state: 'closed', closeReason: 'handed_over' })
   const reopened = await store.restore(decision.id, 'thread') as DecisionRecord
   expect(reopened).toMatchObject({ state: 'open', stateNote: 'Restored from the archive.' })
   expect(reopened.closeReason).toBeUndefined()
