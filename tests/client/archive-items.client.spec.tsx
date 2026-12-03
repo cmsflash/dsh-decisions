@@ -6,6 +6,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, expect, it, vi } from 'vitest'
 import { ArchivedItems, type ArchivedItemsProps } from '../../src/client/archive/ArchivedItems.tsx'
 import type { ArchiveListState, ArchiveScope } from '../../src/client/contract.ts'
+import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { formatTime } from '../../src/client/decisions/format.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
 import { archivedDecision, archivedQa, archiveState } from './archive-fixtures.client.ts'
@@ -15,9 +16,7 @@ import { followUp, OTHER, SID } from './view-read-fixtures.client.ts'
 const t = makeTranslate(dictionaries.en)
 const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
 
-function noArchiveSnapshot(): ArchiveListState | undefined {
-  return undefined
-}
+const noArchiveSnapshot: SnapshotSelectorHook<ArchiveListState | undefined> = <S,>(_selector: (state: ArchiveListState | undefined) => S): S => undefined as S
 
 function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean } = {}) {
   const state = createSnapshotStore(initial)

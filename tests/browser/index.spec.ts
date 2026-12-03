@@ -798,6 +798,7 @@ describe('Decisions browser suite', () => {
     expect(await page.locator('[data-decision="D1"]').count()).toBe(0)
     await page.getByRole('button', { name: 'Archived (1)', exact: true }).click()
     const row = page.locator('[data-archive-item]').filter({ has: page.getByRole('button', { name: 'Restore D1', exact: true }) })
+    await row.waitFor({ timeout: 30_000 })
     expect(await row.count()).toBe(1)
     expect(await row.innerText()).toContain('Done ')
     await row.getByRole('button', { name: 'D1. Publish the rollout', exact: true }).click()
