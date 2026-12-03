@@ -13,6 +13,8 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { MemoryMediaPool, MemoryStorageBackend } from '@dsh-checkout/storage-domain-test-memory'
 import Decisions, { DecisionsError, type Config, type DecisionAnswerId, type DecisionItemId, type ItemRecord } from '../../src/host/index.ts'
+import { liveCopy } from '../../src/host/archive.ts'
+import type { Instant } from '../../src/host/types.ts'
 
 const TOOLS = [
   'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision',
@@ -64,6 +66,27 @@ it('opens the decisions domain, registers nine tools, and removes both when the 
   const again = await ctx.plugin(Decisions)
   expect(names()).toEqual(TOOLS)
   await again.dispose()
+})
+
+it('warns through the actual Host logger while recovering a conflicting archived log record', async () => {
+  const { ctx, facility } = await boot()
+  const log = await ctx.decisions.store.log(sessionId, { entryKind: 'call', title: 'Original', text: 'Keep me.' })
+  await ctx.decisions.store.archive(log.id)
+  const archived = ctx.decisions.store.archivedItem(log.id)
+  expect(archived).toBeDefined()
+  const later = { ...liveCopy(archived!), title: 'Newer live record', loggedAt: brandString<Instant>('2035-01-01T00:00:00.000Z') }
+  const domain = facility.get('decisions')!
+  const backup = vi.fn(async () => 'fixture-backup')
+  const unit = Reflect.get(domain, 'unit')
+  expect(unit).toBeDefined()
+  Reflect.set(unit, 'backupRecord', backup)
+  await domain.table('items').put(log.id, later)
+  const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
+  await ctx.decisions.store.migrate()
+  expect(ctx.decisions.store.archivedItem(log.id)).toBeUndefined()
+  expect(ctx.decisions.store.item(log.id)).toMatchObject(later)
+  expect(backup).toHaveBeenCalledExactlyOnceWith('archive', log.id)
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining(`archive conflict for ${log.id}`))
 })
 
 it('keeps legacy results field-free and exposes archive metadata only through new or opted-in methods', async () => {

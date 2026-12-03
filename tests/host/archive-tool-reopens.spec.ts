@@ -76,6 +76,15 @@ it('continues a mixed drop list after already dropped records', async () => {
     .toBe('Dropped D1 and Q3. Q1 was already dropped. Nothing changed there.')
 })
 
+it('keeps a direct repeated done idempotent after archival', async () => {
+  const f = await tools()
+  const item = await seedDecision(f.store, sessionId, 'answered')
+  await f.store.setConsequence(item.id, 'done', 'Posted.')
+  const archived = f.store.archivedItem(item.id)
+  expect(archived?.kind).toBe('decision')
+  expect(await f.store.setConsequence(item.id, 'done', 'Posted again.')).toBe(archived)
+})
+
 it('returns an already archived item and not_open without enabling its thread', async () => {
   const f = await deliveryFixture()
   const item = await f.raise()
@@ -90,4 +99,20 @@ it('returns an already archived item and not_open without enabling its thread', 
   expect(f.model.requests).toEqual([])
   f.archived.push(thread)
   await expect(f.service.archive({ itemId: item.id })).rejects.toThrow('Restore the thread before restoring its archived items.')
+})
+
+it('returns not_open for a live answered decision and a durable dropped Q&A without an archive copy', async () => {
+  const f = await deliveryFixture()
+  const item = await f.raise()
+  await f.service.answer({ itemId: item.id, revision: item.revision, option: 'A', from: 'view' })
+  expect(await f.service.answer({ itemId: item.id, revision: item.revision, option: 'A', from: 'view' }))
+    .toMatchObject({ outcome: 'not_open', item: { state: 'answered' } })
+  const question = await f.store.askQuestion(thread, { question: 'Earlier dropped', askedIn: 'chat' })
+  const dropped = await f.store.drop(question.id, 'thread')
+  const domain = f.ctx.storageDomain.get('decisions')!
+  await domain.table('archive').delete(question.id)
+  await domain.table('items').put(question.id, dropped)
+  expect(f.store.archivedItem(question.id)).toBeUndefined()
+  expect(await f.service.followUp({ itemId: question.id, text: 'Still need an answer', from: 'view' }))
+    .toMatchObject({ outcome: 'not_open', item: { state: 'dropped' } })
 })

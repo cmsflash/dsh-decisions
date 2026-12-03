@@ -22,7 +22,13 @@ it('pins an item archive-only when both the live delete and its rollback fail', 
   const item = await store.raiseDecision(one, content(), {})
   domain.table('items').delete = () => Promise.reject(new Error('EIO: live delete failed'))
   domain.table('archive').delete = () => Promise.reject(new Error('EIO: archive rollback failed'))
+  let noticed = false
+  const unsubscribe = store.onChange(change => {
+    if ('archivedItem' in change && change.archivedItem.id === item.id) noticed = true
+  })
   await expect(store.archive(item.id)).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVE_FAILED' })
+  unsubscribe()
+  expect(noticed).toBe(true)
   expect(store.item(item.id)).toBeUndefined()
   expect(store.archivedItem(item.id)).toMatchObject({ archivedReason: 'user' })
   expect(store.readableItem(item.id)).toMatchObject({ archivedReason: 'user' })
@@ -62,7 +68,13 @@ it('pins a record archive-only when restore compensation also fails', async () =
   await store.archive(item.id)
   domain.table('items').delete = () => Promise.reject(new Error('EIO: live rollback failed'))
   domain.table('archive').delete = () => Promise.reject(new Error('EIO: archive delete failed'))
+  let noticed = false
+  const unsubscribe = store.onChange(change => {
+    if ('archivedItem' in change && change.archivedItem.id === item.id) noticed = true
+  })
   await expect(store.restore(item.id, 'user')).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVE_FAILED' })
+  unsubscribe()
+  expect(noticed).toBe(true)
   expect(store.item(item.id)).toBeUndefined()
   expect(store.archivedItem(item.id)).toMatchObject({ archivedReason: 'user' })
 })
