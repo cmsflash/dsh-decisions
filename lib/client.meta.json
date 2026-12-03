@@ -43,7 +43,7 @@
       "format": "esm"
     },
     "src/host/remote-results.ts": {
-      "bytes": 9412,
+      "bytes": 9567,
       "imports": [
         {
           "path": "zod",
@@ -180,12 +180,22 @@
       "imports": []
     },
     "src/client/shared/ItemMarkdown.tsx": {
-      "bytes": 2880,
+      "bytes": 4353,
       "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
         {
           "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "import-statement",
           "external": true
+        },
+        {
+          "path": "dsh:/packages/util/workspace-path/src/index.ts",
+          "kind": "import-statement",
+          "original": "@deepseek-ai/dsh-util-workspace-path"
         },
         {
           "path": "src/client/shared/ItemMarkdown.module.css",
@@ -1413,7 +1423,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 123267
+      "bytes": 124160
     },
     "lib/client.js": {
       "imports": [
@@ -1439,6 +1449,11 @@
         },
         {
           "path": "@deepseek-ai/dsh-client-store",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -1691,7 +1706,7 @@
           "bytesInOutput": 53
         },
         "src/host/remote-results.ts": {
-          "bytesInOutput": 11043
+          "bytesInOutput": 10998
         },
         "src/client/data/actions.ts": {
           "bytesInOutput": 1660
@@ -1718,7 +1733,7 @@
           "bytesInOutput": 451
         },
         "dsh:/packages/util/workspace-path/src/index.ts": {
-          "bytesInOutput": 699
+          "bytesInOutput": 995
         },
         "src/client/shared/openFile.ts": {
           "bytesInOutput": 518
@@ -1730,7 +1745,7 @@
           "bytesInOutput": 4281
         },
         "src/client/shared/ItemMarkdown.tsx": {
-          "bytesInOutput": 1164
+          "bytesInOutput": 2185
         },
         "src/client/shared/ItemMarkdown.module.css": {
           "bytesInOutput": 163
@@ -1754,7 +1769,7 @@
           "bytesInOutput": 345
         },
         "src/client/shared/archive-focus.ts": {
-          "bytesInOutput": 1381
+          "bytesInOutput": 1386
         },
         "src/client/shared/safeUrl.ts": {
           "bytesInOutput": 220
@@ -1835,7 +1850,7 @@
           "bytesInOutput": 8344
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 7157
+          "bytesInOutput": 7166
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1030
@@ -1889,7 +1904,7 @@
           "bytesInOutput": 1138
         }
       },
-      "bytes": 236398
+      "bytes": 237684
     }
   }
 }
