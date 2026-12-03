@@ -142,7 +142,7 @@ it('renders Q&A questions and answers read-only, with about and label title fall
 it('retries initial and next-page loads, paginates, and hides an exhausted list after the last restore', () => {
   const b = bench(archiveState({ total: 1, status: 'error', items: [], loadError: 'Cannot list', errorPage: 'first' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
-  expect(screen.getByRole('alert').textContent).toContain('Cannot list')
+  expect(screen.getByRole('alert').textContent).toContain('Could not load archived items.')
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   expect(b.open).toHaveBeenCalledTimes(2)
   act(() => { b.state.set(archiveState({ total: 1, status: 'ready', items: [archivedDecision(1)], nextCursor: 'next', loadError: 'Next failed', errorPage: 'next' })) })
@@ -171,7 +171,7 @@ it('keeps the row with its restore error and disables a restore already in fligh
   const button = screen.getByRole('button', { name: 'Restore D1' })
   expect(button).toHaveProperty('disabled', true)
   expect(button.getAttribute('aria-busy')).toBe('true')
-  expect(screen.getByRole('alert').textContent).toBe('Restore the thread first')
+  expect(screen.getByRole('alert').textContent).toBe('Could not restore D1. Try again.')
   fireEvent.click(button)
   deferred.resolve(false)
   expect(await deferred.promise).toBe(false)

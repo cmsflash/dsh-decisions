@@ -138,6 +138,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
           <button type="button" className={css.action} aria-label={t('archive.restore', { label })}
           aria-busy={state.restoring.has(record.id)} disabled={state.restoring.has(record.id)}
           onClick={() => {
+            /* v8 ignore next 3 -- a mounted restore button cannot be clicked after its row is detached */
             if (row.current === null) return
             const root = row.current.closest<HTMLElement>('[data-decisions-view], [data-qa-view], [data-decisions-page]') ?? row.current
             swallowClicks(root)
@@ -148,7 +149,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
         </button>
       </div>
       <div className={css.reason}>{reasonLine(record, t)}</div>
-      {error !== undefined && <div className={css.notice} role="alert">{t('archive.loadError')}</div>}
+      {error !== undefined && <div className={css.notice} role="alert">{t('archive.restoreFailed', { label })}</div>}
       {expanded && (
         <ItemMarkdownScope openFile={openItemFile} openExternalLink={openExternalLink}>
           <div className={css.expanded}><ItemDocument>

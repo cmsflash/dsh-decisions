@@ -22,7 +22,8 @@ it('sends each request to its Remote method and returns the result as given', as
   for (const name of methods) {
     const request = { request: name }
     expect(await call(name, request)).toEqual({ ok: true, value: name })
-    expect(remote[name]).toHaveBeenCalledExactlyOnceWith(request)
+    expect(remote[name]).toHaveBeenCalledTimes(name === 'archivedCount' ? 2 : 1)
+    expect(remote[name]).toHaveBeenLastCalledWith(request)
   }
   remote.answer!.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/internal' } } as never)
   expect(await call('answer', {})).toEqual({ ok: false, error: { code: 'gateway/internal' } })
@@ -35,6 +36,19 @@ it('marks archive controls unsupported when an older Host lacks either new metho
   const actions = createActions(ctx)
   expect(actions.archiveSupported).toBe(false)
   expect(actions.archivedSupported).toBe(false)
+})
+
+it('keeps archive support when the count fails for a reason other than an unsupported Host method', async () => {
+  const ctx = new Context()
+  onTestFinished(() => ctx.fiber.dispose())
+  const failure = { ok: false, error: { code: 'gateway/internal', message: 'temporary failure' } }
+  ctx.provide('remote', { decisions: {
+    archive: vi.fn(async () => failure), archived: vi.fn(async () => failure), archivedCount: vi.fn(async () => failure),
+  } as never })
+  const actions = createActions(ctx)
+  await actions.archivedCount({ kind: 'decision' })
+  expect(actions.archiveSupported).toBe(true)
+  expect(actions.archivedSupported).toBe(true)
 })
 
 it('turns archive support off after an unknown-method response instead of showing broken controls', async () => {

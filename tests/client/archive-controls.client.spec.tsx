@@ -37,14 +37,15 @@ function completeFace(b: ReturnType<typeof pageBench>) {
   return { ...b.face, t, focusArchive: vi.fn(), openItem: b.openItem, openFile: b.openFile, openExternalLink: b.openExternalLink, refresh: b.refresh }
 }
 
-function DecisionHarness({ record, requests, onEmpty }: {
+function DecisionHarness({ record, requests, onEmpty, archivedThread }: {
   readonly record: DecisionRecord
   readonly requests: DecisionsActions
   readonly onEmpty: () => void
+  readonly archivedThread?: boolean
 }) {
   const [ui, setUi] = useState<ItemUi>(IDLE_ITEM)
   return <DecisionItem item={record} label={`D${record.number}`} t={t} labels={labels} from="view" ui={ui}
-    onUi={patch => { setUi(current => ({ ...current, ...patch })) }} requests={requests} onEmptyArchive={onEmpty} />
+    onUi={patch => { setUi(current => ({ ...current, ...patch })) }} requests={requests} archivedThread={archivedThread} onEmptyArchive={onEmpty} />
 }
 
 function DecisionList({ requests }: { readonly requests: DecisionsActions }) {
@@ -108,6 +109,14 @@ it('ignores a second quick archive click after a row moves and focuses the next 
   expect(document.querySelector('[data-decision="D1"]')).toBeNull()
   expect(document.activeElement?.textContent).toBe('D2. Decision 2')
   expect(screen.queryByRole('button', { name: 'Archive D2' })).not.toHaveProperty('disabled', true)
+})
+
+it('omits archive controls for a decision and Q&A in an archived thread', () => {
+  render(<DecisionHarness record={decision(1)} requests={actions()} onEmpty={vi.fn()} archivedThread />)
+  expect(screen.queryByRole('button', { name: 'Archive D1' })).toBeNull()
+  cleanup()
+  render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={actions()} archivedThread onEmptyArchive={vi.fn()} />)
+  expect(screen.queryByRole('button', { name: 'Archive Q1' })).toBeNull()
 })
 
 it('uses the Q&A first line for the same action and keeps its failure line', async () => {

@@ -122,7 +122,7 @@
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 5177,
+      "bytes": 5155,
       "imports": [
         {
           "path": "src/host/item-move.ts",
@@ -330,7 +330,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 12043,
+      "bytes": 12165,
       "imports": [
         {
           "path": "react",
@@ -669,7 +669,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 9854,
+      "bytes": 9865,
       "imports": [
         {
           "path": "react",
@@ -776,7 +776,7 @@
       "format": "esm"
     },
     "src/client/locales/archive.ts": {
-      "bytes": 7146,
+      "bytes": 7845,
       "imports": [],
       "format": "esm"
     },
@@ -1438,7 +1438,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 125590
+      "bytes": 125746
     },
     "lib/client.js": {
       "imports": [
@@ -1739,7 +1739,7 @@
           "bytesInOutput": 7089
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 3812
+          "bytesInOutput": 3793
         },
         "src/client/contract.ts": {
           "bytesInOutput": 42
@@ -1757,7 +1757,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8095
+          "bytesInOutput": 8106
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4281
@@ -1769,7 +1769,7 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10540
+          "bytesInOutput": 10555
         },
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1591
@@ -1847,7 +1847,7 @@
           "bytesInOutput": 1136
         },
         "src/client/locales/archive.ts": {
-          "bytesInOutput": 8237
+          "bytesInOutput": 9188
         },
         "src/client/locales/decisions.ts": {
           "bytesInOutput": 20485
@@ -1922,7 +1922,7 @@
           "bytesInOutput": 1138
         }
       },
-      "bytes": 239480
+      "bytes": 240438
     }
   }
 }

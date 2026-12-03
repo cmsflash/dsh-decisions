@@ -25,6 +25,7 @@ it('renders released-Host bodies and disables archive operations after the suppo
   const item = vi.fn(async () => ({ ok: false, error: { code: 'gateway/bad-request', message: 'Invalid item request' } }))
   const thread = vi.fn(async () => ({ ok: true, value: { thread: threadSummary(), items: [decision(1), decision(2)] } }))
   const ctx = ctxFor({ thread, item, archive: async () => unavailable, archived: async () => unavailable, archivedCount: async () => unavailable })
+  const actions = createActions(ctx)
   const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
   state.set(applyFrame(state.getSnapshot(), {
     type: 'baseline', threads: [threadSummary()], items: [summary(1, { state: 'answered', move: 'none' }), summary(2)],
@@ -36,8 +37,10 @@ it('renders released-Host bodies and disables archive operations after the suppo
   const bodies = createThreadBodies(ctx, { state, start: () => () => {} })
   const source = bodies.of(SID)
   source.subscribe(() => {})
-  await vi.waitFor(() => { expect(source.getSnapshot().status).toBe('ready') })
-  const actions = createActions(ctx)
+  await vi.waitFor(() => {
+    expect(source.getSnapshot().status).toBe('ready')
+    expect(actions.archiveSupported).toBe(false)
+  })
   expect(source.getSnapshot().view?.items).toHaveLength(2)
   expect(rejections).toEqual([])
   expect(actions.archiveSupported).toBe(false)

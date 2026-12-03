@@ -48,8 +48,8 @@ it('detects finished records from released state fields without new frame metada
   expect(moveOf(decision(1, { state: 'answered', consequence: { status: 'done', text: 'done', at: 'now' } })) === 'none').toBe(true)
   expect(moveOf(decision(1, { state: 'answered' })) !== 'none').toBe(true)
   expect(moveOf(summary(1, { state: 'answered', move: 'none' })) === 'none').toBe(true)
-  expect(moveOf(summary(1, { kind: 'qa', state: 'dropped' })) === 'none').toBe(true)
-  expect(moveOf(summary(1, { kind: 'qa', state: 'live' })) !== 'none').toBe(true)
+  expect(moveOf(summary(1, { kind: 'qa', state: 'dropped', move: 'none' })) === 'none').toBe(true)
+  expect(moveOf(summary(1, { kind: 'qa', state: 'live', move: 'thread' })) !== 'none').toBe(true)
   expect(moveOf(summary(1, { kind: 'log', state: 'logged' })) === 'none').toBe(true)
 })
 

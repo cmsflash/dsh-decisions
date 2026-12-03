@@ -29,7 +29,7 @@ function mergeBodies(
   live: readonly ItemRecord[], previous: readonly ItemRecord[], archived: readonly (ItemRecord | ArchivedItemRecord | null)[],
 ): ItemRecord[] {
   const records = new Map<DecisionItemId, ItemRecord>(live.map(item => [item.id, item]))
-  for (const item of archived) if (item !== null && item !== undefined) records.set(item.id, item)
+  for (const item of archived) if (item !== null) records.set(item.id, item)
   const oldIds = new Set(previous.map(item => item.id))
   return [
     ...previous.flatMap((item): ItemRecord[] => {
