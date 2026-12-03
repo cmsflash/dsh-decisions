@@ -912,7 +912,7 @@ export class DecisionStore {
   }
 
   private async writeItem<T extends ItemRecord>(record: T): Promise<T> {
-    if (this.archiveOnly.has(record.id)) throw this.archivedRefusal(record)
+    if (this.archiveOnly.has(record.id)) throw this.archiveOnlyRefusal(record)
     // A record that fails its schema would be moved aside at the next start; refuse it while the caller can still act.
     const checked = itemSchema.safeParse(record)
     if (!checked.success) {
@@ -1178,15 +1178,16 @@ export class DecisionStore {
     return new DecisionsError(`${label} was dropped. Nothing recorded.`, 'DECISIONS_DROPPED')
   }
 
-  private archivedRefusal(item: ItemRecord): DecisionsError {
-    const label = this.label(item)
-    if (this.archiveOnly.has(item.id)) {
-      const message = `${label}: the archive change and its rollback both failed after a storage error. Restart the Host to reconcile this record before changing it again.`
-      return new DecisionsError(message, 'DECISIONS_ARCHIVE_FAILED')
-    }
+  private archivedRefusal(item: ArchivedItemRecord): DecisionsError {
+    if (this.archiveOnly.has(item.id)) return this.archiveOnlyRefusal(item)
     return new DecisionsError(
-      archiveMutationSentence(label, isArchived(item) ? item.archivedReason : 'user'), 'DECISIONS_ARCHIVED',
+      archiveMutationSentence(this.label(item), item.archivedReason), 'DECISIONS_ARCHIVED',
     )
+  }
+
+  private archiveOnlyRefusal(item: ItemRecord): DecisionsError {
+    const message = `${this.label(item)}: the archive change and its rollback both failed after a storage error. Restart the Host to reconcile this record before changing it again.`
+    return new DecisionsError(message, 'DECISIONS_ARCHIVE_FAILED')
   }
 
   private label(item: ItemRecord, entryIndex?: number): string {

@@ -366,6 +366,7 @@ export declare class DecisionStore {
     private entryFrom;
     private dropped;
     private archivedRefusal;
+    private archiveOnlyRefusal;
     private label;
     private labels;
     private stamp;
