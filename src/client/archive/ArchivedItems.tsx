@@ -11,7 +11,7 @@ import type { ArchiveListState, ArchiveScope } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
 import { markerText } from '../decisions/AnswerMarker.tsx'
 import { markerOf } from '../decisions/marker-state.ts'
-import { ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { focusRestoredHeading } from '../shared/archive-focus.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
@@ -138,9 +138,11 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
       {expanded && (
         <ItemMarkdownScope openFile={openItemFile} openExternalLink={openExternalLink}>
           <div className={css.expanded}>
-            {record.kind === 'decision'
-              ? <DecisionBody record={record} label={label} t={t} labels={labels} />
-              : <QaBody record={record} label={label} t={t} labels={labels} />}
+            <ItemDocument>
+              {record.kind === 'decision'
+                ? <DecisionBody record={record} label={label} t={t} labels={labels} />
+                : <QaBody record={record} label={label} t={t} labels={labels} />}
+            </ItemDocument>
           </div>
         </ItemMarkdownScope>
       )}

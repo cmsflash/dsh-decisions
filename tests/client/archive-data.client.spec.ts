@@ -338,9 +338,9 @@ it('refreshes only an opened list on live changes and starts it afresh after a c
   release()
 })
 
-it('restores once, removes and counts down on success, and keeps the row with the Host reason on failure', async () => {
+it('restores once, removes and refreshes the count on success, and keeps the row with the Host reason on failure', async () => {
   const b = bench()
-  b.archivedCount.mockResolvedValue(ok(counts(1)))
+  b.archivedCount.mockImplementation((request: { sessionId?: string }) => Promise.resolve(ok(counts(request.sessionId === SID ? 0 : 1))))
   b.archived.mockImplementation(async () => ok(page([first], 1)))
   const observable = b.source.of(scope)
   observable.subscribe(vi.fn())
@@ -354,9 +354,11 @@ it('restores once, removes and counts down on success, and keeps the row with th
   expect(b.restore).toHaveBeenCalledOnce()
   pending.resolve(ok(decision(1)))
   expect(await restoring).toBe(true)
+  await vi.waitFor(() => { expect(observable.getSnapshot().total).toBe(0) })
   expect(observable.getSnapshot()).toMatchObject({ total: 0, items: [] })
   expect(observable.getSnapshot().restoring.size).toBe(0)
 
+  b.archivedCount.mockResolvedValue(ok(counts(1)))
   b.source.open(scope)
   await vi.waitFor(() => { expect(observable.getSnapshot().items).toHaveLength(1) })
   b.restore.mockResolvedValueOnce({ ok: false, error: { code: 'gateway/bad-request', message: 'restore the thread first' } })
@@ -375,6 +377,34 @@ it('restores once, removes and counts down on success, and keeps the row with th
   b.restore.mockResolvedValueOnce({ ok: false, error: { message: 'failure without a code' } })
   expect(await b.source.restore(scope, first.id)).toBe(false)
   expect(observable.getSnapshot().restoreErrors.get(first.id)).toBe('gateway/internal')
+})
+
+it('preserves a refreshed Host count and the other record when restore settles after the refresh', async () => {
+  const b = bench()
+  b.archivedCount.mockResolvedValue(ok(counts(2)))
+  b.archived.mockImplementation(async () => ok(page([first, second], 2)))
+  const observable = b.source.of(scope)
+  const release = observable.subscribe(vi.fn())
+  b.source.open(scope)
+  await vi.waitFor(() => { expect(observable.getSnapshot().items).toHaveLength(2) })
+  const pending = Promise.withResolvers<{ readonly ok: true; readonly value: ItemRecord }>()
+  b.restore.mockReturnValueOnce(pending.promise)
+  const restoring = b.source.restore(scope, first.id)
+  const refresh = Promise.withResolvers<ListResult>()
+  b.archived.mockReturnValueOnce(refresh.promise)
+  b.archivedCount.mockResolvedValue(ok(counts(1)))
+  b.state.set(catalog([summary(1), summary(2)]))
+  await vi.waitFor(() => { expect(observable.getSnapshot().total).toBe(1) })
+  expect(observable.getSnapshot().items.map(item => item.id)).toEqual([first.id, second.id])
+  pending.resolve(ok(decision(1)))
+  expect(await restoring).toBe(true)
+  expect(observable.getSnapshot()).toMatchObject({ total: 1 })
+  expect(observable.getSnapshot().items.map(item => item.id)).toEqual([second.id])
+  refresh.resolve(ok(page([second], 1)))
+  await vi.waitFor(() => { expect(observable.getSnapshot().status).toBe('ready') })
+  expect(observable.getSnapshot()).toMatchObject({ total: 1 })
+  expect(observable.getSnapshot().items.map(item => item.id)).toEqual([second.id])
+  release()
 })
 
 it('contains failed probes, count requests, and list refreshes without dropping loaded rows', async () => {

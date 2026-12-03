@@ -287,10 +287,10 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       else errors.set(itemId, message)
       publish(entry, {
         ...entry.state,
-        total: message === undefined ? Math.max(0, entry.state.total - 1) : entry.state.total,
         items: message === undefined ? entry.state.items.filter(item => item.id !== itemId) : entry.state.items,
         restoring: pending, restoreErrors: errors,
       })
+      if (message === undefined) loadCount(scope)
       return message === undefined
     },
     start() {
