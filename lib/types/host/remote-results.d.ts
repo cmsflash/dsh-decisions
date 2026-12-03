@@ -666,6 +666,13 @@ export declare const remoteResultSchemas: {
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
@@ -772,6 +779,13 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
@@ -787,6 +801,13 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -988,13 +1009,6 @@ export declare const remoteResultSchemas: {
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
@@ -1101,13 +1115,6 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
@@ -1123,13 +1130,6 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>], "kind">]>>;
     readonly history: z.ZodObject<{
         items: z.ZodArray<z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -1333,6 +1333,13 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
         }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
@@ -1439,6 +1446,13 @@ export declare const remoteResultSchemas: {
                     }, z.core.$strip>;
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
         }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"log">;
             id: z.ZodString;
@@ -1454,6 +1468,13 @@ export declare const remoteResultSchemas: {
             at: z.ZodString;
             replaces: z.ZodExactOptional<z.ZodNumber>;
             loggedAt: z.ZodString;
+            archivedAt: z.ZodString;
+            archivedReason: z.ZodEnum<{
+                user: "user";
+                done: "done";
+                closed: "closed";
+                dropped: "dropped";
+            }>;
         }, z.core.$strip>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
             revision: z.ZodNumber;
             followUps: z.ZodArray<z.ZodObject<{
@@ -1655,13 +1676,6 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             sessionId: z.ZodString;
             number: z.ZodNumber;
-            archivedAt: z.ZodString;
-            archivedReason: z.ZodEnum<{
-                user: "user";
-                done: "done";
-                closed: "closed";
-                dropped: "dropped";
-            }>;
         }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"qa">;
             id: z.ZodString;
@@ -1768,13 +1782,6 @@ export declare const remoteResultSchemas: {
                     }, z.core.$strip>;
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
-            archivedAt: z.ZodString;
-            archivedReason: z.ZodEnum<{
-                user: "user";
-                done: "done";
-                closed: "closed";
-                dropped: "dropped";
-            }>;
         }, z.core.$strip>, z.ZodObject<{
             kind: z.ZodLiteral<"log">;
             id: z.ZodString;
@@ -1790,13 +1797,6 @@ export declare const remoteResultSchemas: {
             at: z.ZodString;
             replaces: z.ZodExactOptional<z.ZodNumber>;
             loggedAt: z.ZodString;
-            archivedAt: z.ZodString;
-            archivedReason: z.ZodEnum<{
-                user: "user";
-                done: "done";
-                closed: "closed";
-                dropped: "dropped";
-            }>;
         }, z.core.$strip>], "kind">]>>;
         nextCursor: z.ZodExactOptional<z.ZodString>;
     }, z.core.$strip>;
@@ -3971,6 +3971,13 @@ export declare const remoteResultSchemas: {
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
@@ -4077,6 +4084,13 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
@@ -4092,6 +4106,13 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
+        archivedAt: z.ZodString;
+        archivedReason: z.ZodEnum<{
+            user: "user";
+            done: "done";
+            closed: "closed";
+            dropped: "dropped";
+        }>;
     }, z.core.$strip>], "kind">, z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
@@ -4293,13 +4314,6 @@ export declare const remoteResultSchemas: {
         id: z.ZodString;
         sessionId: z.ZodString;
         number: z.ZodNumber;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"qa">;
         id: z.ZodString;
@@ -4406,13 +4420,6 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>, z.ZodObject<{
         kind: z.ZodLiteral<"log">;
         id: z.ZodString;
@@ -4428,13 +4435,6 @@ export declare const remoteResultSchemas: {
         at: z.ZodString;
         replaces: z.ZodExactOptional<z.ZodNumber>;
         loggedAt: z.ZodString;
-        archivedAt: z.ZodString;
-        archivedReason: z.ZodEnum<{
-            user: "user";
-            done: "done";
-            closed: "closed";
-            dropped: "dropped";
-        }>;
     }, z.core.$strip>], "kind">]>;
     readonly restore: z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;

@@ -162,6 +162,20 @@ it('parses archive pages and explicit archive results', () => {
   expect(remoteResultSchemas.archivedCount.parse({ decision: 2, qa: 1, log: 0 })).toEqual({ decision: 2, qa: 1, log: 0 })
 })
 
+it('selects archived item variants before stripping unknown keys', () => {
+  const records = [
+    archivedDecision,
+    { ...family, state: 'dropped', archivedAt: at, archivedReason: 'dropped' },
+    { ...log, archivedAt: at, archivedReason: 'user' },
+  ]
+  for (const item of records) {
+    expect(remoteResultSchemas.item.parse(item)).toEqual(item)
+    expect(remoteResultSchemas.history.parse({ items: [item] })).toEqual({ items: [item] })
+    expect(remoteResultSchemas.drop.parse(item)).toEqual(item)
+  }
+  expect(remoteResultSchemas.item.parse({ ...archivedDecision, futureDetail: true })).toEqual(archivedDecision)
+})
+
 it('parses void, Markdown, and every import outcome', () => {
   expect(remoteResultSchemas.markSeen.parse(undefined)).toBeUndefined()
   expect(remoteResultSchemas.enable.parse(undefined)).toBeUndefined()
