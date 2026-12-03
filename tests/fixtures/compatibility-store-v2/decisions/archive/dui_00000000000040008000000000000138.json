@@ -33,22 +33,22 @@
       "reason": "Invented filler urgency."
     },
     "links": {},
-    "raisedAt": "2030-02-01T00:07:00.000Z",
-    "updatedAt": "2030-02-01T00:07:04.000Z",
+    "raisedAt": "2030-02-01T00:07:01.000Z",
+    "updatedAt": "2030-02-01T00:07:05.000Z",
     "history": [
       {
-        "at": "2030-02-01T00:07:01.000Z",
+        "at": "2030-02-01T00:07:02.000Z",
         "by": "thread",
         "what": "raised"
       },
       {
-        "at": "2030-02-01T00:07:02.000Z",
+        "at": "2030-02-01T00:07:03.000Z",
         "by": "thread",
         "what": "dropped"
       }
     ],
     "droppedFrom": "open",
-    "archivedAt": "2030-02-01T00:07:06.000Z",
+    "archivedAt": "2030-02-01T00:07:07.000Z",
     "archivedReason": "dropped"
   }
 }

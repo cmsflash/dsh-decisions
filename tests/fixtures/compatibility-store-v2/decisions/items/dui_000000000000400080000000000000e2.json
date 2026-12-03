@@ -9,19 +9,19 @@
       {
         "index": 0,
         "question": "What is Billing example question 9?",
-        "askedAt": "2030-02-01T00:05:41.000Z",
+        "askedAt": "2030-02-01T00:05:42.000Z",
         "askedIn": "chat",
         "answer": "An invented answer.",
-        "answeredAt": "2030-02-01T00:05:41.000Z"
+        "answeredAt": "2030-02-01T00:05:42.000Z"
       }
     ],
     "state": "live",
     "links": {},
-    "raisedAt": "2030-02-01T00:05:40.000Z",
-    "updatedAt": "2030-02-01T00:05:40.000Z",
+    "raisedAt": "2030-02-01T00:05:41.000Z",
+    "updatedAt": "2030-02-01T00:05:41.000Z",
     "history": [
       {
-        "at": "2030-02-01T00:05:42.000Z",
+        "at": "2030-02-01T00:05:43.000Z",
         "by": "user",
         "what": "raised"
       }

@@ -31,16 +31,16 @@
       "tier": "soon"
     },
     "links": {},
-    "raisedAt": "2030-02-01T00:06:11.000Z",
-    "updatedAt": "2030-02-01T00:06:15.000Z",
+    "raisedAt": "2030-02-01T00:06:12.000Z",
+    "updatedAt": "2030-02-01T00:06:16.000Z",
     "history": [
       {
-        "at": "2030-02-01T00:06:12.000Z",
+        "at": "2030-02-01T00:06:13.000Z",
         "by": "thread",
         "what": "raised"
       },
       {
-        "at": "2030-02-01T00:06:14.000Z",
+        "at": "2030-02-01T00:06:15.000Z",
         "by": "thread",
         "what": "closed",
         "note": "moot: The filler example is complete."
@@ -48,8 +48,8 @@
     ],
     "closeReason": "moot",
     "stateNote": "The filler example is complete.",
-    "closedAt": "2030-02-01T00:06:13.000Z",
-    "archivedAt": "2030-02-01T00:06:17.000Z",
+    "closedAt": "2030-02-01T00:06:14.000Z",
+    "archivedAt": "2030-02-01T00:06:18.000Z",
     "archivedReason": "closed"
   }
 }

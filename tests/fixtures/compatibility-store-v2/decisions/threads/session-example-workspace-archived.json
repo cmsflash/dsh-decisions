@@ -14,7 +14,7 @@
       "log": 2
     },
     "notices": [],
-    "qaSeenAt": "2030-02-01T00:07:56.000Z",
+    "qaSeenAt": "2030-02-01T00:07:57.000Z",
     "legacy": {
       "migratedAt": "2030-01-01T00:00:16.000Z",
       "decisionsPath": "/workspaces/example/billing/decisions.md",

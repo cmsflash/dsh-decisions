@@ -49,6 +49,13 @@ it('gives a question to the thread while an entry is unanswered, to a report whe
   expect(moveOf(await store.drop(family.id, 'user'))).toBe('none')
 })
 
+it('gives a closed decision to the thread while one of its follow-ups is unanswered', async () => {
+  const { store } = await openStore()
+  const item = await store.raiseDecision(one, content(), {})
+  await store.addFollowUp(item.id, { question: 'Still open?', askedIn: 'view' })
+  expect(moveOf(await store.closeDecision(item.id, 'moot', 'Closed with a pending follow-up.'))).toBe('thread')
+})
+
 it('projects each kind of item to its catalog row', async () => {
   const { store, clock } = await openStore()
   const thread: ThreadRecord = { ...await store.enable(one, 'skill'), letters: { decision: 'T', qa: 'P', log: 'S' } }

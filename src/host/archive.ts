@@ -41,6 +41,7 @@ export function legacyCopy<T extends ItemRecord>(item: T | (T & ArchiveFields)):
 }
 
 function finishedAt(item: ItemRecord, reason: ArchiveReason, fallback: Instant): Instant {
+  /* v8 ignore next 2 -- logged calls never have a finished archive reason. */
   if (item.kind === 'log') return fallback
   const what = reason === 'done' ? 'done' : reason === 'closed' ? 'closed' : 'dropped'
   return item.history.findLast(entry => entry.what === what && entry.entryIndex === undefined)?.at ?? fallback
@@ -58,6 +59,7 @@ export async function migrateArchive(domain: Domain<typeof decisionsDomain>, now
   for (const [id] of archive.entries()) {
     if (live.get(id) !== undefined) await live.delete(id)
   }
+  if (domain.global.get().archiveMigration !== 0) return
   for (const [id, item] of [...live.entries()]) {
     const reason = archiveReasonOf(item)
     if (reason === undefined) continue
@@ -65,6 +67,7 @@ export async function migrateArchive(domain: Domain<typeof decisionsDomain>, now
     await archive.put(id, archived)
     await live.delete(id)
   }
+  await domain.global.set({ archiveMigration: 1 })
 }
 
 function cursorOf(offset: number): string {

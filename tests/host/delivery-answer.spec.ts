@@ -129,3 +129,20 @@ it('keeps the answer recorded when the thread cannot be reached, and refuses eve
   await expect(early.service.followUp({ itemId: item.id, text: 'Why?', from: 'view' })).rejects.toMatchObject(notReady)
   await expect(early.service.ask({ sessionId: thread, text: 'Why?', from: 'view' })).rejects.toMatchObject(notReady)
 })
+
+it('does not admit an answer whose item was archived between its store write and delivery', async () => {
+  const f = await deliveryFixture()
+  const item = await f.raise()
+  const prompt = vi.spyOn(f.ctx.sessionController, 'prompt')
+  const tell = f.store.tell.bind(f.store)
+  vi.spyOn(f.store, 'tell').mockImplementationOnce(async (...args) => {
+    await f.store.archive(item.id)
+    await tell(...args)
+  })
+  const result = await f.service.answer({ itemId: item.id, revision: 1, option: 'A', from: 'view' })
+  expect(result).toMatchObject({ outcome: 'recorded', item: { state: 'answered', answers: [{ delivery: { stage: 'recorded' } }] } })
+  expect(result.item).not.toHaveProperty('archivedAt')
+  expect(prompt).not.toHaveBeenCalled()
+  expect(f.model.userTexts()).toEqual([])
+  expect(f.store.archivedItem(item.id)).toBeDefined()
+})

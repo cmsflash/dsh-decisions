@@ -143,6 +143,15 @@ it('refuses dropped families, entries and decision follow-ups with the drop time
     .rejects.toThrow('D1.1 is archived; restore it from the Archived list before changing it.')
 })
 
+it('refuses a new question under a legacy dropped family', async () => {
+  const f = await setup()
+  const family = await f.ask()
+  const domain = Reflect.get(f.store, 'domain')
+  await domain.table('items').put(family.id, { ...family, state: 'dropped' })
+  await expect(f.write({ under: 'Q1', question: 'Why?', asked_at: askedAt }))
+    .rejects.toThrow('Q1 was dropped Nov 28, 9:14 PM PST. Nothing recorded.')
+})
+
 it('appends a user drop notice once to a successful result', async () => {
   const f = await setup()
   const family = await f.ask()
