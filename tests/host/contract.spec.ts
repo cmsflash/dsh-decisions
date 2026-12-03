@@ -74,7 +74,7 @@ it('warns through the actual Host logger while recovering a conflicting archived
   await ctx.decisions.store.archive(log.id)
   const archived = ctx.decisions.store.archivedItem(log.id)
   expect(archived).toBeDefined()
-  const later = { ...liveCopy(archived!), title: 'Newer live record', loggedAt: brandString<Instant>('2035-01-01T00:00:00.000Z') }
+  const later = { ...liveCopy(archived!), title: 'Newer live record', loggedAt: '2035-01-01T00:00:00.000Z' as Instant }
   const domain = facility.get('decisions')!
   const backup = vi.fn(async () => 'fixture-backup')
   const unit = Reflect.get(domain, 'unit')
