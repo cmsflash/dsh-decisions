@@ -803,7 +803,7 @@ describe('Decisions browser suite', () => {
     expect(await row.innerText()).toContain('Done ')
     await row.getByRole('button', { name: 'D1. Publish the rollout', exact: true }).click()
     expect(await row.locator('h2').innerText()).toBe('D1. Publish the rollout')
-    await plainParagraph(page, '[data-archive-item] [data-item-document] p', '[data-decision="D2"] p')
+    await plainParagraph(page, '[data-archive-item] [data-item-document] p:first-of-type', '[data-decision="D2"] p')
     expect(await row.innerText()).toContain('Published the rollout.')
     expect(await row.locator('[data-option], textarea').count()).toBe(0)
     await row.getByRole('button', { name: 'Restore D1', exact: true }).click()
