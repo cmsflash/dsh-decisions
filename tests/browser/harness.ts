@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ChildProcess } from 'node:child_process'
@@ -285,7 +285,7 @@ export class BrowserFixture {
     this.home = ''
   }
 
-  async start({ touch = false, restarting = false }: { touch?: boolean; restarting?: boolean } = {}): Promise<this> {
+  async start({ touch = false, restarting = false, mermaid = false }: { touch?: boolean; restarting?: boolean; mermaid?: boolean } = {}): Promise<this> {
     this.home = await mkdtemp(path.join(tmpdir(), 'dsh-decisions-browser-'))
     this.model = new FakeModel()
     this.modelPort = nextPort()
@@ -300,6 +300,16 @@ export class BrowserFixture {
     await mkdir(xdg, { recursive: true })
     await writeFile(path.join(xdg, 'user-dirs.dirs'), `XDG_DOCUMENTS_DIR="${path.join(this.home, 'Documents')}"\n`)
     this.env.XDG_CONFIG_HOME = xdg
+    if (mermaid) {
+      const source = await realpath(process.env.DSH_MERMAID_DIR ?? path.join(homedir(), '.dsh', 'profiles', 'web', 'node_modules', 'dsh-mermaid'))
+      const local = path.join(this.home, 'plugins', 'dsh-mermaid')
+      await mkdir(path.dirname(local), { recursive: true })
+      await symlink(source, local, 'dir')
+      const install = spawnSync(process.execPath, ['apps/cli/lib/bin.js', 'plugin', '--profile', 'web', 'add', `link:${local}`], {
+        cwd: this.checkout, env: this.env, encoding: 'utf8', timeout: 60_000,
+      })
+      if (install.status !== 0) throw new Error(`Mermaid plugin install failed: ${install.stdout}${install.stderr}`)
+    }
     const install = spawnSync(process.execPath, ['apps/cli/lib/bin.js', 'plugin', '--profile', 'web', 'add', `link:${ROOT}`], {
       cwd: this.checkout, env: this.env, encoding: 'utf8', timeout: 60_000,
     })

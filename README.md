@@ -58,9 +58,11 @@ Five DSH runtime helpers are inlined because the app module table does not provi
 
 ## Markdown and images
 
-Decisions, Q&A, expanded global rows and global Q&A results use the shared `MarkdownText` renderer. Native code fences, syntax highlighting, math, tables, task lists, footnotes and localized controls work from built-in primitives; custom code/render delegates are forwarded from the owner when available. Copy and line-wrapping controls retain the file viewer's behavior. Typed questions and answers remain verbatim text, and option rows remain unselectable buttons.
+Decisions, Q&A, expanded global rows and global Q&A results use the shared `MarkdownText` renderer. Native code fences, syntax highlighting, math, tables, task lists, footnotes and localized controls work from built-in primitives; custom code/render delegates are forwarded from the owner when available. Copy and line-wrapping controls retain the file viewer's behavior. Typed questions and answers remain verbatim text, and option rows contain literal, unselectable text.
 
 Local image destinations are decoded once and use the authenticated `/api/file` route, so a real PNG displays through the same Host loader as chat and the file viewer. Relative or malformed destinations remain inert alt text; failed loads fall back to that text. Optional owner delegates supply file previews and their localized labels, context-menu bindings, custom fence renderers and recognized inline-code file mentions. Unrecognized file tokens and missing providers stay ordinary code or text. No additional Cordis image service or injection is required.
+
+When `dsh-mermaid` is installed, its document-wide observer handles settled `mermaid` fences in item bodies, global rows and Q&A, just as it does in chat. This needs only the same built-in `.md-code-block` wrapper and language; there is no plugin import, copied diagram renderer, added Cordis service or inject entry. Without it, the fence remains an ordinary code block. Rendering is lazy near the viewport, retaining the installed plugin's theme, width handling and zoom control. The client puts a leading fence below its field label so it opens a real block; the Host's export text is unchanged. Option rows keep their text literal, so a fence there produces neither a code block nor a diagram.
 
 ## Client section
 

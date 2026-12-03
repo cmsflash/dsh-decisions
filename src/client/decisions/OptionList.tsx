@@ -5,7 +5,7 @@
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { withoutHeadings } from '../../host/markdown.ts'
+import { verbatim } from '../../host/markdown.ts'
 import type { DecisionRecord } from '../../host/types.ts'
 import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import css from './decisions.module.css'
@@ -51,7 +51,7 @@ export function OptionList(props: OptionListProps): ReactElement {
             <div role="button" tabIndex={0} className={css.option} data-option={option.letter} aria-disabled={busy}
               aria-busy={props.pending === `option:${option.letter}`} onClick={onClick} onKeyDown={onKeyDown}>
               <span className={css.letter}>{`(${option.letter})`}</span>
-              <div className={css.optionText}><ItemMarkdown text={withoutHeadings(option.text)} labels={props.labels} /></div>
+              <div className={css.optionText}><ItemMarkdown text={verbatim(option.text)} labels={props.labels} /></div>
             </div>
           </li>
         )

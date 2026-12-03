@@ -4,7 +4,7 @@ import { IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-prim
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { familyMarkdown, joined } from '../../host/markdown.ts'
-import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { ItemDocument, ItemMarkdown, ItemMarkdownScope, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './page.module.css'
 import { qaMatches } from './model.ts'
@@ -22,7 +22,8 @@ function QaFamilyResult({ item, label, t }: { readonly item: QaFamilyRecord; rea
       <ItemDocument>
         {familyMarkdown(item, label, words).map(entry => (
           <section key={entry.index} data-qa-entry={entry.index}>
-            <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={labels} />
+            <ItemMarkdown text={joined([entry.question,
+              answered.has(entry.index) ? presentedEntryAnswer(entry, item.entries.find(source => source.index === entry.index)!) : undefined])} labels={labels} />
           </section>
         ))}
       </ItemDocument>

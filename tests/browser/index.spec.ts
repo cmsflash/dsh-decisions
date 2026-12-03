@@ -15,6 +15,7 @@ interface SeedOptions {
   readonly initialScript?: ModelReply[]
   readonly leaveRunning?: boolean
   readonly restarting?: boolean
+  readonly mermaid?: boolean
 }
 
 let fixture: BrowserFixture
@@ -32,8 +33,8 @@ afterEach(async () => {
   expect(errors).toEqual([])
 })
 
-async function seeded({ decisions = [], questions = [], touch = false, initialScript, leaveRunning = false, restarting = false }: SeedOptions = {}) {
-  await fixture.start({ touch, restarting })
+async function seeded({ decisions = [], questions = [], touch = false, initialScript, leaveRunning = false, restarting = false, mermaid = false }: SeedOptions = {}) {
+  await fixture.start({ touch, restarting, mermaid })
   if (initialScript) fixture.model.script = initialScript
   const title = `Browser T${++serial}`
   const sessionId = await fixture.newThread(title)
@@ -58,6 +59,33 @@ async function bbox(locator: Locator) {
   const box = await locator.boundingBox()
   if (box === null) throw new Error('Expected the row or marker to be visible for geometry measurement')
   return box
+}
+
+const MERMAID_DIAGRAM = '```mermaid\ngraph LR\n A --> B\n C --> D\n```'
+
+async function expectFence(root: Locator, diagram: boolean): Promise<void> {
+  const nested = root.locator('.md-code-block')
+  const fence = await nested.count() === 0 ? root : nested.first()
+  await fence.scrollIntoViewIfNeeded()
+  if (diagram) {
+    await fence.locator('.dsh-mermaid svg').waitFor({ state: 'visible', timeout: 30_000 })
+    await fence.locator('pre').filter({ hasText: 'graph LR' }).waitFor({ state: 'hidden', timeout: 30_000 })
+    expect(await fence.getByText('graph LR', { exact: false }).count()).toBe(0)
+  } else {
+    await fence.locator('pre').waitFor({ state: 'visible', timeout: 30_000 })
+    expect(await fence.locator('pre').textContent()).toContain('graph LR')
+    expect(await root.locator('.dsh-mermaid').count()).toBe(0)
+  }
+  expect(await root.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  const document = root.locator('xpath=ancestor::*[@data-item-document][1]')
+  if (await document.count()) expect(await document.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
+  if (diagram) {
+    const widths = await fence.evaluate(node => ({
+      allowed: node.getBoundingClientRect().width,
+      actual: node.querySelector('svg')?.getBoundingClientRect().width ?? Infinity,
+    }))
+    expect(widths.actual).toBeLessThanOrEqual(widths.allowed + 1)
+  }
 }
 
 describe('Decisions browser suite', () => {
@@ -657,6 +685,51 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => question.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
     expect(await page.locator('[data-qa="Q1"]').evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+
+  for (const touch of [false, true]) {
+    it(`renders the real Mermaid plugin in both views and global content (touch: ${touch})`, async () => {
+      await seeded({
+        touch,
+        mermaid: true,
+        decisions: [importedDecision(1, 'Diagram in context', {
+          context: MERMAID_DIAGRAM,
+          followUps: [{ index: 1, question: 'What follows?', answer: MERMAID_DIAGRAM, answeredAt: '2026-11-28T12:00:00.000Z' }],
+        })],
+        questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
+      })
+      const page = fixture.page
+      await fixture.openTab('Decisions', page, touch)
+      await expectFence(page.locator('[data-decision="D1"] .md-code-block').first(), true)
+      await expectFence(page.locator('[data-follow-up="1"]'), true)
+      await fixture.openTab('Q&A', page, touch)
+      await expectFence(page.locator('[data-qa="Q1"]'), true)
+      await fixture.openGlobal(page, touch)
+      const toggle = page.getByRole('button', { name: 'D1. Diagram in context', exact: true })
+      if (touch) await toggle.tap()
+      else await toggle.click()
+      await expectFence(page.locator('[data-page-item] .md-code-block').first(), true)
+      const qaTab = page.getByRole('tab', { name: 'Q&A', exact: true })
+      if (touch) await qaTab.tap()
+      else await qaTab.click()
+      const summary = page.locator('details').first().locator('summary')
+      if (touch) await summary.tap()
+      else await summary.click()
+      await expectFence(page.locator('details').first().locator('.md-code-block').first(), true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    })
+  }
+
+  it('keeps the Mermaid fence as a readable code block without the Mermaid plugin', async () => {
+    await seeded({
+      decisions: [importedDecision(1, 'Diagram without the plugin', { context: MERMAID_DIAGRAM })],
+      questions: [importedQuestion(1, 'Which relationship is shown?', MERMAID_DIAGRAM)],
+    })
+    const page = fixture.page
+    await fixture.openTab('Decisions')
+    await expectFence(page.locator('[data-decision="D1"] .md-code-block').first(), false)
+    await fixture.openTab('Q&A')
+    await expectFence(page.locator('[data-qa="Q1"]'), false)
   })
 
   it('Host restart recovers open thread and global views without a document reload', async () => {

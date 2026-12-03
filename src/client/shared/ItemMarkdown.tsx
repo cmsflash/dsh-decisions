@@ -4,9 +4,25 @@ import type { ReactElement, ReactNode } from 'react'
 import { MarkdownDelegateProvider, MarkdownText, useMarkdownDelegate } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MarkdownDelegate, MarkdownFileMentions, MarkdownLabels, MarkdownPathImages } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { fileMediaUrl } from '@deepseek-ai/dsh-util-workspace-path'
+import { withoutHeadings } from '../../host/markdown.ts'
+import type { EntryMarkdown } from '../../host/markdown.ts'
+import type { QaEntry } from '../../host/types.ts'
 import styles from './ItemMarkdown.module.css'
 
 const FileMentionsContext = createContext<MarkdownFileMentions | undefined>(undefined)
+const FENCE = /^\s*(?:`{3}|~{3})/u
+
+/** Keep short labels inline, while giving a field that starts with a fence room to open its block. */
+export function labelledMarkdown(label: string, content: string): string {
+  return `${label}${FENCE.test(content) ? '\n\n' : ' '}${content}`
+}
+
+/** Preserve dispatched answers, while placing a fence below its existing answer label. */
+export function presentedEntryAnswer(entry: Pick<EntryMarkdown, 'answer'>, source: Pick<QaEntry, 'answer'>): string {
+  if (source.answer === undefined) return entry.answer
+  const label = /^\*\*[^*]+\*\*/u.exec(entry.answer)![0]
+  return labelledMarkdown(label, withoutHeadings(source.answer))
+}
 
 /** Copy chat's local image decoding; unsupported or malformed paths leave the image text. */
 export function localPathMediaUrl(base: string, value: string): string | undefined {

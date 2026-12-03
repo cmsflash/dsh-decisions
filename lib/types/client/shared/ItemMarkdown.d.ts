@@ -1,5 +1,11 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { MarkdownDelegate, MarkdownFileMentions, MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { EntryMarkdown } from '../../host/markdown.ts';
+import type { QaEntry } from '../../host/types.ts';
+/** Keep short labels inline, while giving a field that starts with a fence room to open its block. */
+export declare function labelledMarkdown(label: string, content: string): string;
+/** Preserve dispatched answers, while placing a fence below its existing answer label. */
+export declare function presentedEntryAnswer(entry: Pick<EntryMarkdown, 'answer'>, source: Pick<QaEntry, 'answer'>): string;
 /** Copy chat's local image decoding; unsupported or malformed paths leave the image text. */
 export declare function localPathMediaUrl(base: string, value: string): string | undefined;
 /** Copy of the Markdown chrome, from the caller's dictionary. */

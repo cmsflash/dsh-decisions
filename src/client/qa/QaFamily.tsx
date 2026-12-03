@@ -6,7 +6,7 @@ import { familyMarkdown, joined } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import { InlineInput } from '../shared/InlineInput.tsx'
-import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './qa.module.css'
@@ -46,11 +46,14 @@ export function QaFamily(props: QaFamilyProps): ReactElement {
   }
   return (
     <article className={css.item} data-qa={label} data-item-id={item.id}>
-      {familyMarkdown(item, label, words).map(entry => (
-        <section key={entry.index} data-qa-entry={entry.index === 0 ? label : `${label}.${entry.index}`}>
-          <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? entry.answer : undefined])} labels={labels} />
-        </section>
-      ))}
+      {familyMarkdown(item, label, words).map(entry => {
+        const source = item.entries.find(record => record.index === entry.index)!
+        return (
+          <section key={entry.index} data-qa-entry={entry.index === 0 ? label : `${label}.${entry.index}`}>
+            <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined])} labels={labels} />
+          </section>
+        )
+      })}
       <InlineInput placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       {failure !== null && <div className={css.notice} role="alert">{t(failure)}</div>}
     </article>
