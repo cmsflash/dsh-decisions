@@ -33,8 +33,11 @@ it('pins an item archive-only when both the live delete and its rollback fail', 
   expect(store.archivedItem(item.id)).toMatchObject({ archivedReason: 'user' })
   expect(store.readableItem(item.id)).toMatchObject({ archivedReason: 'user' })
   await expect(store.recordAnswer(item.id, { words: 'A', options: ['A'], givenIn: 'view' }))
-    .rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
-  await expect(store.restore(item.id, 'user')).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
+    .rejects.toMatchObject({ code: 'DECISIONS_ARCHIVE_FAILED' })
+  await expect(store.restore(item.id, 'user')).rejects.toMatchObject({
+    code: 'DECISIONS_ARCHIVE_FAILED',
+    message: 'D1: the archive change and its rollback both failed after a storage error. Restart the Host to reconcile this record before changing it again.',
+  })
   const reopened = await fixture.reopen()
   expect(reopened.store.item(item.id)).toBeUndefined()
   expect(reopened.store.archivedItem(item.id)).toMatchObject({ archivedReason: 'user' })
@@ -77,6 +80,10 @@ it('pins a record archive-only when restore compensation also fails', async () =
   expect(noticed).toBe(true)
   expect(store.item(item.id)).toBeUndefined()
   expect(store.archivedItem(item.id)).toMatchObject({ archivedReason: 'user' })
+  await expect(store.restore(item.id, 'user')).rejects.toMatchObject({
+    code: 'DECISIONS_ARCHIVE_FAILED',
+    message: expect.stringContaining('both failed after a storage error'),
+  })
 })
 
 it('backs up the older version of each conflicting duplicate and keeps the later modification', async () => {
@@ -126,7 +133,23 @@ it('refuses to discard a conflict when logging or backup support is unavailable'
   await domain.table('items').put(item.id, { ...item, title: 'Changed after archive', updatedAt: fixture.clock.advance(60_000) })
   Reflect.set(domain, 'unit', {})
   await expect(migrateArchive(domain, fixture.clock.now)).rejects.toThrow('no conflict logger')
-  await expect(migrateArchive(domain, fixture.clock.now, () => {})).rejects.toThrow('storage backend cannot back up')
+  await expect(migrateArchive(domain, fixture.clock.now, () => {})).rejects.toThrow('internal backup capability is unavailable')
   Reflect.set(fixture.store, 'options', { ...Reflect.get(store, 'options'), log: undefined })
   await expect(migrateArchive(domain, fixture.clock.now)).rejects.toThrow('no conflict logger')
+})
+
+it('fails closed and leaves both copies when the storage-domain unit capability disappears', async () => {
+  const fixture = await openStore()
+  const { store, domain, clock } = fixture
+  const item = await store.raiseDecision(one, content(), {})
+  await store.archive(item.id)
+  const changed = { ...item, title: 'Changed after archive', updatedAt: clock.advance(60_000) }
+  await domain.table('items').put(item.id, changed)
+  const archivedBefore = domain.table('archive').get(item.id)
+  Reflect.deleteProperty(domain, 'unit')
+  await expect(migrateArchive(domain, clock.now, () => {})).rejects.toMatchObject({
+    code: 'DECISIONS_ARCHIVE_FAILED', message: expect.stringContaining('Domain has no public backupRecord'),
+  })
+  expect(domain.table('items').get(item.id)).toEqual(changed)
+  expect(domain.table('archive').get(item.id)).toEqual(archivedBefore)
 })

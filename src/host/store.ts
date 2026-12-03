@@ -1179,8 +1179,13 @@ export class DecisionStore {
   }
 
   private archivedRefusal(item: ItemRecord): DecisionsError {
+    const label = this.label(item)
+    if (this.archiveOnly.has(item.id)) {
+      const message = `${label}: the archive change and its rollback both failed after a storage error. Restart the Host to reconcile this record before changing it again.`
+      return new DecisionsError(message, 'DECISIONS_ARCHIVE_FAILED')
+    }
     return new DecisionsError(
-      archiveMutationSentence(this.label(item), isArchived(item) ? item.archivedReason : 'user'), 'DECISIONS_ARCHIVED',
+      archiveMutationSentence(label, isArchived(item) ? item.archivedReason : 'user'), 'DECISIONS_ARCHIVED',
     )
   }
 

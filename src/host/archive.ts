@@ -61,9 +61,12 @@ function modifiedAt(item: ItemRecord): number {
   return Math.max(Date.parse(item.updatedAt), ...item.history.map(entry => Date.parse(entry.at)))
 }
 
-function backupUnit(domain: Domain<typeof decisionsDomain>): BackupUnit {
-  // The domain keeps its opened unit private; this bounded read reaches its existing per-record backup operation.
-  return Reflect.get(domain, 'unit') as BackupUnit
+function backupUnit(domain: Domain<typeof decisionsDomain>): BackupUnit | undefined {
+  // Domain has no public backupRecord: its facade exposes tables, not document bytes or backend locations. The opened unit's
+  // internal per-record backup operation is the only way to keep the older record byte-for-byte beside its table.
+  const unit: unknown = Reflect.get(domain, 'unit')
+  if (typeof unit !== 'object' || unit === null) return undefined
+  return unit as BackupUnit
 }
 
 /**
@@ -87,9 +90,10 @@ export async function migrateArchive(
     } else {
       if (log === undefined) throw new DecisionsError(`${id} differs between live and archive copies; no conflict logger is configured.`, 'DECISIONS_ARCHIVE_FAILED')
       const unit = backupUnit(domain)
-      if (unit.backupRecord === undefined) {
+      if (typeof unit?.backupRecord !== 'function') {
         throw new DecisionsError(
-          `${id} differs between live and archive copies. The storage backend cannot back up the older copy.`,
+          `${id} differs between live and archive copies. Domain has no public backupRecord, and its internal backup `
+          + 'capability is unavailable. Both copies are left unchanged.',
           'DECISIONS_ARCHIVE_FAILED',
         )
       }
