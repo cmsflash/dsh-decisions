@@ -111,7 +111,16 @@ class FakeModel {
     this.server = createServer((request, response) => {
       if (request.method === 'GET') {
         response.writeHead(200, { 'content-type': 'application/json' })
-        response.end(JSON.stringify({ object: 'list', data: [{ id: 'fake-1', object: 'model', owned_by: 'browser-test' }] }))
+        response.end(JSON.stringify({
+          object: 'list',
+          data: [
+            { id: 'fake-1', object: 'model', owned_by: 'browser-test' },
+            {
+              id: 'fake-2', object: 'model', owned_by: 'browser-test', name: 'Browser Fake 2',
+              context_window: 128000, max_tokens: 4096, reasoning_efforts: ['low', 'medium', 'high'],
+            },
+          ],
+        }))
         return
       }
       const chunks: Buffer[] = []
@@ -196,6 +205,9 @@ class HostProcess {
       '- id: llm-pi-ai', '  config:', '    providers:', '      fake:', '        displayName: Browser Fake',
       '        apiKeyEnv: GATE_MODEL_API_KEY', '        api: openai-completions', `        baseURL: http://127.0.0.1:${modelPort}/v1`,
       '        models:', '          - id: fake-1', '            name: Browser Fake 1', '            contextWindow: 128000', '            maxTokens: 4096',
+      '          - id: fake-2', '            name: Browser Fake 2', '            contextWindow: 128000', '            maxTokens: 4096',
+      '            reasoningEfforts:', '              low: low', '              medium: medium', '              high: high',
+      '            compat:', '              supportsReasoningEffort: true', '              thinkingFormat: openai',
       '- id: agent-default-model', '  config:', '    provider: fake', '    model: fake-1', '',
     ].join('\n'))
     const child = spawn(process.execPath, [

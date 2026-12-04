@@ -280,8 +280,10 @@ describe('Decisions browser suite', () => {
     await expect.poll(async () => JSON.stringify(await cardBox(mode))).toBe(JSON.stringify(chatBox))
     const editor = mode.locator('[contenteditable="true"]')
     expect(await editor.getAttribute('aria-label')).toBe('Ask a question…')
-    const controls = await mode.getByRole('button').evaluateAll(buttons => buttons.filter(button => button.getBoundingClientRect().width > 0).map(button => button.getAttribute('aria-label') ?? button.textContent).filter(text => !/^\d+% of context used$/u.test(text)))
-    expect(controls).toEqual(['Send message'])
+    expect(await mode.locator('[data-slot="conversation.input.model"]').count()).toBe(1)
+    expect(await mode.locator('[data-slot="conversation.input.permission"]').count()).toBe(1)
+    expect(await mode.locator('[data-slot="conversation.input.plan"]').count()).toBe(1)
+    expect(await mode.getByRole('button', { name: 'Send message', exact: true }).count()).toBe(1)
     expect(await mode.locator('[data-composer-file-input]').count()).toBe(0)
     const text = 'How does rollback work?'
     const held = gatedReply(toolReply('record_question', { words: text, asked_at: '2026-12-01T23:00:00-08:00' }))
@@ -408,6 +410,74 @@ describe('Decisions browser suite', () => {
     await fixture.openTab('Decisions')
     await fixture.page.getByText('D1. Raised through the real skill loader', { exact: true }).waitFor({ timeout: 30_000 })
   }, 90_000)
+
+  it('Q&A composer keeps the session permission and model controls interactive', async () => {
+    await seeded({ questions: [importedQuestion(1, 'Existing question')] })
+    await fixture.requireSeam()
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    const mode = page.locator('[data-composer-mode="decisions-qa"]')
+    await mode.waitFor({ timeout: 30_000 })
+    const permission = mode.locator('[data-slot="conversation.input.permission"]')
+    const permissionTrigger = permission.getByRole('button')
+    const before = await permissionTrigger.getAttribute('aria-label')
+    const target = before?.includes('Read Only') ? 'Workspace Write' : 'Read Only'
+    await permissionTrigger.click()
+    await page.getByRole('menuitem', { name: target, exact: true }).click()
+    await expect.poll(() => permissionTrigger.getAttribute('aria-label')).toBe(`Access mode, current: ${target}`)
+    const model = mode.locator('[data-slot="conversation.input.model"]')
+    const modelTrigger = model.getByRole('button')
+    const menu = page.locator('[data-model-menu]')
+    await modelTrigger.click()
+    await menu.getByText('Model', { exact: true }).click()
+    await menu.getByTitle('Browser Fake 2', { exact: true }).click()
+    await expect.poll(() => modelTrigger.textContent()).toContain('Browser Fake 2')
+    await modelTrigger.click()
+    await menu.getByText('Effort', { exact: true }).click()
+    await menu.getByRole('menuitemradio', { name: 'High', exact: true }).click()
+    await expect.poll(() => modelTrigger.textContent()).toContain('High')
+    const text = 'Which model answers this?'
+    const editor = mode.locator('[contenteditable="true"]')
+    await editor.fill(text)
+    await editor.press('Enter')
+    await fixture.waitModel(`QA: "${text}"`)
+    const request = fixture.model.requests.find(candidate =>
+      (candidate.body?.messages ?? []).some(message => message.role === 'user'
+        && (typeof message.content === 'string'
+          ? message.content
+          : (message.content ?? []).map(part => part.text ?? '').join('')) === `QA: "${text}"`))
+    expect(request?.body).toMatchObject({ model: 'fake-2', reasoning_effort: 'high' })
+  })
+
+  it('390px touch Q&A composer keeps the chat card, session controls, and separate drafts', async () => {
+    await seeded({ questions: [importedQuestion(1, 'Touch question')], touch: true })
+    await fixture.requireSeam()
+    const page = fixture.page
+    const chat = page.locator('[data-composer-card] [contenteditable="true"]').first()
+    await chat.fill('Touch chat draft')
+    const chatBox = await cardBox(page)
+    await fixture.openTab('Q&A', page, true)
+    const mode = page.locator('[data-composer-mode="decisions-qa"]')
+    await mode.waitFor({ timeout: 30_000 })
+    const qaBox = await cardBox(mode)
+    expect(Math.abs(qaBox.width - chatBox.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(qaBox.height - chatBox.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(qaBox.y - chatBox.y)).toBeLessThanOrEqual(1)
+    expect(qaBox.x).toBeGreaterThanOrEqual(0)
+    expect(qaBox.x + qaBox.width).toBeLessThanOrEqual(390)
+    const editor = mode.locator('[contenteditable="true"]')
+    expect(await editor.getAttribute('aria-label')).toBe('Ask a question…')
+    expect(await editor.evaluate(element => getComputedStyle(element).fontSize)).toBe('16px')
+    expect(await mode.locator('[data-slot="conversation.input.model"]').count()).toBe(1)
+    expect(await mode.locator('[data-slot="conversation.input.permission"]').count()).toBe(1)
+    expect(await mode.locator('[data-slot="conversation.input.plan"]').count()).toBe(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await editor.fill('Touch Q&A draft')
+    await mode.getByRole('button', { name: 'Send message', exact: true }).tap()
+    await fixture.waitModel('QA: "Touch Q&A draft"')
+    await fixture.openTab('Chat', page, true)
+    expect(await page.getByRole('textbox', { name: CHAT, exact: true }).textContent()).toBe('Touch chat draft')
+  })
 
   it('a failed Q&A send keeps its text and shows the composer toast', async () => {
     await seeded({ questions: [importedQuestion(1, 'Existing question', 'Existing answer.')] })

@@ -14,6 +14,7 @@ interface QaComposerMode {
   readonly id: 'decisions-qa'
   readonly view: 'qa'
   readonly priority: 10
+  readonly reuseInput: true
   placeholder(): string
   send(sessionId: SessionId, text: string, signal: AbortSignal): Promise<SubmitOutcome>
 }
@@ -66,6 +67,7 @@ export const mountQaArea: AreaMount = (ctx, deps) => {
       id: 'decisions-qa',
       view: 'qa',
       priority: 10,
+      reuseInput: true,
       placeholder: () => t('qa.composer.placeholder'),
       send: (sessionId, text) => askQuestion(deps.actions, sessionId, text, t),
     }), 'decisions qa: composer mode')

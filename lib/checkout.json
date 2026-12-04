@@ -1,5 +1,5 @@
 {
-  "checkoutCommit": "3e2f5a7bb2722283ef7ae90b9d0e979b93f36c7f",
+  "checkoutCommit": "58b8cb71a168fece6530ea77b511181f86c52717",
   "inlinedSources": {
     "packages/core/session/src/types.ts": "472cb66f8b40847cad4a37c7678094c7e2ef6141749d3c302f450137a603a218",
     "packages/typert/protocol/src/remote-info.ts": "e89fc959e61271aa57366b8c64a56278099e58e7d82936a2fc305398e507f79d",

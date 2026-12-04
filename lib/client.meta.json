@@ -1384,7 +1384,7 @@
       "format": "esm"
     },
     "src/client/qa/mount.ts": {
-      "bytes": 3290,
+      "bytes": 3342,
       "imports": [
         {
           "path": "src/client/contract.ts",
@@ -1487,7 +1487,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 129906
+      "bytes": 129921
     },
     "lib/client.js": {
       "imports": [
@@ -1965,13 +1965,13 @@
           "bytesInOutput": 2048
         },
         "src/client/qa/mount.ts": {
-          "bytesInOutput": 2163
+          "bytesInOutput": 2187
         },
         "src/client/mount.ts": {
           "bytesInOutput": 1174
         }
       },
-      "bytes": 250023
+      "bytes": 250047
     }
   }
 }
