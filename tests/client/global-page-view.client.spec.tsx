@@ -390,3 +390,19 @@ it('renders a Mermaid fence when a collapsed global row becomes visible', async 
   await observer.reveal(row)
   await vi.waitFor(() => { expect(diagramCount(row)).toBe(1) })
 })
+
+it('preserves the global Q&A search query across tab switches and page remounts', () => {
+  const first = { ...open(), kind: 'qa' as const, state: 'live' as const, label: 'Q1', title: 'Question 1' }
+  const b = pageBench(catalog(first))
+  b.setBodies(SID, [family(SID, 1, 'ARM has sixty-four cores.')])
+  const rendered = render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search questions and answers' }), { target: { value: 'sixty-four' } })
+  fireEvent.click(screen.getByRole('tab', { name: 'Decisions' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search questions and answers' }).value).toBe('sixty-four')
+  rendered.unmount()
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search questions and answers' }).value).toBe('sixty-four')
+})

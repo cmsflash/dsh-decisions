@@ -6,6 +6,7 @@ import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.t
 import type { DecisionRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import { ItemMarkdown, labelledMarkdown } from '../shared/ItemMarkdown.tsx'
+import { usePersistedDraft } from '../shared/drafts.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
@@ -55,8 +56,8 @@ export interface DecisionItemProps {
  */
 export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const { item, label, t, ui, labels } = props
-  const [optionDraft, setOptionDraft] = useState('')
-  const [followDraft, setFollowDraft] = useState('')
+  const [optionDraft, setOptionDraft] = usePersistedDraft(`decision.option.${item.id}`)
+  const [followDraft, setFollowDraft] = usePersistedDraft(`decision.followUp.${item.id}`)
   const [archived, setArchived] = useState(false)
   const marker = markerOf(item)
   const words = useMemo(() => decisionWords(t), [t])

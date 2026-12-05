@@ -1,5 +1,6 @@
 /** A one-line text box that grows as the user types and sends on Enter. */
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { usePersistedDraft } from './drafts.ts'
 import css from './InlineInput.module.css'
 import { useAutoGrow } from './useAutoGrow.ts'
 
@@ -10,17 +11,19 @@ function isComposing(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
 
 /**
  * Render the inline box of an item.
+ * @param props.draftKey - storage key preserving unsent text across view and thread switches.
  * @param props.placeholder - text shown while the box is empty; also its accessible name.
  * @param props.sendLabel - accessible name of the send button.
  * @param props.onSend - receives the trimmed text; the box is disabled until it settles and keeps the text when it rejects.
  * @returns the box with its send button.
  */
 export function InlineInput(props: {
+  readonly draftKey: string
   readonly placeholder: string
   readonly sendLabel: string
   readonly onSend: (text: string) => Promise<void>
 }): ReactElement {
-  const [text, setText] = useState('')
+  const [text, setText] = usePersistedDraft(props.draftKey)
   const [pending, setPending] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(area, text)

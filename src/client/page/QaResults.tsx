@@ -4,6 +4,7 @@ import { IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-prim
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { usePersistedDraft } from '../shared/drafts.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
@@ -106,7 +107,7 @@ export interface QaResultsProps {
  * @returns the search controls, families and loading/error states.
  */
 export function QaResults({ sessionIds, titleOf, face }: QaResultsProps): ReactElement {
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = usePersistedDraft('page.qa.query')
   const [limit, setLimit] = useState(BATCH_SIZE)
   const shown = sessionIds.slice(0, limit)
   return (

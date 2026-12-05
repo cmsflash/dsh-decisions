@@ -66,7 +66,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
     <article className={css.item} data-qa={label} data-item-id={item.id}>
       <QaEntries item={item} label={label} t={t} labels={labels}
         archive={actions.archiveSupported && props.threadArchived !== true ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
-      <InlineInput placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
+      <InlineInput draftKey={`qa.followUp.${item.id}`} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       {failure !== null && <div className={css.notice} role="alert">{failure.kind === 'followUp' ? failure.text : archiveFailureMessage(t, failure.code, label, 'archive')}</div>}
     </article>
   )

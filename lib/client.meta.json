@@ -510,6 +510,17 @@
       ],
       "format": "esm"
     },
+    "src/client/shared/drafts.ts": {
+      "bytes": 1635,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/shared/useHeldTop.ts": {
       "bytes": 4837,
       "imports": [
@@ -646,7 +657,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 6662,
+      "bytes": 6790,
       "imports": [
         {
           "path": "react",
@@ -662,6 +673,11 @@
           "path": "src/client/shared/ItemMarkdown.tsx",
           "kind": "import-statement",
           "original": "../shared/ItemMarkdown.tsx"
+        },
+        {
+          "path": "src/client/shared/drafts.ts",
+          "kind": "import-statement",
+          "original": "../shared/drafts.ts"
         },
         {
           "path": "src/client/shared/swallowClicks.ts",
@@ -1008,7 +1024,7 @@
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 6198,
+      "bytes": 6276,
       "imports": [
         {
           "path": "react",
@@ -1024,6 +1040,11 @@
           "path": "src/client/shared/ItemMarkdown.tsx",
           "kind": "import-statement",
           "original": "../shared/ItemMarkdown.tsx"
+        },
+        {
+          "path": "src/client/shared/drafts.ts",
+          "kind": "import-statement",
+          "original": "../shared/drafts.ts"
         },
         {
           "path": "src/client/shared/ArchiveButton.tsx",
@@ -1256,12 +1277,17 @@
       "format": "esm"
     },
     "src/client/shared/InlineInput.tsx": {
-      "bytes": 2417,
+      "bytes": 2609,
       "imports": [
         {
           "path": "react",
           "kind": "import-statement",
           "external": true
+        },
+        {
+          "path": "src/client/shared/drafts.ts",
+          "kind": "import-statement",
+          "original": "./drafts.ts"
         },
         {
           "path": "src/client/shared/InlineInput.module.css",
@@ -1282,7 +1308,7 @@
       "format": "esm"
     },
     "src/client/qa/QaFamily.tsx": {
-      "bytes": 3442,
+      "bytes": 3478,
       "imports": [
         {
           "path": "react",
@@ -1487,7 +1513,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 129921
+      "bytes": 130711
     },
     "lib/client.js": {
       "imports": [
@@ -1588,6 +1614,11 @@
         },
         {
           "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -1866,7 +1897,10 @@
           "bytesInOutput": 272
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 4907
+          "bytesInOutput": 4950
+        },
+        "src/client/shared/drafts.ts": {
+          "bytesInOutput": 847
         },
         "src/client/shared/useHeldTop.ts": {
           "bytesInOutput": 2830
@@ -1935,7 +1969,7 @@
           "bytesInOutput": 391
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6439
+          "bytesInOutput": 6441
         },
         "src/client/page/DecisionsPanelIcon.tsx": {
           "bytesInOutput": 287
@@ -1959,10 +1993,10 @@
           "bytesInOutput": 314
         },
         "src/client/qa/QaFamily.tsx": {
-          "bytesInOutput": 2335
+          "bytesInOutput": 2371
         },
         "src/client/shared/InlineInput.tsx": {
-          "bytesInOutput": 2048
+          "bytesInOutput": 2049
         },
         "src/client/qa/mount.ts": {
           "bytesInOutput": 2187
@@ -1971,7 +2005,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 250047
+      "bytes": 251008
     }
   }
 }

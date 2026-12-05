@@ -2,6 +2,7 @@
 /** The parts both views share: Markdown and the inline box. */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { readDraft, writeDraft } from '../../src/client/shared/drafts.ts'
 import { InlineInput } from '../../src/client/shared/InlineInput.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../../src/client/shared/ItemMarkdown.tsx'
 import itemMarkdownCss from '../../src/client/shared/ItemMarkdown.module.css'
@@ -42,9 +43,10 @@ it('renders a piece in the block that carries a mid-document block\'s margins, i
   expect(heading.closest('[data-item-document]')!.className).toBe(itemMarkdownCss.document)
 })
 
-function input(onSend: (text: string) => Promise<void>) {
-  render(<InlineInput placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
+function input(onSend: (text: string) => Promise<void>, draftKey = 'test.inline') {
+  const rendered = render(<InlineInput draftKey={draftKey} placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
   return {
+    rendered,
     box: screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ask a follow-up…' }),
     button: screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }),
   }
@@ -84,4 +86,35 @@ it('sends from the button, and keeps the text when the send fails', async () => 
   expect(onSend).toHaveBeenCalledExactlyOnceWith('try')
   await vi.waitFor(() => { expect(box.disabled).toBe(false) })
   expect(box.value).toBe('try')
+})
+
+it('persists drafts in browser storage, clears them on empty write, and tolerates storage errors', () => {
+  expect(readDraft('sample')).toBe('')
+  writeDraft('sample', 'unsent text')
+  expect(readDraft('sample')).toBe('unsent text')
+  writeDraft('sample', '')
+  expect(readDraft('sample')).toBe('')
+  expect(localStorage.getItem('dsh.decisions.draft.v1.sample')).toBeNull()
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+  vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw new Error('blocked') })
+  expect(readDraft('sample')).toBe('')
+  expect(() => { writeDraft('sample', 'still open') }).not.toThrow()
+  expect(() => { writeDraft('sample', '') }).not.toThrow()
+})
+
+it('restores unsent text after remount, switches text when draftKey changes, and clears storage after send', async () => {
+  const onSend = vi.fn(async () => {})
+  const first = input(onSend, 'qa.1')
+  fireEvent.change(first.box, { target: { value: 'saved on q1' } })
+  first.rendered.rerender(<InlineInput draftKey="qa.2" placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
+  expect(first.box.value).toBe('')
+  fireEvent.change(first.box, { target: { value: 'saved on q2' } })
+  first.rendered.unmount()
+  const remounted = input(onSend, 'qa.1')
+  expect(remounted.box.value).toBe('saved on q1')
+  await act(async () => { fireEvent.click(remounted.button); await Promise.resolve() })
+  expect(remounted.box.value).toBe('')
+  expect(readDraft('qa.1')).toBe('')
+  expect(readDraft('qa.2')).toBe('saved on q2')
 })

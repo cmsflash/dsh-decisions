@@ -284,3 +284,19 @@ it('renders Mermaid in a Q&A answer with the installed observer', async () => {
   const family = document.querySelector('[data-qa="Q1"]')!
   await vi.waitFor(() => { expect(diagramCount(family)).toBe(1) })
 })
+
+it('keeps unsent follow-up drafts across view unmounts and clears them after send', async () => {
+  const item = qaFamily(1)
+  const first = bench(ready(thread(item)))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Follow up on Q1…' }), { target: { value: 'Draft follow-up' } })
+  first.view.unmount()
+  const second = bench(ready(thread(item)))
+  second.followUp.mockResolvedValue(recorded(item))
+  const restored = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow up on Q1…' })
+  expect(restored.value).toBe('Draft follow-up')
+  fireEvent.keyDown(restored, { key: 'Enter' })
+  await vi.waitFor(() => { expect(restored.value).toBe('') })
+  second.view.unmount()
+  bench(ready(thread(item)))
+  expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow up on Q1…' }).value).toBe('')
+})

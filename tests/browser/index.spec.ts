@@ -1334,6 +1334,78 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => remaining.getAttribute('data-restore-outside-hits')).toBe('1')
     await expect.poll(() => remaining.getAttribute('aria-expanded')).toBe('false')
   }, 90_000)
+
+  it('persists Q&A, decision, and global search inputs across tab switches, thread switches, and reload', async () => {
+    const { title } = await seeded({
+      decisions: [importedDecision(1, 'Persisted decision')],
+      questions: [importedQuestion(1, 'Persisted question', 'An answer about sixty-four cores.')],
+    })
+    await fixture.requireSeam()
+    const otherTitle = `Other T${++serial}`
+    const otherSessionId = await fixture.newThread(otherTitle)
+    await fixture.prompt(otherSessionId, 'Initialize the second browser thread.')
+    await fixture.waitModel('Initialize the second browser thread.')
+    await expect.poll(async () => {
+      const list = await fixture.api<SessionListValue>('session/list', { _request: {} })
+      return list.items.find(item => item.sessionId === otherSessionId)?.running
+    }).toBe(false)
+    const page = fixture.page
+
+    await fixture.openTab('Q&A')
+    const qaComposer = page.locator('[data-composer-mode="decisions-qa"] [contenteditable="true"]')
+    await qaComposer.waitFor({ timeout: 30_000 })
+    await qaComposer.fill('Unsent bottom Q&A draft')
+    const qaFollowUp = page.locator('[data-qa="Q1"] textarea[placeholder="Follow up on Q1…"]')
+    await qaFollowUp.fill('Unsent Q1 follow-up draft')
+
+    await fixture.openTab('Decisions')
+    const decisionOption = page.locator('[data-decision="D1"] textarea[placeholder="Say something else…"]')
+    const decisionFollow = page.locator('[data-decision="D1"] textarea[placeholder="Ask a follow-up…"]')
+    await decisionOption.fill('Unsent custom decision draft')
+    await decisionFollow.fill('Unsent decision follow-up draft')
+
+    await fixture.openTab('Chat')
+    await fixture.openTab('Q&A')
+    await expect.poll(() => qaComposer.textContent()).toBe('Unsent bottom Q&A draft')
+    expect(await qaFollowUp.inputValue()).toBe('Unsent Q1 follow-up draft')
+
+    await fixture.openThread(otherTitle)
+    await fixture.openThread(title)
+    await fixture.openTab('Q&A')
+    await expect.poll(() => qaComposer.textContent()).toBe('Unsent bottom Q&A draft')
+    expect(await qaFollowUp.inputValue()).toBe('Unsent Q1 follow-up draft')
+
+    await fixture.openTab('Decisions')
+    expect(await decisionOption.inputValue()).toBe('Unsent custom decision draft')
+    expect(await decisionFollow.inputValue()).toBe('Unsent decision follow-up draft')
+
+    await page.getByRole('button', { name: 'Decisions', exact: true }).click()
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    const qaSearch = page.getByRole('searchbox', { name: 'Search questions and answers', exact: true })
+    await qaSearch.fill('sixty-four')
+    await page.getByRole('tab', { name: 'Decisions', exact: true }).click()
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    expect(await qaSearch.inputValue()).toBe('sixty-four')
+
+    await page.reload({ waitUntil: 'load' })
+    await page.locator('[class*="frame"]').first().waitFor({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'Decisions', exact: true }).click()
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    expect(await page.getByRole('searchbox', { name: 'Search questions and answers', exact: true }).inputValue()).toBe('sixty-four')
+
+    await fixture.openThread(title)
+    await fixture.openTab('Q&A')
+    await expect.poll(() => page.locator('[data-composer-mode="decisions-qa"] [contenteditable="true"]').textContent()).toBe('Unsent bottom Q&A draft')
+    const reloadedFollowUp = page.locator('[data-qa="Q1"] textarea[placeholder="Follow up on Q1…"]')
+    expect(await reloadedFollowUp.inputValue()).toBe('Unsent Q1 follow-up draft')
+    fixture.model.script = [toolReply('answer_question', { id: 'Q1.1', answer: 'Answered after reload.' }), textReply()]
+    await reloadedFollowUp.press('Enter')
+    await fixture.waitModel('Q1 follow-up: "Unsent Q1 follow-up draft"')
+    await expect.poll(() => reloadedFollowUp.inputValue()).toBe('')
+    await fixture.openTab('Chat')
+    await fixture.openTab('Q&A')
+    expect(await reloadedFollowUp.inputValue()).toBe('')
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {
