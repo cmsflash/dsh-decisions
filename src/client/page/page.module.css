@@ -18,16 +18,25 @@
 .pageScroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+  container-type: inline-size;
   scrollbar-gutter: stable;
   --dsh-scrollbar-width: 9px;
   --dsh-scrollbar-thumb-border: 2px;
+  --decisions-table-edge: clamp(16px, 4vw, 48px);
+  --decisions-table-column: 960px;
+  --decisions-table-right-inset: 0px;
 }
 
 .pageContent {
   max-width: 960px;
   margin: 0 auto;
-  padding: 28px clamp(16px, 4vw, 48px) 48px;
+  padding: 28px var(--decisions-table-edge) 48px;
+}
+
+.pageScroll .summaryRow [data-item-document] {
+  --decisions-table-right-inset: 20px;
 }
 
 :global([data-platform='darwin']) .pageContent {
@@ -200,6 +209,10 @@
   .settled .expanded {
     margin-inline: 0;
   }
+
+  .pageScroll .summaryRow > .expanded > [data-item-document] {
+    --decisions-table-right-inset: 0px;
+  }
 }
 
 .notice,
@@ -282,6 +295,10 @@
 }
 
 @media (max-width: 480px) {
+  .pageScroll {
+    --decisions-table-edge: 12px;
+  }
+
   .pageContent {
     padding-inline: 12px;
   }

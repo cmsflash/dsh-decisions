@@ -16,9 +16,32 @@
   flex: 1;
   min-height: 0;
   padding: 12px 0 16px;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: auto;
+  container-type: inline-size;
   scroll-padding-bottom: calc(var(--dsh-composer-height, 0px) + 12px);
+  --decisions-table-edge: 12px;
+  --decisions-table-column: var(--dsh-chat-content-width, 100cqw);
+  --decisions-table-right-inset: 0px;
+}
+
+.scroll [data-item-document] [data-item-document],
+.chrome [data-item-document] {
+  --decisions-table-right-inset: 12px;
+}
+
+.chrome [data-item-document] [data-item-document] {
+  --decisions-table-right-inset: 24px;
+}
+
+@media (max-width: 640px) {
+  .chrome [data-item-document] {
+    --decisions-table-right-inset: 0px;
+  }
+
+  .chrome [data-item-document] [data-item-document] {
+    --decisions-table-right-inset: 12px;
+  }
 }
 
 .column {
@@ -174,6 +197,17 @@
 /* The option's text is the row's own line: the paragraph margins of a document piece do not apply inside a row. */
 .optionText > div {
   margin: 0;
+}
+
+/* Keep tables inside a bordered option row contained within the row. */
+.options .optionRow .optionText :global(.md-table-wide) {
+  --dsh-table-min-width: 100%;
+  --dsh-table-max-width: 100%;
+  clear: none;
+  width: auto;
+  max-width: 100%;
+  margin-left: 0;
+  padding-left: 0;
 }
 
 .option:focus-visible,

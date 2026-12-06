@@ -180,7 +180,7 @@
       "format": "esm"
     },
     "src/client/shared/ItemMarkdown.module.css": {
-      "bytes": 1285,
+      "bytes": 2921,
       "imports": []
     },
     "src/client/shared/ItemMarkdown.tsx": {
@@ -231,7 +231,7 @@
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 5698,
+      "bytes": 6572,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -365,7 +365,7 @@
       "format": "esm"
     },
     "src/client/qa/qa.module.css": {
-      "bytes": 3204,
+      "bytes": 3464,
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
@@ -917,7 +917,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 5522,
+      "bytes": 5955,
       "imports": []
     },
     "src/client/page/model.ts": {
@@ -1513,7 +1513,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 132172
+      "bytes": 132175
     },
     "lib/client.js": {
       "imports": [
@@ -2005,7 +2005,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 253099
+      "bytes": 255929
     }
   }
 }

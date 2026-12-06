@@ -107,7 +107,9 @@ it('scrolls the page in one flex-child container that fills the panel below the 
   const scroller = declared('page.module.css', '.pageScroll')
   expect(scroller).toMatch(/flex:\s*1/)
   expect(scroller).toMatch(/min-height:\s*0/)
-  expect(scroller).toMatch(/overflow:\s*auto/)
+  expect(scroller).toMatch(/overflow-x:\s*clip/)
+  expect(scroller).toMatch(/overflow-y:\s*auto/)
+  expect(scroller).toMatch(/container-type:\s*inline-size/)
   expect(scroller).not.toMatch(/height:\s*100%/)
   const sheet = sheets.find(candidate => candidate.path.endsWith('page.module.css'))!
   expect(sheet.rules.filter(rule => rule.selector.includes('data-overlay')), 'no leftover overlay-mode offset: the shell reserves the inset').toEqual([])
@@ -205,4 +207,24 @@ it('writes the marker and the inline box in the Markdown body type, with no bord
     expect(declared(file, '.item'), file).not.toMatch(/border|padding|background/)
     expect(declared(file, '.column'), file).not.toMatch(/display|gap/)
   }
+})
+
+it('widens four-or-more-column tables up to the scroll pane while keeping option-row tables contained', () => {
+  for (const file of ['decisions.module.css', 'qa.module.css']) {
+    const scroll = declared(file, '.scroll')
+    expect(scroll, file).toMatch(/container-type:\s*inline-size/)
+    expect(scroll, file).toMatch(/overflow-x:\s*clip/)
+    expect(scroll, file).toMatch(/--decisions-table-edge:\s*12px/)
+  }
+  for (const host of ['data-decisions-view', 'data-qa-view', 'data-decisions-page']) {
+    const wide = declared('ItemMarkdown.module.css', `:global([${host}]) .piece :global(.md-table-wide)`)
+    expect(wide, host).toMatch(/width:\s*calc\(100% \+ var\(--dsh-table-lead\) \+ var\(--dsh-table-trail\)\)/)
+    expect(wide, host).toMatch(/margin-left:\s*calc\(-1 \* var\(--dsh-table-lead\)\)/)
+    expect(wide, host).toMatch(/padding-left:\s*var\(--dsh-table-lead\)/)
+    expect(wide, host).toMatch(/--dsh-table-max-width:\s*var\(--dsh-table-pane\)/)
+  }
+  const optionTable = declared('decisions.module.css', '.options .optionRow .optionText :global(.md-table-wide)')
+  expect(optionTable).toMatch(/--dsh-table-max-width:\s*100%/)
+  expect(optionTable).toMatch(/margin-left:\s*0/)
+  expect(optionTable).toMatch(/padding-left:\s*0/)
 })

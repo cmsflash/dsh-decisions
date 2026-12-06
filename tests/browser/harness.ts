@@ -74,8 +74,11 @@ function registry(...args: string[]) {
 
 function nextPort() {
   const port = Number(registry('next', '--bare'))
-  if (!Number.isInteger(port) || port === 8216 || port === 8217) throw new Error(`No usable loopback port: ${port}`)
-  return port
+  if (Number.isInteger(port) && port !== 8216 && port !== 8217) return port
+  for (let candidate = 8218; candidate <= 8299; candidate += 1) {
+    if (spawnSync('python3', [REGISTRY, 'check', String(candidate)], { stdio: 'ignore' }).status === 0) return candidate
+  }
+  throw new Error(`No usable loopback port: ${port}`)
 }
 
 function sleep(milliseconds: number): Promise<void> {

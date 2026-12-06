@@ -1409,6 +1409,160 @@ describe('Decisions browser suite', () => {
     await fixture.openTab('Q&A')
     expect(await reloadedFollowUp.inputValue()).toBe('')
   }, 90_000)
+
+  it('widens four-or-more-column tables up to the pane in Decisions, Q&A, and the global page', async () => {
+    const makeTable = (marker: string, cols: number, cell: string): string => {
+      const header = [marker, ...Array.from({ length: cols - 1 }, (_, i) => `C${String(i + 2).padStart(2, '0')}`)]
+      const row = Array.from({ length: cols }, (_, i) => `${cell}${String(i + 1).padStart(2, '0')}`)
+      return [`| ${header.join(' | ')} |`, `|${' --- |'.repeat(cols)}`, `| ${row.join(' | ')} |`].join('\n')
+    }
+    const tablesBlock = (prefix: string): string => [
+      'Summary of tables:',
+      '',
+      makeTable(`${prefix}_FILL`, 3, 'fill'),
+      '',
+      makeTable(`${prefix}_SHORT`, 4, 's'),
+      '',
+      makeTable(`${prefix}_MID`, 10, 'medium'),
+      '',
+      makeTable(`${prefix}_WIDE`, 16, 'widecell'),
+      '',
+      '- List item before a wide table:',
+      '',
+      `  | ${prefix}_LIST | B | C | D |`,
+      '  | --- | --- | --- | --- |',
+      '  | 1 | 2 | 3 | 4 |',
+    ].join('\n')
+
+    await seeded({
+      decisions: [importedDecision(1, 'Wide table comparison', {
+        context: tablesBlock('DEC'),
+        options: [
+          { letter: 'A', text: `Option A with a table:\n\n${makeTable('DEC_OPT', 6, 'opt')}` },
+          { letter: 'B', text: 'Keep the baseline.' },
+        ],
+      })],
+      questions: [importedQuestion(1, 'Compare all sixteen columns.', tablesBlock('QA'))],
+    })
+
+    const { page } = fixture
+    await page.setViewportSize({ width: 1680, height: 960 })
+
+    const readTables = (rootSelector: string, scrollSelector: string, markers: string[]) => page.evaluate(
+      ({ rootSelector: rootSel, scrollSelector: scrollSel, markers: names }) => {
+        const root = document.querySelector<HTMLElement>(rootSel)
+        const scroll = document.querySelector<HTMLElement>(scrollSel)
+        if (!root || !scroll) throw new Error(`missing ${rootSel} or ${scrollSel}`)
+        const scrollRect = scroll.getBoundingClientRect()
+        const blocks = [...root.querySelectorAll<HTMLElement>('[class*="tableBlock"]')]
+        const boxes = Object.fromEntries(names.map((marker) => {
+          const block = blocks.find(candidate => candidate.textContent?.includes(marker) ?? false)
+          if (!block) throw new Error(`missing table ${marker}`)
+          const scroller = block.querySelector<HTMLElement>('[class*="tableScroll"]')
+          const table = scroller?.querySelector('table')
+          if (!scroller || !table) throw new Error(`missing scroller/table for ${marker}`)
+          const b = block.getBoundingClientRect()
+          const s = scroller.getBoundingClientRect()
+          const t = table.getBoundingClientRect()
+          return [marker, {
+            wide: block.classList.contains('md-table-wide'),
+            blockLeft: b.left, blockRight: b.right,
+            scrollerLeft: s.left, scrollerRight: s.right,
+            tableLeft: t.left, tableRight: t.right, tableWidth: t.width,
+            overflow: scroller.scrollWidth - scroller.clientWidth,
+          }]
+        }))
+        return {
+          paneLeft: scrollRect.left,
+          paneRight: scrollRect.left + scroll.clientWidth,
+          scrollOverflow: scroll.scrollWidth - scroll.clientWidth,
+          docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          boxes,
+        }
+      },
+      { rootSelector, scrollSelector, markers },
+    )
+
+    const assertDesktopBreakout = (measured: Awaited<ReturnType<typeof readTables>>, prefix: string, edge: number) => {
+      const fill = measured.boxes[`${prefix}_FILL`]!
+      const short = measured.boxes[`${prefix}_SHORT`]!
+      const mid = measured.boxes[`${prefix}_MID`]!
+      const wide = measured.boxes[`${prefix}_WIDE`]!
+      expect(measured.scrollOverflow).toBeLessThanOrEqual(1)
+      expect(measured.docOverflow).toBeLessThanOrEqual(1)
+      expect(fill.wide).toBe(false)
+      expect(short.wide).toBe(true)
+      expect(mid.wide).toBe(true)
+      expect(wide.wide).toBe(true)
+      // Short 4-col table is never narrower than the fill table and aligns with its left edge.
+      expect(Math.abs(short.tableLeft - fill.tableLeft)).toBeLessThan(1.5)
+      expect(short.tableWidth).toBeGreaterThan(fill.tableWidth - 1.5)
+      expect(short.tableWidth).toBeLessThan(fill.tableWidth + 1.5)
+      // Medium 10-col table widens past the column and moves left before scrolling.
+      expect(mid.scrollerRight).toBeGreaterThan(fill.tableRight + 8)
+      expect(mid.scrollerLeft).toBeGreaterThanOrEqual(measured.paneLeft + edge - 1.5)
+      expect(mid.scrollerRight).toBeLessThanOrEqual(measured.paneRight - edge + 1.5)
+      // Wide 16-col table spans the usable pane width and scrolls inside its wrapper only.
+      expect(Math.abs(wide.scrollerLeft - (measured.paneLeft + edge))).toBeLessThan(1.5)
+      expect(Math.abs(wide.scrollerRight - (measured.paneRight - edge))).toBeLessThan(1.5)
+      expect(wide.overflow).toBeGreaterThan(20)
+    }
+
+    // 1. Per-thread Decisions view
+    await fixture.openTab('Decisions')
+    await page.locator('[data-decision="D1"]').waitFor({ timeout: 15_000 })
+    const dec = await readTables('[data-decisions-view]', '.decisions_scroll', ['DEC_FILL', 'DEC_SHORT', 'DEC_MID', 'DEC_WIDE', 'DEC_LIST', 'DEC_OPT'])
+    console.log(`[wide tables decisions desktop] ${JSON.stringify(dec)}`)
+    assertDesktopBreakout(dec, 'DEC', 12)
+    // Listed wide table starts at its list item indent.
+    const listIndent = await page.locator('[data-decisions-view] li', { hasText: 'DEC_LIST' }).evaluate((li) => {
+      const style = getComputedStyle(li)
+      return li.getBoundingClientRect().left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth)
+    })
+    expect(dec.boxes.DEC_LIST!.tableLeft).toBeGreaterThan(dec.boxes.DEC_FILL!.tableLeft + 8)
+    expect(Math.abs(dec.boxes.DEC_LIST!.tableLeft - listIndent)).toBeLessThan(1.5)
+    // Option-row table stays contained inside the bordered option list.
+    const optionsBox = await page.locator('[data-decisions-view] .decisions_options').boundingBox()
+    expect(optionsBox).not.toBeNull()
+    expect(dec.boxes.DEC_OPT!.scrollerLeft).toBeGreaterThanOrEqual(optionsBox!.x - 1.5)
+    expect(dec.boxes.DEC_OPT!.scrollerRight).toBeLessThanOrEqual(optionsBox!.x + optionsBox!.width + 1.5)
+
+    // 2. Per-thread Q&A view
+    await fixture.openTab('Q&A')
+    await page.locator('[data-qa="Q1"]').waitFor({ timeout: 15_000 })
+    const qa = await readTables('[data-qa-view]', '.qa_scroll', ['QA_FILL', 'QA_SHORT', 'QA_MID', 'QA_WIDE'])
+    console.log(`[wide tables qa desktop] ${JSON.stringify(qa)}`)
+    assertDesktopBreakout(qa, 'QA', 12)
+
+    // 3. Global Decisions page (Decisions tab + Q&A tab)
+    await page.getByRole('button', { name: 'Decisions', exact: true }).click()
+    await page.locator('[data-decisions-page]').waitFor({ timeout: 15_000 })
+    await page.locator('[data-decisions-page] button[aria-expanded="false"]').first().click()
+    await page.locator('[data-decisions-page] [data-decision="D1"]').waitFor({ timeout: 15_000 })
+    const pageEdge = await page.locator('.page_pageContent').evaluate(el => Number.parseFloat(getComputedStyle(el).paddingLeft))
+    const globalDec = await readTables('[data-decisions-page]', '.page_pageScroll', ['DEC_FILL', 'DEC_SHORT', 'DEC_MID', 'DEC_WIDE', 'DEC_OPT'])
+    console.log(`[wide tables global decisions desktop] ${JSON.stringify({ pageEdge, ...globalDec })}`)
+    assertDesktopBreakout(globalDec, 'DEC', pageEdge)
+    const globalOptionsBox = await page.locator('[data-decisions-page] .decisions_options').boundingBox()
+    expect(globalOptionsBox).not.toBeNull()
+    expect(globalDec.boxes.DEC_OPT!.scrollerLeft).toBeGreaterThanOrEqual(globalOptionsBox!.x - 1.5)
+    expect(globalDec.boxes.DEC_OPT!.scrollerRight).toBeLessThanOrEqual(globalOptionsBox!.x + globalOptionsBox!.width + 1.5)
+
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    await page.locator('[data-decisions-page] [id="decisions-page-qa-panel"] button[aria-expanded="false"]').first().click()
+    await page.locator('[data-decisions-page] [data-qa-entry="0"]').waitFor({ timeout: 15_000 })
+    const globalQa = await readTables('[data-decisions-page]', '.page_pageScroll', ['QA_FILL', 'QA_SHORT', 'QA_MID', 'QA_WIDE'])
+    console.log(`[wide tables global qa desktop] ${JSON.stringify({ pageEdge, ...globalQa })}`)
+    assertDesktopBreakout(globalQa, 'QA', pageEdge)
+
+    // 4. Narrow phone viewport: stays inside viewport with no page overflow.
+    await page.setViewportSize({ width: 390, height: 844 })
+    const narrowGlobalQa = await readTables('[data-decisions-page]', '.page_pageScroll', ['QA_FILL', 'QA_WIDE'])
+    expect(narrowGlobalQa.scrollOverflow).toBeLessThanOrEqual(1)
+    expect(narrowGlobalQa.docOverflow).toBeLessThanOrEqual(1)
+    expect(narrowGlobalQa.boxes.QA_WIDE!.scrollerLeft).toBeGreaterThanOrEqual(0)
+    expect(narrowGlobalQa.boxes.QA_WIDE!.scrollerRight).toBeLessThanOrEqual(390.5)
+  }, 120_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

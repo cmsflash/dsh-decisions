@@ -68,7 +68,7 @@ Five DSH runtime helpers are inlined because the app module table does not provi
 
 ## Markdown and images
 
-Decisions, Q&A, expanded global rows and global Q&A results use the shared `MarkdownText` renderer. Native code fences, syntax highlighting, math, tables, task lists, footnotes and localized controls work from built-in primitives; custom code/render delegates are forwarded from the owner when available. Copy and line-wrapping controls retain the file viewer's behavior. Typed questions and answers remain verbatim text, and option rows stay unselectable buttons.
+Decisions, Q&A, expanded global rows and global Q&A results use the shared `MarkdownText` renderer. Native code fences, syntax highlighting, math, tables, task lists, footnotes and localized controls work from built-in primitives; custom code/render delegates are forwarded from the owner when available. Four-or-more-column tables widen past the prose column up to the view or page's scroll width before scrolling, matching chat, while tables inside option rows stay contained. Copy and line-wrapping controls retain the file viewer's behavior. Typed questions and answers remain verbatim text, and option rows stay unselectable buttons.
 
 Local image destinations are decoded once and use the authenticated `/api/file` route, so a real PNG displays through the same Host loader as chat and the file viewer. Relative or malformed destinations remain inert alt text; failed loads fall back to that text. Optional owner delegates supply file previews and their localized labels, context-menu bindings, custom fence renderers and recognized inline-code file mentions. Unrecognized file tokens and missing providers stay ordinary code or text. No additional Cordis image service or injection is required.
 

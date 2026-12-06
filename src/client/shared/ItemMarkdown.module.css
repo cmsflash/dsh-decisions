@@ -46,3 +46,40 @@
   height: 1em;
   vertical-align: -0.15em;
 }
+
+/* Wide markdown tables (MarkdownText's >=4-column md-table-wide hook) widen from
+   their normal start edge up to the host scroll container's usable width, moving
+   left into the centering gutter before scrolling, matching chat's wide-table layout. */
+:global([data-decisions-view]) .piece :global(.md-table-wide),
+:global([data-qa-view]) .piece :global(.md-table-wide),
+:global([data-decisions-page]) .piece :global(.md-table-wide) {
+  --dsh-table-pane: calc(100cqw - 2 * var(--decisions-table-edge, 0px));
+  --dsh-table-spare: max(0px, calc((var(--dsh-table-pane) - var(--decisions-table-column)) / 2));
+  --dsh-table-trail: max(0px, calc(var(--dsh-table-spare) + var(--decisions-table-right-inset, 0px)));
+  --dsh-table-lead: max(
+    0px,
+    calc(
+      var(--dsh-table-spare)
+      + min(var(--decisions-table-column), var(--dsh-table-pane))
+      - var(--decisions-table-right-inset, 0px)
+      - 100%
+    )
+  );
+  --dsh-table-min-width: calc(100% - var(--dsh-table-trail));
+  --dsh-table-max-width: var(--dsh-table-pane);
+  clear: right;
+  box-sizing: border-box;
+  width: calc(100% + var(--dsh-table-lead) + var(--dsh-table-trail));
+  max-width: none;
+  margin-left: calc(-1 * var(--dsh-table-lead));
+  padding-left: var(--dsh-table-lead);
+}
+
+/* Only the painted table outranks Conversation's z-index 0 width handle, so a
+   fitting wide table leaves the surrounding gutter usable. */
+:global([data-decisions-view]) .piece :global(.md-table-wide) table,
+:global([data-qa-view]) .piece :global(.md-table-wide) table,
+:global([data-decisions-page]) .piece :global(.md-table-wide) table {
+  position: relative;
+  z-index: 1;
+}
