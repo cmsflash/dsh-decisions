@@ -32,11 +32,16 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   const [failure, setFailure] = useState<{ readonly kind: 'followUp'; readonly text: string } | { readonly kind: 'archive'; readonly code: string | undefined } | null>(null)
   const [archiving, setArchiving] = useState(false)
   const [archived, setArchived] = useState(false)
+  const [returned, setReturned] = useState<QaFamilyRecord | null>(null)
+  const shown = returned !== null && returned.updatedAt >= item.updatedAt ? returned : item
   const followUp = async (text: string): Promise<void> => {
     setFailure(null)
     try {
       const result = await actions.followUp({ itemId: item.id, text, from: 'view', clientTimeZone: browserTimeZone() })
-      if (result.ok && result.value.outcome === 'recorded') return
+      if (result.ok && result.value.outcome === 'recorded') {
+        if (result.value.item?.kind === 'qa') setReturned(result.value.item)
+        return
+      }
       setFailure({ kind: 'followUp', text: result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed') })
     } catch {
       setFailure({ kind: 'followUp', text: t('qa.sendFailed') })
@@ -64,7 +69,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   }
   return (
     <article className={css.item} data-qa={label} data-item-id={item.id}>
-      <QaEntries item={item} label={label} t={t} labels={labels}
+      <QaEntries item={shown} label={label} t={t} labels={labels}
         archive={actions.archiveSupported && props.threadArchived !== true ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined} />
       <InlineInput draftKey={`qa.followUp.${item.id}`} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       {failure !== null && <div className={css.notice} role="alert">{failure.kind === 'followUp' ? failure.text : archiveFailureMessage(t, failure.code, label, 'archive')}</div>}

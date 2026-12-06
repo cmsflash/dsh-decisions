@@ -35,6 +35,11 @@ export declare class Delivery {
      */
     constructor(ctx: Context, store: DecisionStore, options: DeliveryOptions);
     /**
+     * Wait until every in-flight delivery, background task and stage write started so far has finished.
+     * @returns once no delivery work is pending.
+     */
+    settled(): Promise<void>;
+    /**
      * Stop sending and wait for every delivery under way and its stage write. The owner calls it before closing the store.
      * @returns once nothing of this service writes to the store any more.
      */

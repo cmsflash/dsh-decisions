@@ -57,10 +57,12 @@ function QaFamilyResult({ item, label, face }: {
         )}
       </div>
       {failure !== null && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure, label, 'archive')}</div>}
-      <div className={css.expanded} hidden={!expanded}><ItemDocument>
+      {expanded && (
+        <div className={css.expanded}><ItemDocument>
           <QaEntries item={item} label={label} t={face.t} labels={labels}
-            entryIds="index" archive={expanded && face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined} />
-      </ItemDocument></div>
+            entryIds="index" archive={face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined} />
+        </ItemDocument></div>
+      )}
     </article>
   )
 }

@@ -145,6 +145,7 @@ export declare class Decisions extends TypertRemoteService {
     private known;
     /** Refuse archive restoration into a thread that cannot receive the live record. */
     private restorableSession;
+    private ensureSessionExists;
 }
 export default Decisions;
 //# sourceMappingURL=index.d.ts.map

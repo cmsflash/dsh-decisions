@@ -106,7 +106,7 @@
       "format": "esm"
     },
     "src/client/data/archive.ts": {
-      "bytes": 11718,
+      "bytes": 11888,
       "imports": [
         {
           "path": "src/client/archive/state.ts",
@@ -122,7 +122,7 @@
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 5551,
+      "bytes": 7507,
       "imports": [],
       "format": "esm"
     },
@@ -754,7 +754,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 10064,
+      "bytes": 10038,
       "imports": [
         {
           "path": "react",
@@ -1024,7 +1024,7 @@
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 6276,
+      "bytes": 6279,
       "imports": [
         {
           "path": "react",
@@ -1308,7 +1308,7 @@
       "format": "esm"
     },
     "src/client/qa/QaFamily.tsx": {
-      "bytes": 3478,
+      "bytes": 3738,
       "imports": [
         {
           "path": "react",
@@ -1513,7 +1513,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 130711
+      "bytes": 132172
     },
     "lib/client.js": {
       "imports": [
@@ -1816,10 +1816,10 @@
           "bytesInOutput": 586
         },
         "src/client/data/archive.ts": {
-          "bytesInOutput": 10374
+          "bytesInOutput": 10527
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 4210
+          "bytesInOutput": 5926
         },
         "src/client/contract.ts": {
           "bytesInOutput": 42
@@ -1837,7 +1837,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8344
+          "bytesInOutput": 8317
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4281
@@ -1969,7 +1969,7 @@
           "bytesInOutput": 391
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6441
+          "bytesInOutput": 6422
         },
         "src/client/page/DecisionsPanelIcon.tsx": {
           "bytesInOutput": 287
@@ -1993,7 +1993,7 @@
           "bytesInOutput": 314
         },
         "src/client/qa/QaFamily.tsx": {
-          "bytesInOutput": 2371
+          "bytesInOutput": 2639
         },
         "src/client/shared/InlineInput.tsx": {
           "bytesInOutput": 2049
@@ -2005,7 +2005,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 251008
+      "bytes": 253099
     }
   }
 }

@@ -137,15 +137,23 @@ export class Delivery {
   }
 
   /**
+   * Wait until every in-flight delivery, background task and stage write started so far has finished.
+   * @returns once no delivery work is pending.
+   */
+  async settled(): Promise<void> {
+    while (this.tasks.size > 0 || this.flights.size > 0) {
+      await Promise.all([...this.tasks, ...[...this.flights].map(flight => flight.done)])
+    }
+    await this.chain
+  }
+
+  /**
    * Stop sending and wait for every delivery under way and its stage write. The owner calls it before closing the store.
    * @returns once nothing of this service writes to the store any more.
    */
   async stop(): Promise<void> {
     this.stopping.abort()
-    while (this.tasks.size > 0 || this.flights.size > 0) {
-      await Promise.all([...this.tasks, ...[...this.flights].map(flight => flight.done)])
-    }
-    await this.chain
+    await this.settled()
   }
 
   /**
@@ -186,7 +194,7 @@ export class Delivery {
     await this.store.tell(sessionId, { what: 'answered', labels: [label], answerId: recorded.answer.id })
     // A stop order the thread has not read is withdrawn: the new answer alone says what holds.
     this.withdrawStop(sessionId, item.answers.at(-1))
-    await this.resend(tracked, request.clientTimeZone)
+    this.background(this.resend(tracked, request.clientTimeZone))
     return { outcome: 'recorded', answerId: recorded.answer.id, item: this.decision(item.id) }
   }
 
@@ -214,7 +222,7 @@ export class Delivery {
     }
     const requestId = brandString<SessionRequestId>(`${delivery?.requestId ?? `dui-${randomUUID()}`}:cancel`)
     await this.retract(item, answer.id, { at, kind: 'stop', delivery: { requestId, stage: 'recorded' } })
-    await this.resend(this.track(item.sessionId, requestId, { kind: 'stop', itemId: item.id, answerId: answer.id }))
+    this.background(this.resend(this.track(item.sessionId, requestId, { kind: 'stop', itemId: item.id, answerId: answer.id })))
     return { outcome: 'stop_sent', item: this.decision(item.id) }
   }
 
@@ -238,7 +246,7 @@ export class Delivery {
     const letters = this.store.threadOrDefault(item.sessionId).letters
     const label = formatLabel(item.kind === 'decision' ? letters.decision : letters.qa, item.number, entry.index)
     await this.store.tell(item.sessionId, { what: 'asked', labels: [label] })
-    await this.resend(this.track(item.sessionId, requestId, { kind: 'entry', itemId: item.id, entryIndex: entry.index }), request.clientTimeZone)
+    this.background(this.resend(this.track(item.sessionId, requestId, { kind: 'entry', itemId: item.id, entryIndex: entry.index }), request.clientTimeZone))
     return { outcome: 'recorded', label, item: this.conversation(item.id) }
   }
 
@@ -518,10 +526,11 @@ export class Delivery {
     agent.steer(pending ?? original)
   }
 
-  private async resend(tracked: Tracked, clientTimeZone?: string): Promise<void> {
-    if (this.itemIsArchived(tracked)) return
+  private resend(tracked: Tracked, clientTimeZone?: string): Promise<void> {
+    if (this.itemIsArchived(tracked)) return Promise.resolve()
     const located = this.locate(tracked)
-    if (located !== undefined && located.delivery.stage !== 'read') await this.send(tracked, located.text(), clientTimeZone)
+    if (located !== undefined && located.delivery.stage !== 'read') return this.send(tracked, located.text(), clientTimeZone)
+    return Promise.resolve()
   }
 
   private pending(agent: Agent, requestId: SessionRequestId): UserMessage | undefined {

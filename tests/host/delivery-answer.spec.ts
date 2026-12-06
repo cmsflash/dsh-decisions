@@ -54,8 +54,11 @@ it('hands a running thread the answer at its next step', async () => {
   await f.chat('Start the long job.')
   await vi.waitFor(() => { expect(f.model.requests).toHaveLength(1) })
   const result = await f.service.answer({ itemId: item.id, revision: 1, option: 'A', from: 'view' })
-  expect(result.item.answers[0]!.delivery).toMatchObject({ stage: 'sent' })
-  expect(f.agent().inbox.nextStep).toHaveLength(1)
+  expect(result.item.answers[0]!.delivery).toMatchObject({ stage: 'recorded' })
+  await vi.waitFor(() => {
+    expect(f.decision(item).answers[0]!.delivery).toMatchObject({ stage: 'sent' })
+    expect(f.agent().inbox.nextStep).toHaveLength(1)
+  })
   expect(f.model.userTexts()).toEqual(['Start the long job.'])
   release()
   await f.settle()
@@ -120,7 +123,7 @@ it('keeps the answer recorded when the thread cannot be reached, and refuses eve
   const item = await f.raise(SessionId('no-such-thread'))
   const result = await f.service.answer({ itemId: item.id, revision: 1, option: 'A', from: 'view' })
   expect(result).toMatchObject({ outcome: 'recorded', item: { state: 'answered', answers: [{ delivery: { stage: 'recorded' } }] } })
-  expect(f.warnings).toEqual([expect.stringMatching(/^decisions: dui-.* was not delivered to no-such-thread: /u)])
+  await vi.waitFor(() => { expect(f.warnings).toEqual([expect.stringMatching(/^decisions: dui-.* was not delivered to no-such-thread: /u)]) })
 
   const early = await f.restart({ controller: false })
   const notReady = { code: 'gateway/internal', message: 'Session activation is not ready.' }

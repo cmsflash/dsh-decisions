@@ -8,6 +8,7 @@ import type { ArchivedItemRecord, DecisionItemId, ItemRecord } from '../../host/
 import type { CatalogSource, CatalogState, DecisionsActions, ThreadBodies, ThreadBodiesState } from '../contract.ts'
 
 const EMPTY: ThreadBodiesState = { status: 'loading', view: undefined }
+const MAX_CACHED_THREADS = 32
 
 interface Entry {
   state: ThreadBodiesState
@@ -15,7 +16,7 @@ interface Entry {
   fetched: string
   fetches: number
   readonly listeners: Set<() => void>
-  readonly unfollow: () => void
+  unfollow: (() => void) | undefined
 }
 
 function signatureOf(catalog: CatalogState, sessionId: SessionId): string {
@@ -56,26 +57,37 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource, actions
     const snapshot = catalog.state.getSnapshot()
     entry.fetched = signatureOf(snapshot, sessionId)
     const previous = entry.state.view?.items ?? []
-    const readingIds = (snapshot.itemsBySession.get(sessionId) ?? [])
-      .filter(item => item.kind !== 'log').map(item => item.id)
+    const reading = (snapshot.itemsBySession.get(sessionId) ?? []).filter(item => item.kind !== 'log')
+    // Only finished decisions and dropped items can be absent from `decisions/thread`; live open decisions and live Q&A families come back in full from `decisions/thread`.
+    const prefetchedIds = reading
+      .filter(item => item.state === 'dropped' || (item.kind === 'decision' && item.move === 'none'))
+      .map(item => item.id)
+    const prefetchedSet = new Set(prefetchedIds)
     if (entry.state.status !== 'loading') publish(entry, { status: 'loading', view: entry.state.view })
+    const readItem = (id: DecisionItemId) => {
+      if (actions?.archiveSupported !== true) return ctx.remote.decisions.item(id)
+      return ctx.remote.decisions.item({ id, withArchive: true }).then((result) => {
+        if (result?.ok === true || result?.error?.code !== 'gateway/bad-request') return result
+        return ctx.remote.decisions.item(id)
+      })
+    }
     void Promise.all([
       ctx.remote.decisions.thread(sessionId),
-      ...readingIds.map((id) => {
-        if (actions?.archiveSupported !== true) return ctx.remote.decisions.item(id)
-        return ctx.remote.decisions.item({ id, withArchive: true }).then((result) => {
-          if (result?.ok === true || result?.error?.code !== 'gateway/bad-request') return result
-          return ctx.remote.decisions.item(id)
-        })
-      }),
-    ]).then(([result, ...archived]) => {
+      ...prefetchedIds.map(readItem),
+    ]).then(async ([result, ...prefetched]) => {
       if (entries.get(sessionId) !== entry || entry.fetches !== fetchNumber) return
       if (!result.ok) {
         publish(entry, { status: 'error', view: entry.state.view })
         return
       }
+      const liveIds = new Set(result.value.items.map(item => item.id))
+      const extraIds = reading.map(item => item.id).filter(id => !liveIds.has(id) && !prefetchedSet.has(id))
+      const extra = extraIds.length === 0 ? [] : await Promise.all(extraIds.map(readItem))
+      if (entries.get(sessionId) !== entry || entry.fetches !== fetchNumber) return
+      const fetchedIds = [...prefetchedIds, ...extraIds]
+      const archived = [...prefetched, ...extra]
       const failed = archived.some(item => item?.ok !== true)
-      const records = archived.map((item, index) => item?.ok === true ? item.value : previous.find(record => record.id === readingIds[index]) ?? null)
+      const records = archived.map((item, index) => item?.ok === true ? item.value : previous.find(record => record.id === fetchedIds[index]) ?? null)
       publish(entry, {
         status: failed ? 'error' : 'ready',
         view: { ...result.value, items: mergeBodies(result.value.items, previous, records) },
@@ -85,17 +97,38 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource, actions
       publish(entry, { status: 'error', view: entry.state.view })
     })
   }
-  const open = (sessionId: SessionId): Entry => {
-    const entry: Entry = {
-      state: EMPTY, fetched: '', fetches: 0, listeners: new Set(),
-      unfollow: catalog.state.subscribe(() => {
-        const snapshot = catalog.state.getSnapshot()
-        if (signatureOf(snapshot, sessionId) !== entry.fetched || (snapshot.status === 'ready' && entry.state.status === 'error')) {
-          fetch(sessionId, entry)
-        }
-      }),
-    }
+  const follow = (sessionId: SessionId, entry: Entry): void => {
+    entry.unfollow = catalog.state.subscribe(() => {
+      const snapshot = catalog.state.getSnapshot()
+      if (signatureOf(snapshot, sessionId) !== entry.fetched || (snapshot.status === 'ready' && entry.state.status === 'error')) {
+        fetch(sessionId, entry)
+      }
+    })
+  }
+  const touch = (sessionId: SessionId, entry: Entry): void => {
+    entries.delete(sessionId)
     entries.set(sessionId, entry)
+  }
+  const evict = (): void => {
+    if (entries.size <= MAX_CACHED_THREADS) return
+    for (const [id, candidate] of entries) {
+      if (entries.size <= MAX_CACHED_THREADS) break
+      if (candidate.listeners.size === 0) entries.delete(id)
+    }
+  }
+  const open = (sessionId: SessionId): Entry => {
+    const existing = entries.get(sessionId)
+    if (existing !== undefined) {
+      touch(sessionId, existing)
+      if (existing.unfollow === undefined) {
+        follow(sessionId, existing)
+        if (signatureOf(catalog.state.getSnapshot(), sessionId) !== existing.fetched) fetch(sessionId, existing)
+      }
+      return existing
+    }
+    const entry: Entry = { state: EMPTY, fetched: '', fetches: 0, listeners: new Set(), unfollow: undefined }
+    entries.set(sessionId, entry)
+    follow(sessionId, entry)
     fetch(sessionId, entry)
     return entry
   }
@@ -107,13 +140,19 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource, actions
         source = {
           getSnapshot: () => entries.get(sessionId)?.state ?? EMPTY,
           subscribe: (listener) => {
-            const entry = entries.get(sessionId) ?? open(sessionId)
+            const entry = open(sessionId)
             entry.listeners.add(listener)
             return () => {
               entry.listeners.delete(listener)
               if (entry.listeners.size > 0 || entries.get(sessionId) !== entry) return
-              entry.unfollow()
-              entries.delete(sessionId)
+              entry.unfollow?.()
+              entry.unfollow = undefined
+              if (entry.state.status === 'ready' && entry.state.view !== undefined) {
+                touch(sessionId, entry)
+                evict()
+              } else {
+                entries.delete(sessionId)
+              }
             }
           },
         }
@@ -123,7 +162,7 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource, actions
     },
     refresh(sessionId) {
       const entry = entries.get(sessionId)
-      if (entry !== undefined) fetch(sessionId, entry)
+      if (entry !== undefined && entry.listeners.size > 0) fetch(sessionId, entry)
     },
   }
 }

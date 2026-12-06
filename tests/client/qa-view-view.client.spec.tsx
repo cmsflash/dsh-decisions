@@ -145,12 +145,21 @@ it('uses the thread question letter and shows a long answer in full', () => {
 
 it('sends a follow-up and clears its box only after it is recorded', async () => {
   const item = qaFamily(1)
+  const updated = qaFamily(1, {
+    entries: [...item.entries, qaEntry(1, { question: 'And on ARM?' })],
+    updatedAt: '2026-11-28T13:00:00.000Z',
+  })
   const b = bench(ready(thread(item)))
-  b.followUp.mockResolvedValue(recorded(item))
+  b.followUp.mockResolvedValue(recorded(updated))
   const input = screen.getByRole('textbox', { name: 'Follow up on Q1…' })
   fireEvent.change(input, { target: { value: '  And on ARM?  ' } })
   fireEvent.keyDown(input, { key: 'Enter' })
   await vi.waitFor(() => { expect(b.followUp).toHaveBeenCalledExactlyOnceWith({ itemId: item.id, text: 'And on ARM?', from: 'view', clientTimeZone: browserTimeZone() }) })
+  await vi.waitFor(() => { expect(input).toHaveProperty('value', '') })
+  expect(screen.getByText(/And on ARM\?/)).toBeTruthy()
+  b.followUp.mockResolvedValueOnce({ ok: true, value: { outcome: 'recorded', label: 'Q1.2', item: null } } as never)
+  fireEvent.change(input, { target: { value: 'Second?' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
   await vi.waitFor(() => { expect(input).toHaveProperty('value', '') })
 })
 

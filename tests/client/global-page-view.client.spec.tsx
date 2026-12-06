@@ -321,6 +321,8 @@ it('writes a relayed question\'s origin inside its label in the Q&A results, and
     entries: [relayed.entries[0]!, { ...relayed.entries[1]!, origin: { thread: 'Billing', label: 'Q2' } }] }])
   render(<DecisionsPage {...q.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(document.querySelector('[data-qa-entry]')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Q1\. What is ISTIO\?$/u }))
   expect([...document.querySelectorAll('[data-qa-entry] p:first-child > strong')].map(node => node.textContent)).toEqual([
     expect.stringMatching(/^Q1 \(.+; relayed from Atlas rollout Q10\)\.$/u), expect.stringMatching(/^Q1\.1 \(.+; relayed from Billing Q2\)\.$/u),
   ])
@@ -339,6 +341,7 @@ it('renders a local Markdown image in global Q&A results and falls back on error
   b.setBodies(SID, [family(SID, 1, IMAGE_MARKDOWN)])
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Q1\. What is ISTIO\?$/u }))
   await assertLocalImage(document.querySelector('[data-qa-entry]')!)
 })
 

@@ -8,6 +8,7 @@ import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typer
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-workspace'
@@ -161,11 +162,8 @@ export class Decisions extends TypertRemoteService {
   async archive(request: ArchiveRequest): Promise<ArchivedItemRecord> {
     request = parseRemoteRequest('decisions/archive', remoteRequestSchemas.archive, request)
     const item = this.known(request.itemId)
-    if (this.ctx.get('workspaceRegistry')?.archivedSessionIds?.includes(item.sessionId) === true) {
-      throw new RemoteError('gateway/bad-request', 'Restore the thread before restoring its archived items.', {})
-    }
-    await this.restorableSession(this.known(request.itemId).sessionId)
-    return await this.opened.archive(this.known(request.itemId).id)
+    await this.restorableSession(item.sessionId)
+    return await this.opened.archive(item.id)
   }
 
   /**
@@ -304,12 +302,7 @@ export class Decisions extends TypertRemoteService {
   /** A thread with a record or a live agent is known without reading its log. */
   private async knownSession(sessionId: SessionId): Promise<void> {
     if (this.opened.thread(sessionId) !== undefined || this.ctx.agents.get(sessionId) !== undefined) return
-    try {
-      (await this.ctx.sessionQuery.observeSession(sessionId))[Symbol.dispose]()
-    } catch (error: unknown) {
-      if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
-      throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId }, { cause: error })
-    }
+    await this.ensureSessionExists(sessionId)
   }
 
   private known(id: DecisionItemId): ItemRecord | ArchivedItemRecord {
@@ -324,8 +317,19 @@ export class Decisions extends TypertRemoteService {
       throw new RemoteError('gateway/bad-request', 'Restore the thread before restoring its archived items.', {})
     }
     if (this.ctx.agents.get(sessionId) !== undefined) return
+    await this.ensureSessionExists(sessionId)
+  }
+
+  private async ensureSessionExists(sessionId: SessionId): Promise<void> {
+    if (this.ctx.sessions.get(sessionId) !== undefined) return
+    const persistence = this.ctx.get('sessionPersistence')
+    if (persistence !== undefined) {
+      const snapshot = await persistence.stat(sessionId)
+      if (snapshot !== undefined) return
+      throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId })
+    }
     try {
-      (await this.ctx.sessionQuery.observeSession(sessionId))[Symbol.dispose]()
+      (await this.ctx.sessionQuery.observeSession(sessionId, { projectionMode: 'none' }))[Symbol.dispose]()
     } catch (error: unknown) {
       if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
       throw new RemoteError('session/not-found', `session "${sessionId}" not found`, { sessionId }, { cause: error })

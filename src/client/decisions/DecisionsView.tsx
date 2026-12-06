@@ -77,10 +77,9 @@ export type DecisionsViewProps = ConvViewProps & InjectFace<DecisionsViewRuntime
 export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(state => state)
-  const catalog = props.useCatalog(state => state)
   const archiveCount = props.useArchive?.(state => state?.total ?? 0) ?? 0
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
-  const stale = catalog.status === 'error'
+  const stale = props.useCatalog(state => state.status === 'error')
   const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
   const title = props.useTitle(value => value)
   const toolbar = props.useToolbar(entries => entries)

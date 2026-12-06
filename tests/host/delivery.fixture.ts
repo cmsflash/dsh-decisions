@@ -174,8 +174,11 @@ async function boot(root: string, live: Set<Context>, options: BootOptions): Pro
     },
     raise: async (sessionId = thread) => await ctx.decisions.store.raiseDecision(sessionId, content(), {}),
     settle: async (sessionId = thread) => {
+      const delivery = Reflect.get(ctx.decisions, 'delivery') as { settled: () => Promise<void> }
       for (let round = 0; round < 3; round++) {
+        await delivery.settled()
         await ctx.agents.get(sessionId)?.whenIdle()
+        await delivery.settled()
         await new Promise<void>((resolve) => { setTimeout(resolve, 0) })
         await ctx.decisions.store.settled()
       }

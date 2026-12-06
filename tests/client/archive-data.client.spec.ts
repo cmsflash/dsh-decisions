@@ -43,6 +43,20 @@ function bench() {
 
 afterEach(() => { vi.restoreAllMocks() })
 
+it('skips redundant count fetches when a scope is re-subscribed with an unchanged catalog', async () => {
+  const b = bench()
+  b.archivedCount.mockResolvedValue(ok(counts(2)))
+  const list = b.source.of(scope)
+  const stop1 = list.subscribe(() => {})
+  await vi.waitFor(() => { expect(list.getSnapshot().total).toBe(2) })
+  const callsAfterFirst = b.archivedCount.mock.calls.length
+  stop1()
+  const stop2 = list.subscribe(() => {})
+  await Promise.resolve()
+  expect(b.archivedCount).toHaveBeenCalledTimes(callsAfterFirst)
+  stop2()
+})
+
 it('distinguishes actual archive fields from the shared finished-state predicate', () => {
   expect(isArchived(archivedDecision(1))).toBe(true)
   expect(isArchived(decision(1))).toBe(false)

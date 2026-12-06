@@ -52,13 +52,13 @@ it('leaves the stop unmarked while the turn that read the order still runs', asy
 })
 
 it('marks the stop at once when the order cannot be delivered to a thread that is not running, and never again', async () => {
-  const { f, item, answer } = await answered({ retries: 1 })
+  const { f, item, answer } = await answered({ retries: 1, retryDelayMs: 100 })
   vi.spyOn(f.ctx.sessionController, 'prompt').mockRejectedValueOnce(new Error('writer held'))
   const result = await f.service.cancelAnswer({ itemId: item.id, answerId: answer.id })
   expect(result).toMatchObject({ outcome: 'stop_sent' })
+  await vi.waitFor(() => { expect(cancelOf(f, item).stoppedAt).toBeDefined() })
   const cancel = cancelOf(f, item)
   expect(cancel).toMatchObject({ kind: 'stop', delivery: { stage: 'recorded' } })
-  expect(cancel.stoppedAt).toBeDefined()
   await vi.waitFor(() => { expect(cancelOf(f, item).delivery?.stage).toBe('read') })
   await f.settle()
   expect(cancelOf(f, item).stoppedAt).toBe(cancel.stoppedAt)

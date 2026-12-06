@@ -14,7 +14,7 @@ interface Entry {
   opened: boolean
   watchers: number
   counting: boolean
-  signature: string
+  signature: string | undefined
   readonly listeners: Set<() => void>
 }
 
@@ -54,7 +54,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
     const key = keyOf(scope)
     let entry = entries.get(key)
     if (entry === undefined) {
-      entry = { scope, state: EMPTY, opened: false, watchers: 0, counting: false, signature: '', listeners: new Set() }
+      entry = { scope, state: EMPTY, opened: false, watchers: 0, counting: false, signature: undefined, listeners: new Set() }
       entries.set(key, entry)
     }
     return entry
@@ -70,8 +70,10 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       Reflect.set(actions, 'archivedSupported', supported)
     }
     for (const entry of entries.values()) {
-      if (!supported) publish(entry, { ...entry.state, status: 'ready', total: 0 })
-      else publish(entry, entry.state)
+      if (!supported) {
+        entry.signature = undefined
+        publish(entry, { ...entry.state, status: 'ready', total: 0 })
+      } else publish(entry, entry.state)
     }
   }
   const probe = (): void => {
@@ -239,7 +241,9 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
             entry.listeners.add(listener)
             entry.watchers += 1
             ensureStarted()
-            if (entry.watchers === 1) loadCount(scope)
+            if (entry.watchers === 1 && entry.signature !== liveSignature(catalog.state.getSnapshot(), scope)) {
+              loadCount(scope)
+            }
             return () => {
               entry.listeners.delete(listener)
               entry.watchers = Math.max(0, entry.watchers - 1)

@@ -34,7 +34,7 @@ function bench(archiveSupported = false) {
   const settle = async (index: number, result: Result): Promise<void> => {
     pending[index]!.resolve(result)
     await pending[index]!.promise
-    await Promise.resolve()
+    for (let i = 0; i < 6; i++) await Promise.resolve()
   }
   return { bodies, thread, item, frame, settle }
 }
@@ -147,8 +147,8 @@ it('keeps a previously shown finished decision with its final consequence while 
     archivedAt: 'later', archivedReason: 'done',
   } })
   b.frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'later' }) })
-  expect(b.item).toHaveBeenCalledExactlyOnceWith({ id: itemId('dui_1'), withArchive: true })
   await b.settle(1, ok(view(2, 3)))
+  expect(b.item).toHaveBeenCalledExactlyOnceWith({ id: itemId('dui_1'), withArchive: true })
   expect(source.getSnapshot().status).toBe('ready')
   expect(source.getSnapshot().view?.items.map(item => item.id)).toEqual(['dui_1', 'dui_2', 'dui_3'])
   expect(source.getSnapshot().view?.items[0]).toMatchObject({ state: 'answered', consequence: { status: 'done', text: 'Published the rollout' } })
@@ -181,7 +181,7 @@ it('contains a rejected individual body read and retains the previous view', asy
   await b.settle(0, ok(view(1)))
   b.item.mockRejectedValueOnce(new Error('offline'))
   b.frame({ type: 'item', item: summary(1, { updatedAt: 'later' }) })
-  await b.settle(1, ok(view(1)))
+  await b.settle(1, ok(view()))
   expect(source.getSnapshot()).toEqual({ status: 'error', view: view(1) })
 })
 
@@ -203,8 +203,61 @@ it('ignores an individual body rejection that arrives after the last watcher lea
   const rejected = Promise.withResolvers<ItemResult>()
   b.item.mockReturnValueOnce(rejected.promise)
   b.frame({ type: 'item', item: summary(1) })
+  await b.settle(1, ok(view()))
   unsubscribe()
   rejected.reject(new Error('offline'))
-  await b.settle(1, ok(view(1)))
+  await Promise.resolve()
+  await Promise.resolve()
   expect(source.getSnapshot()).toEqual({ status: 'loading', view: undefined })
+})
+
+it('ignores a resolved individual body read that settles after the last watcher leaves', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  const unsubscribe = source.subscribe(() => {})
+  const pendingItem = Promise.withResolvers<ItemResult>()
+  b.item.mockReturnValueOnce(pendingItem.promise)
+  b.frame({ type: 'item', item: summary(1) })
+  await b.settle(1, ok(view()))
+  unsubscribe()
+  pendingItem.resolve({ ok: true, value: decision(1) })
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(source.getSnapshot()).toEqual({ status: 'loading', view: undefined })
+})
+
+it('reuses a ready cached thread across unwatched visits, refreshes when changed, and evicts oldest idle entries', async () => {
+  const b = bench()
+  const source = b.bodies.of(SID)
+  const stop1 = source.subscribe(() => {})
+  await b.settle(0, ok(view(1)))
+  stop1()
+  // Returning with unchanged catalog reuses cached view with zero RPCs.
+  const stop2 = source.subscribe(() => {})
+  expect(b.thread).toHaveBeenCalledTimes(1)
+  expect(source.getSnapshot()).toEqual({ status: 'ready', view: view(1) })
+  stop2()
+  // Catalog change while unwatched triggers refresh on next subscribe, keeping cached view visible.
+  b.frame({ type: 'item', item: summary(2) })
+  expect(b.thread).toHaveBeenCalledTimes(1)
+  const stop3 = source.subscribe(() => {})
+  expect(b.thread).toHaveBeenCalledTimes(2)
+  expect(source.getSnapshot()).toEqual({ status: 'loading', view: view(1) })
+  await b.settle(1, ok(view(1, 2)))
+  expect(source.getSnapshot()).toEqual({ status: 'ready', view: view(1, 2) })
+  stop3()
+  // Evict oldest idle entry beyond the 32-thread LRU cap while keeping watched entries intact.
+  const pinned = b.bodies.of(OTHER)
+  const unpin = pinned.subscribe(() => {})
+  await b.settle(2, ok(view(1)))
+  for (let i = 0; i < 33; i++) {
+    const id = `session-lru-${i}` as SessionId
+    const s = b.bodies.of(id)
+    const unsub = s.subscribe(() => {})
+    await b.settle(3 + i, ok(view(1)))
+    unsub()
+  }
+  expect(source.getSnapshot()).toEqual({ status: 'loading', view: undefined })
+  expect(pinned.getSnapshot()).toEqual({ status: 'ready', view: view(1) })
+  unpin()
 })
