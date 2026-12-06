@@ -138,6 +138,21 @@
   box-sizing: border-box;
 }
 
+.followUp,
+.followUpWithControl {
+  position: relative;
+  min-width: 0;
+  clear: right;
+}
+
+/* Floated, so the follow-up question wraps before the control instead of running under it. */
+.followUpWithControl > [data-archive-entry-control] {
+  position: relative;
+  z-index: 1;
+  float: right;
+  margin-left: 8px;
+}
+
 /* The bordered list of option rows under the "Options." label, with the text box as its last row. */
 .options {
   margin: 16px 0;
@@ -264,6 +279,11 @@
   .item[data-archivable] > [data-archive-control] {
     margin-top: -8px;
     margin-bottom: -8px;
+  }
+
+  .followUpWithControl > [data-archive-entry-control] {
+    margin-top: -10px;
+    margin-bottom: -10px;
   }
 
   .markerButton {

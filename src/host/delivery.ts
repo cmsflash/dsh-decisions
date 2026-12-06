@@ -53,6 +53,7 @@ interface Tracked {
 /** A tracked message as the store holds it now. */
 interface Located {
   readonly delivery: DeliveryState
+  readonly archived: boolean
   readonly write: (next: DeliveryState) => Promise<unknown>
   readonly text: () => string
 }
@@ -294,10 +295,6 @@ export class Delivery {
     return this.ctx.get('workspaceRegistry')?.archivedSessionIds.includes(sessionId) ?? false
   }
 
-  private itemIsArchived(tracked: Tracked): boolean {
-    return tracked.target.kind !== 'ask' && this.store.archivedItem(tracked.target.itemId) !== undefined
-  }
-
   private track(sessionId: SessionId, requestId: SessionRequestId, target: Target): Tracked {
     const tracked: Tracked = { sessionId, requestId, target, losses: 0 }
     this.unread.set(requestId, tracked)
@@ -325,6 +322,7 @@ export class Delivery {
     if (ask === undefined) return undefined
     return {
       delivery: ask.delivery,
+      archived: false,
       write: (next) => {
         if (next.stage === 'read') this.asks.delete(requestId)
         else ask.delivery = next
@@ -347,6 +345,7 @@ export class Delivery {
     const thread = this.store.threadOrDefault(item.sessionId)
     return {
       delivery: entry.delivery,
+      archived: isArchived(item) || entry.archivedAt !== undefined,
       write: next => this.store.setEntryDelivery(item.id, entry.index, next),
       text: () => followUpMessage(item, entry, thread),
     }
@@ -361,6 +360,7 @@ export class Delivery {
       if (answer?.delivery === undefined || answer.cancel !== undefined) return undefined
       return {
         delivery: answer.delivery,
+        archived: isArchived(item),
         write: next => this.store.setAnswerDelivery(item.id, answer.id, next),
         text: () => answerMessage(item, answer, thread),
       }
@@ -369,6 +369,7 @@ export class Delivery {
     if (answer === undefined || cancel?.kind !== 'stop' || cancel.delivery === undefined || item.answers.at(-1) !== answer) return undefined
     return {
       delivery: cancel.delivery,
+      archived: isArchived(item),
       write: next => this.store.cancelAnswer(item.id, answer.id, { ...cancel, delivery: next }),
       text: () => stopMessage(item, answer, thread),
     }
@@ -454,7 +455,7 @@ export class Delivery {
         return
       }
       const located = this.unread.has(tracked.requestId) ? this.locate(tracked) : undefined
-      if (located?.delivery.stage !== 'recorded' || this.archived(tracked.sessionId) || this.itemIsArchived(tracked)) return
+      if (located?.delivery.stage !== 'recorded' || located.archived || this.archived(tracked.sessionId)) return
       if (await this.attempt(tracked, located.text(), clientTimeZone)) return
     }
     this.ctx.logger.warn(
@@ -527,9 +528,8 @@ export class Delivery {
   }
 
   private resend(tracked: Tracked, clientTimeZone?: string): Promise<void> {
-    if (this.itemIsArchived(tracked)) return Promise.resolve()
     const located = this.locate(tracked)
-    if (located !== undefined && located.delivery.stage !== 'read') return this.send(tracked, located.text(), clientTimeZone)
+    if (located !== undefined && !located.archived && located.delivery.stage !== 'read') return this.send(tracked, located.text(), clientTimeZone)
     return Promise.resolve()
   }
 
@@ -559,8 +559,9 @@ export class Delivery {
       if (tracked.target.kind === 'ask') this.forget(tracked)
     }
     // An unopened claim may return to the queue. Remove it when the delivery is archived, dropped or given up.
-    if (tracked.losses > 1 || this.archived(tracked.sessionId) || this.itemIsArchived(tracked) || !this.unread.has(tracked.requestId)
-      || this.locate(tracked) === undefined) {
+    const located = this.locate(tracked)
+    if (tracked.losses > 1 || this.archived(tracked.sessionId) || !this.unread.has(tracked.requestId)
+      || located === undefined || located.archived) {
       this.removePending(tracked.sessionId, tracked.requestId)
       return
     }
@@ -640,7 +641,7 @@ export class Delivery {
     const idle = agent.status === 'idle'
     const found = waiting.map(tracked => ({ tracked, message: this.pending(agent, tracked.requestId) }))
     // A restored inbox does not wake its thread. Steering the last pending message again does, and keeps the order.
-    const last = found.filter(({ tracked }) => !this.itemIsArchived(tracked)).findLast(({ message }) => message !== undefined)?.message
+    const last = found.filter(({ tracked }) => this.locate(tracked)?.archived !== true).findLast(({ message }) => message !== undefined)?.message
     if (last !== undefined) this.restore(agent, last, last)
     for (const { tracked, message } of found) {
       if (message !== undefined) await this.advance(tracked, 'sent')

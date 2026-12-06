@@ -3,6 +3,8 @@
 export declare const en: {
     'archive.label': string;
     'archive.counted': string;
+    'archive.followUpsLabel': string;
+    'archive.followUpsCounted': string;
     'archive.pageLabel': string;
     'archive.pageCounted': string;
     'archive.loading': string;

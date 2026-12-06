@@ -4,6 +4,8 @@
 export const en = {
   'archive.label': 'Archived',
   'archive.counted': 'Archived ({count})',
+  'archive.followUpsLabel': 'Archived follow-ups',
+  'archive.followUpsCounted': 'Archived follow-ups ({count})',
   'archive.pageLabel': 'Archived items',
   'archive.pageCounted': 'Archived items ({count})',
   'archive.loading': 'Loading archived items…',
@@ -31,6 +33,8 @@ export type ArchiveLocaleKey = keyof typeof en
 export const zh: Record<ArchiveLocaleKey, string> = {
   'archive.label': '已归档',
   'archive.counted': '已归档（{count}）',
+  'archive.followUpsLabel': '已归档追问',
+  'archive.followUpsCounted': '已归档追问（{count}）',
   'archive.pageLabel': '已归档项目',
   'archive.pageCounted': '已归档项目（{count}）',
   'archive.loading': '正在加载已归档项目…',
@@ -55,6 +59,8 @@ export const zh: Record<ArchiveLocaleKey, string> = {
 export const ja: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'アーカイブ済み',
   'archive.counted': 'アーカイブ済み（{count}）',
+  'archive.followUpsLabel': 'アーカイブ済みのフォローアップ',
+  'archive.followUpsCounted': 'アーカイブ済みのフォローアップ（{count}）',
   'archive.pageLabel': 'アーカイブ済み項目',
   'archive.pageCounted': 'アーカイブ済み項目（{count}）',
   'archive.loading': 'アーカイブ済み項目を読み込み中…',
@@ -79,6 +85,8 @@ export const ja: Record<ArchiveLocaleKey, string> = {
 export const es: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'Archivado',
   'archive.counted': 'Archivado ({count})',
+  'archive.followUpsLabel': 'Seguimientos archivados',
+  'archive.followUpsCounted': 'Seguimientos archivados ({count})',
   'archive.pageLabel': 'Elementos archivados',
   'archive.pageCounted': 'Elementos archivados ({count})',
   'archive.loading': 'Cargando elementos archivados…',
@@ -103,6 +111,8 @@ export const es: Record<ArchiveLocaleKey, string> = {
 export const fr: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'Archivé',
   'archive.counted': 'Archivé ({count})',
+  'archive.followUpsLabel': 'Suivis archivés',
+  'archive.followUpsCounted': 'Suivis archivés ({count})',
   'archive.pageLabel': 'Éléments archivés',
   'archive.pageCounted': 'Éléments archivés ({count})',
   'archive.loading': 'Chargement des éléments archivés…',
@@ -127,6 +137,8 @@ export const fr: Record<ArchiveLocaleKey, string> = {
 export const de: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'Archiviert',
   'archive.counted': 'Archiviert ({count})',
+  'archive.followUpsLabel': 'Archivierte Rückfragen',
+  'archive.followUpsCounted': 'Archivierte Rückfragen ({count})',
   'archive.pageLabel': 'Archivierte Elemente',
   'archive.pageCounted': 'Archivierte Elemente ({count})',
   'archive.loading': 'Archivierte Elemente werden geladen…',
@@ -151,6 +163,8 @@ export const de: Record<ArchiveLocaleKey, string> = {
 export const ru: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'Архив',
   'archive.counted': 'Архив ({count})',
+  'archive.followUpsLabel': 'Архивные уточнения',
+  'archive.followUpsCounted': 'Архивные уточнения ({count})',
   'archive.pageLabel': 'Архивные элементы',
   'archive.pageCounted': 'Архивные элементы ({count})',
   'archive.loading': 'Загрузка архивных элементов…',
@@ -175,6 +189,8 @@ export const ru: Record<ArchiveLocaleKey, string> = {
 export const pt: Record<ArchiveLocaleKey, string> = {
   'archive.label': 'Arquivado',
   'archive.counted': 'Arquivado ({count})',
+  'archive.followUpsLabel': 'Acompanhamentos arquivados',
+  'archive.followUpsCounted': 'Acompanhamentos arquivados ({count})',
   'archive.pageLabel': 'Itens arquivados',
   'archive.pageCounted': 'Itens arquivados ({count})',
   'archive.loading': 'Carregando itens arquivados…',

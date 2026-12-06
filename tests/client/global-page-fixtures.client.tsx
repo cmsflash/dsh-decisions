@@ -40,7 +40,8 @@ export function sessionList(ids: readonly SessionId[] = [SID, OTHER]): SessionLi
 export function requests() {
   return {
     archiveSupported: false, archivedSupported: false,
-    archive: vi.fn<DecisionsActions['archive']>(), archived: vi.fn<DecisionsActions['archived']>(),
+    archive: vi.fn<DecisionsActions['archive']>(), archiveEntry: vi.fn<DecisionsActions['archiveEntry']>(),
+    archived: vi.fn<DecisionsActions['archived']>(),
     archivedCount: vi.fn<DecisionsActions['archivedCount']>(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn<DecisionsActions['answer']>(), cancelAnswer: vi.fn<DecisionsActions['cancelAnswer']>(),
     followUp: vi.fn<DecisionsActions['followUp']>(), ask: vi.fn<DecisionsActions['ask']>(),

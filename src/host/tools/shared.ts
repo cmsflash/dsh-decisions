@@ -189,7 +189,11 @@ export function requireLive(item: DecisionRecord | QaFamilyRecord, entryIndex: n
     throw new DecisionsError(archiveMutationSentence(label, item.archivedReason), 'DECISIONS_ARCHIVED')
   }
   const entries = item.kind === 'decision' ? item.followUps : item.entries
-  const droppedAt = item.state === 'dropped' ? item.updatedAt : entries.find(entry => entry.index === entryIndex)?.dropped?.at
+  const target = entries.find(entry => entry.index === entryIndex)
+  if (target?.archivedAt !== undefined) {
+    throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
+  }
+  const droppedAt = item.state === 'dropped' ? item.updatedAt : target?.dropped?.at
   if (droppedAt !== undefined) {
     throw new DecisionsError(`${label} was dropped ${formatInstant(droppedAt, timeZone)}. Nothing recorded.`, 'DECISIONS_DROPPED')
   }
@@ -199,7 +203,7 @@ function waitingEntries(store: DecisionStore, sessionId: SessionId): { label: st
   return store.items(sessionId).flatMap((item) => {
     if (item.kind === 'log' || item.state === 'dropped') return []
     return (item.kind === 'decision' ? item.followUps : item.entries)
-      .filter(entry => entry.answer === undefined && entry.dropped === undefined)
+      .filter(entry => entry.answer === undefined && entry.dropped === undefined && entry.archivedAt === undefined)
       .map(entry => ({ label: labelOf(store, item, entry.index), entry }))
   })
 }

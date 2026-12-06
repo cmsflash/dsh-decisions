@@ -87,6 +87,7 @@ export interface QaEntry {
         readonly at: Instant;
         readonly by: Actor;
     };
+    readonly archivedAt?: Instant;
     /** Thread and label this one question was relayed from; a family's own origin is in its `links`. */
     readonly origin?: NonNullable<ItemLinks['origin']>;
     /** Present when the question was asked in a view or on the page. */
@@ -346,6 +347,11 @@ export interface ArchiveCountRequest {
 /** `decisions/archive`: explicitly archive a live item for the user with reason `user`. */
 export interface ArchiveRequest {
     readonly itemId: DecisionItemId;
+}
+/** `decisions/archiveEntry`: explicitly archive one follow-up entry for the user. */
+export interface ArchiveEntryRequest {
+    readonly itemId: DecisionItemId;
+    readonly entryIndex: number;
 }
 /** `decisions/item` form whose archive copy includes its metadata; the string form stays field-free. */
 export interface ItemRequest {

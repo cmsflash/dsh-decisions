@@ -105,10 +105,12 @@
 .qaEntryWithControl {
   position: relative;
   min-width: 0;
+  clear: right;
 }
 
 /* Floated, so the first question line wraps before the control instead of running under it. */
-.qaEntryWithControl > [data-archive-control] {
+.qaEntryWithControl > [data-archive-control],
+.qaEntryWithControl > [data-archive-entry-control] {
   position: relative;
   z-index: 1;
   float: right;
@@ -116,7 +118,8 @@
 }
 
 @media (pointer: coarse) {
-  .qaEntryWithControl > [data-archive-control] {
+  .qaEntryWithControl > [data-archive-control],
+  .qaEntryWithControl > [data-archive-entry-control] {
     margin-top: -10px;
     margin-bottom: -10px;
   }

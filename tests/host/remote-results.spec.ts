@@ -233,7 +233,7 @@ it('lets the released result codecs strip fields added by the archive version', 
 })
 
 const methodNames = [
-  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'drop', 'restore', 'archived', 'archivedCount', 'archive',
+  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'drop', 'restore', 'archived', 'archivedCount', 'archive', 'archiveEntry',
   'markSeen', 'export', 'enable', 'import',
 ] as const
 type MethodName = (typeof methodNames)[number]
@@ -304,6 +304,10 @@ const malformed = {
   archive: [
     decision,
     { ...archivedDecision, archivedReason: 'removed' },
+  ],
+  archiveEntry: [
+    log,
+    { ...decision, kind: 'unknown' },
   ],
   markSeen: [null, {}, 'done'],
   export: [{}, { markdown: null }],

@@ -48,6 +48,7 @@ const qaEntry = z.object({
   answeredAt: z.string().exactOptional(),
   dispatchedTo: z.string().exactOptional(),
   dropped: z.object({ at: z.string(), by: actor }).strip().exactOptional(),
+  archivedAt: z.string().exactOptional(),
   origin: origin.exactOptional(),
   delivery: delivery.exactOptional(),
 }).strip()
@@ -218,6 +219,7 @@ export const remoteResultSchemas = {
   }).strip(),
   archivedCount: archiveCounts,
   archive: archivedItemRecord,
+  archiveEntry: questionRecord,
   markSeen: z.void(),
   export: z.object({ markdown: z.string() }).strip(),
   enable: z.void(),

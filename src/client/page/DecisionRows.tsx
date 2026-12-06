@@ -7,6 +7,7 @@ import { DecisionItem } from '../decisions/DecisionItem.tsx'
 import { formatTime } from '../decisions/format.ts'
 import { IDLE_ITEM, latestRecord, type ItemUi } from '../decisions/view-store.ts'
 import { decisionMarkdown, joined } from '../../host/markdown.ts'
+import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries, decisionWords } from '../shared/words.ts'
 import css from './page.module.css'
@@ -59,6 +60,7 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
           ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? entry.answer : undefined]),
           written.recommendation,
         ])} />
+        <ArchivedFollowUps item={record} label={summary.label} t={props.t} labels={labels} />
       </>
     )
   } else {

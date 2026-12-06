@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { DecisionStore } from './store.ts';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
 export type * from './types.ts';
 export { DecisionsError, type DecisionsRefusal } from './errors.ts';
 export type { AnswerInput, DecisionContentInput, DecisionExtraInput, DecisionStore, DecisionStoreOptions, LogInput, QuestionInput, StoreChange, } from './store.ts';
@@ -72,6 +72,8 @@ export declare class Decisions extends TypertRemoteService {
     archivedCount(request: ArchiveCountRequest): Promise<ArchiveCounts>;
     /** Explicitly archive a live item for the user. */
     archive(request: ArchiveRequest): Promise<ArchivedItemRecord>;
+    /** Explicitly archive one follow-up entry for the user. */
+    archiveEntry(request: ArchiveEntryRequest): Promise<DecisionRecord | QaFamilyRecord>;
     /**
      * Read a thread's answered, dropped and closed items.
      * @param request - the thread, the page size and the cursor of the previous page.

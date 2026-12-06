@@ -4,13 +4,19 @@ import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/clien
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { joined, type DecisionMarkdown } from '../../host/markdown.ts'
 import type { DecisionRecord } from '../../host/types.ts'
+import { ArchivedFollowUps, type RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
+import { useFollowUpFocus } from '../shared/archive-focus.ts'
+import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries } from '../shared/words.ts'
+import css from './decisions.module.css'
 import { OptionBox } from './OptionBox.tsx'
 
 /** Props of the follow-ups of a decision. */
 export interface FollowUpsProps {
   readonly item: DecisionRecord
+  /** The decision's label, for example `D8`. */
+  readonly label: string
   /** The decision's Markdown; its follow-ups are the ones shown. */
   readonly markdown: DecisionMarkdown
   readonly t: TranslateNS<'decisions'>
@@ -20,28 +26,47 @@ export interface FollowUpsProps {
   /** A request of the item is in flight. */
   readonly busy: boolean
   readonly onAsk: (text: string) => void
+  /** Archive/restore callbacks when the Host supports follow-up archiving and the thread is live. */
+  readonly archive?: {
+    readonly pendingIndex: number | undefined
+    readonly onArchive: (entryIndex: number, entryLabel: string) => Promise<boolean>
+    readonly onRestore: (entryIndex: number) => Promise<RestoreFollowUpResult>
+  } | undefined
 }
 
 /**
  * Render the follow-ups of a decision and the box that asks another.
  * @param props - the decision, its Markdown, the copy, the box's text and the ask callback.
- * @returns the label when there is a follow-up, each question and its answer as the file writes them, and the box. A
- * question the thread has not answered or dispatched has no answer line.
+ * @returns the label when there is a follow-up, each question and its answer as the file writes them, the box and any
+ * archived follow-ups disclosure. A question the thread has not answered or dispatched has no answer line.
  */
 export function FollowUps(props: FollowUpsProps): ReactElement {
-  const { item, markdown, t } = props
+  const { item, label, markdown, t, archive } = props
   const answered = answeredEntries(item.followUps)
+  const focus = useFollowUpFocus(item.id)
   return (
     <section data-follow-ups="">
       {markdown.followUps.length > 0 && <ItemMarkdown text={markdown.followUpsLabel} labels={props.labels} />}
-      {markdown.followUps.map(entry => (
-        <div key={entry.index} data-follow-up={entry.index}>
-          <ItemMarkdown text={joined([entry.question,
-            answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined])} labels={props.labels} />
-        </div>
-      ))}
+      {markdown.followUps.map((entry) => {
+        const entryLabel = `${label}.${entry.index}`
+        return (
+          <div key={entry.index} className={archive !== undefined ? css.followUpWithControl : css.followUp}
+            data-follow-up={entry.index} data-follow-up-item={`${item.id}:${entry.index}`}>
+            {archive !== undefined && (
+              <ArchiveButton itemId={item.id} entryIndex={entry.index} label={entryLabel} t={t}
+                pending={archive.pendingIndex === entry.index}
+                onArchive={() => archive.onArchive(entry.index, entryLabel)}
+                onEmpty={focus.focusArchive} />
+            )}
+            <ItemMarkdown text={joined([entry.question,
+              answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined])} labels={props.labels} />
+          </div>
+        )
+      })}
       <OptionBox value={props.draft} onChange={props.onDraft} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
         busy={props.busy} onSend={props.onAsk} />
+      <ArchivedFollowUps item={item} label={label} t={t} labels={props.labels}
+        onRestore={archive?.onRestore} onRestored={focus.focusRestored} />
     </section>
   )
 }

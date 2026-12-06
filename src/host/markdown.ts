@@ -170,7 +170,7 @@ export function decisionMarkdown(item: DecisionRecord, label: string, words: Ite
     options: [`**${words.options}**`, ...item.options.map(option => bullet(`(${option.letter}) `, option.text))].join('\n'),
     drafts,
     followUpsLabel: `**${words.followUps}**`,
-    followUps: item.followUps.filter(entry => entry.dropped === undefined).map(entry => entryMarkdown(entry, undefined, words)),
+    followUps: item.followUps.filter(entry => entry.dropped === undefined && entry.archivedAt === undefined).map(entry => entryMarkdown(entry, undefined, words)),
     recommendation: `**${words.recommendation}** (${item.recommendation.option}): ${withoutHeadings(item.recommendation.reason)}`,
   }
 }
@@ -206,7 +206,7 @@ export function decisionText(markdown: DecisionMarkdown): string {
  * @returns one entry per question that was not dropped, in order.
  */
 export function familyMarkdown(item: QaFamilyRecord, label: string, words: ItemWords): EntryMarkdown[] {
-  return item.entries.filter(entry => entry.dropped === undefined).map(entry => entryMarkdown(
+  return item.entries.filter(entry => entry.dropped === undefined && entry.archivedAt === undefined).map(entry => entryMarkdown(
     entry, entry.index === 0 ? label : `${label}.${entry.index}`, words, entry.origin ?? (entry.index === 0 ? item.links.origin : undefined),
   ))
 }

@@ -26,6 +26,7 @@ export function createActions(ctx: Context): DecisionsActions {
       }
       return result
     },
+    archiveEntry: request => remote.archiveEntry(request),
     archived: async (request) => {
       const result = await remote.archived(request)
       if (!result.ok) {

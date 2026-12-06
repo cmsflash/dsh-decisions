@@ -31,7 +31,7 @@ export type QaViewProps = ConvViewProps & InjectFace<QaViewInjected> & PropsLoca
 function listed(items: readonly ItemRecord[]): QaFamilyRecord[] {
   return items
     .filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live'
-      && item.entries.some(entry => entry.dropped === undefined))
+      && item.entries.some(entry => entry.dropped === undefined && entry.archivedAt === undefined))
     .sort((a, b) => a.number - b.number)
 }
 

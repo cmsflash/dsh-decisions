@@ -13,6 +13,28 @@ export declare function focusItemHeading(item: HTMLElement): boolean;
  */
 export declare function focusRestoredHeading(itemId: DecisionItemId): boolean;
 /**
+ * Focus the heading of one live follow-up entry without adding a tab stop.
+ * @param entry - the follow-up container.
+ * @returns whether a question heading existed and received focus.
+ */
+export declare function focusEntryHeading(entry: HTMLElement): boolean;
+/**
+ * Focus a restored follow-up once its live entry exists.
+ * @param itemId - owning item id.
+ * @param entryIndex - restored follow-up index.
+ * @returns whether the live entry received focus.
+ */
+export declare function focusRestoredEntry(itemId: DecisionItemId, entryIndex: number): boolean;
+/**
+ * Track focus moves when archiving the last live follow-up or restoring an archived follow-up.
+ * @param itemId - owning decision or Q&A family id.
+ * @returns callbacks to focus the inline archived follow-ups disclosure or a restored follow-up.
+ */
+export declare function useFollowUpFocus(itemId: DecisionItemId): {
+    readonly focusArchive: () => void;
+    readonly focusRestored: (entryIndex: number) => void;
+};
+/**
  * Track one request to focus the archive disclosure after the last live row leaves.
  * @returns the root ref and callbacks for archived disclosure and restored-item focus.
  */

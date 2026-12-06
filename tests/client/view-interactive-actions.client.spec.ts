@@ -83,7 +83,7 @@ it('retracts an answer and draws the record the Host returns, with no line whate
     expect(b.actions.cancelAnswer).toHaveBeenCalledExactlyOnceWith({ itemId: item.id, answerId: 'dua_1' })
     expect(b.onUi.mock.calls).toEqual([[{ pending: 'retract', notice: null }], [{ pending: null, record: item }]])
   }
-  expect(Object.keys(bench().operations)).toEqual(['answerOption', 'answerText', 'followUp', 'retract', 'archive'])
+  expect(Object.keys(bench().operations)).toEqual(['answerOption', 'answerText', 'followUp', 'retract', 'archive', 'archiveFollowUp', 'restoreFollowUp'])
 })
 
 it('archives an open decision and retains the exact reason when that request fails or throws', async () => {
@@ -94,7 +94,7 @@ it('archives an open decision and retains the exact reason when that request fai
     .mockRejectedValueOnce(new Error('offline'))
     .mockRejectedValueOnce('plain failure')
   expect(await b.operations.archive()).toBe(true)
-  expect(b.onUi.mock.calls[0]).toEqual([{ pending: 'archive', notice: null, noticeText: undefined }])
+  expect(b.onUi.mock.calls[0]).toEqual([{ pending: 'archive', notice: null, noticeText: undefined, noticeLabel: undefined }])
   expect(b.onUi.mock.calls[1]).toEqual([{ pending: null }])
   expect(await b.operations.archive()).toBe(false)
   expect(b.onUi).toHaveBeenLastCalledWith({ pending: null, notice: 'archive-failed', noticeText: undefined })

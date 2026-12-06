@@ -85,9 +85,10 @@ function entryLines(item: DecisionRecord | QaFamilyRecord, letter: string, entri
   const number = item.number
   return entries.flatMap((entry) => {
     const dropped = entry.dropped === undefined ? '' : ` Dropped ${formatInstant(entry.dropped.at, timeZone)}${dropWords(item, entry.index)}.`
+    const archived = entry.archivedAt === undefined ? '' : ` Archived ${formatInstant(entry.archivedAt, timeZone)} (user).`
     const answer = entry.answer ?? (entry.dispatchedTo === undefined ? 'Not answered yet.' : `Dispatched to "${entry.dispatchedTo}".`)
     return [
-      `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${dropped}`,
+      `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${dropped}${archived}`,
       `A. ${answer}`,
       '',
     ]
@@ -179,7 +180,7 @@ export function renderList(items: readonly ItemRecord[], thread: ThreadRecord, t
     const waiting = item.kind === 'log' || item.state === 'dropped'
       ? []
       : (item.kind === 'decision' ? item.followUps : item.entries)
-        .filter(entry => entry.answer === undefined && entry.dropped === undefined)
+        .filter(entry => entry.answer === undefined && entry.dropped === undefined && entry.archivedAt === undefined)
         .map(entry => formatLabel(thread.letters[item.kind], item.number, entry.index))
     const owed = waiting.length === 0 ? '' : ` | unanswered: ${waiting.join(', ')}`
     const archived = isArchived(item) ? ` | archived ${item.archivedReason} ${formatInstant(item.archivedAt, timeZone)}` : ''

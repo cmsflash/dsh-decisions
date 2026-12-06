@@ -4,12 +4,14 @@ import { IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DecisionItemId } from '../../host/types.ts'
 import { swallowClicks } from './swallowClicks.ts'
-import { focusItemHeading } from './archive-focus.ts'
+import { focusEntryHeading, focusItemHeading } from './archive-focus.ts'
 import css from './ArchiveButton.module.css'
 
-/** Props of one item's archive control. */
+/** Props of one item's or follow-up's archive control. */
 export interface ArchiveButtonProps {
   readonly itemId: DecisionItemId
+  /** Positive follow-up index when archiving a follow-up instead of the whole item. */
+  readonly entryIndex?: number | undefined
   readonly label: string
   readonly t: TranslateNS<'decisions'>
   readonly pending: boolean
@@ -23,8 +25,8 @@ export function archiveRootOf(element: HTMLElement): HTMLElement {
     ?? element.closest<HTMLElement>('section[aria-label], article') ?? element
 }
 
-function nextItem(button: HTMLElement, root: HTMLElement): HTMLElement | undefined {
-  const controls = [...root.querySelectorAll<HTMLElement>('[data-archive-control]')]
+function nextControl(button: HTMLElement, root: HTMLElement, selector: string): HTMLElement | undefined {
+  const controls = [...root.querySelectorAll<HTMLElement>(selector)]
   const current = controls.indexOf(button)
   if (current === -1) return undefined
   return [...controls.slice(current + 1), ...controls.slice(0, current)].find(control => control !== button)
@@ -32,17 +34,19 @@ function nextItem(button: HTMLElement, root: HTMLElement): HTMLElement | undefin
 
 /**
  * Render the shared archive glyph as an always-visible button, guarding the list against the row that moves under the pointer.
- * @param props - the item identity, accessible label, pending state and callbacks.
- * @returns the control; success focuses the next item or the archive disclosure when none remains.
+ * @param props - the item or follow-up identity, accessible label, pending state and callbacks.
+ * @returns the control; success focuses the next peer or the archive disclosure when none remains.
  */
 export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
   const button = useRef<HTMLButtonElement>(null)
+  const isEntry = props.entryIndex !== undefined
   const click = async (): Promise<void> => {
     const control = button.current
     /* v8 ignore next 2 -- a committed component cannot receive a click after its button ref is detached */
     if (control === null) return
     const root = archiveRootOf(control)
-    const next = nextItem(control, root)
+    const scope = isEntry ? (control.closest<HTMLElement>('[data-follow-ups], [data-item-id], [data-page-item]') ?? root) : root
+    const next = nextControl(control, scope, isEntry ? '[data-archive-entry-control]' : '[data-archive-control]')
     const { left, right, top, bottom } = control.getBoundingClientRect()
     if (!await props.onArchive()) return
     swallowClicks(root, { left, right, top, bottom })
@@ -50,10 +54,16 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
       props.onEmpty()
       return
     }
-    focusItemHeading(next.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? next)
+    if (isEntry) {
+      focusEntryHeading(next.closest<HTMLElement>('[data-follow-up], [data-qa-entry]') ?? next)
+    } else {
+      focusItemHeading(next.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? next)
+    }
   }
   return (
-    <button ref={button} type="button" className={css.control} data-archive-control={props.itemId}
+    <button ref={button} type="button" className={css.control}
+      data-archive-control={isEntry ? undefined : props.itemId}
+      data-archive-entry-control={isEntry ? `${props.itemId}:${props.entryIndex}` : undefined}
       aria-label={props.t('archive.action', { label: props.label })} aria-busy={props.pending} disabled={props.pending}
       onClick={(event) => { event.preventDefault(); event.stopPropagation(); void click() }}>
       <IconArchiveOutlineRegular />

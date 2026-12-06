@@ -86,7 +86,9 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   }, [place, busy])
   const cancelSwallow = useRef<() => void>(() => {})
   useEffect(() => () => { cancelSwallow.current() }, [])
-  const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.notice === 'archive-failed' ? archiveFailureMessage(t, ui.noticeText, label, 'archive') : ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
+  const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.notice === 'archive-failed' ? archiveFailureMessage(t, ui.noticeText, ui.noticeLabel ?? label, 'archive') : ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
+  const archivable = props.requests.archiveSupported && props.threadArchived !== true
+  const archivingIndex = ui.pending?.startsWith('archiveFollowUp:') ? Number(ui.pending.slice('archiveFollowUp:'.length)) : undefined
   const shell = (state: string, children: ReactNode): ReactElement => (
     <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
       data-archivable={props.requests.archiveSupported && props.threadArchived !== true && state === 'open' ? '' : undefined}>{children}{notice}</article>
@@ -125,8 +127,13 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
           void operations.answerText(text).then((recorded) => { if (recorded) setOptionDraft('') })
         }} />
       {markdown.drafts !== undefined && <ItemMarkdown text={markdown.drafts} labels={labels} />}
-      <FollowUps item={item} markdown={markdown} t={t} labels={labels} draft={followDraft} onDraft={setFollowDraft} busy={busy}
-        onAsk={(text) => { void operations.followUp(text).then((recorded) => { if (recorded) setFollowDraft('') }) }} />
+      <FollowUps item={item} label={label} markdown={markdown} t={t} labels={labels} draft={followDraft} onDraft={setFollowDraft} busy={busy}
+        onAsk={(text) => { void operations.followUp(text).then((recorded) => { if (recorded) setFollowDraft('') }) }}
+        archive={archivable ? {
+          pendingIndex: archivingIndex,
+          onArchive: operations.archiveFollowUp,
+          onRestore: operations.restoreFollowUp,
+        } : undefined} />
       <ItemMarkdown text={markdown.recommendation} labels={labels} />
     </>
   ))

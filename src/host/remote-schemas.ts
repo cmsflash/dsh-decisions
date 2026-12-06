@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, ArchiveCountRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId,
+  AnswerRequest, ArchiveCountRequest, ArchiveEntryRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId,
   DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion, ItemRequest,
   RestoreRequest,
 } from './types.ts'
@@ -58,6 +58,7 @@ const askRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone 
 const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional(), withArchive: z.boolean().exactOptional() })
 const restoreRequest = z.object({ itemId, entryIndex: z.number().exactOptional() })
 const archiveRequest = z.object({ itemId })
+const archiveEntryRequest = z.object({ itemId, entryIndex: z.number().int().min(1) })
 const itemRequest = z.union([itemId, z.object({ id: itemId, withArchive: z.literal(true) })])
 const archiveFilter = {
   sessionId: sessionId.exactOptional(),
@@ -98,6 +99,7 @@ export const remoteRequestSchemas = {
   archived: archiveListRequest satisfies z.ZodType<ArchiveListRequest>,
   archivedCount: archiveCountRequest satisfies z.ZodType<ArchiveCountRequest>,
   archive: archiveRequest satisfies z.ZodType<ArchiveRequest>,
+  archiveEntry: archiveEntryRequest satisfies z.ZodType<ArchiveEntryRequest>,
   markSeen: sessionId,
   export: exportRequest satisfies z.ZodType<ExportRequest>,
   enable: sessionId,

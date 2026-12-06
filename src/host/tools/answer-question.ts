@@ -28,7 +28,7 @@ type Args = InferArgs<typeof parameters>
 function onlyUnanswered(store: DecisionStore, item: DecisionRecord | QaFamilyRecord): number {
   const label = labelOf(store, item)
   const waiting = (item.kind === 'decision' ? item.followUps : item.entries)
-    .filter(entry => entry.answer === undefined && entry.dropped === undefined)
+    .filter(entry => entry.answer === undefined && entry.dropped === undefined && entry.archivedAt === undefined)
   const [first] = waiting
   if (item.kind === 'qa' && (first === undefined || first.index === 0)) return 0
   if (first === undefined) {
@@ -44,7 +44,7 @@ function onlyUnanswered(store: DecisionStore, item: DecisionRecord | QaFamilyRec
  * been meant for one of them (`Q4 follow-up: "…"` names only `Q4`).
  */
 function stillWaiting(store: DecisionStore, family: QaFamilyRecord, label: string): string | undefined {
-  const waiting = family.entries.filter(entry => entry.index > 0 && entry.answer === undefined && entry.dropped === undefined)
+  const waiting = family.entries.filter(entry => entry.index > 0 && entry.answer === undefined && entry.dropped === undefined && entry.archivedAt === undefined)
   const [first] = waiting
   if (first === undefined) return undefined
   const listed = waiting.map(entry => `${labelOf(store, family, entry.index)} ${quote(entry.question)}`).join(', ')

@@ -14,6 +14,8 @@ export interface ItemUi {
   readonly record: DecisionRecord | null
   /** Stable Remote error code used by the archive failure mapper. */
   readonly noticeText?: string | undefined
+  /** Label of the follow-up whose archive request failed; omitted uses the decision's own label. */
+  readonly noticeLabel?: string | undefined
 }
 
 /** View state of a decision nothing was done to. */

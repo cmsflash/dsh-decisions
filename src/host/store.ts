@@ -579,6 +579,7 @@ export class DecisionStore {
       const entry = this.entry(before, entryIndex)
       const label = this.label(before, entryIndex)
       if (before.state === 'dropped' || entry.dropped !== undefined) throw this.dropped(label)
+      if (entry.archivedAt !== undefined) throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
       if (input.answer !== undefined) {
         const answered = { ...without(entry, 'dispatchedTo'), answer: input.answer, answeredAt: this.options.now() }
         return await this.saveEntries(before, this.withEntry(before, answered), this.stamp('follow_up_answered', 'thread', label))
@@ -613,6 +614,21 @@ export class DecisionStore {
     })
   }
 
+  /** Explicitly archive one follow-up entry for the user. */
+  archiveEntry(id: DecisionItemId, entryIndex: number): Promise<Conversation> {
+    return this.serialize(async () => {
+      if (!Number.isSafeInteger(entryIndex) || entryIndex < 1) {
+        throw new DecisionsError('Give a follow-up index starting at 1.', 'DECISIONS_INVALID_CONTENT')
+      }
+      const before = this.conversation(id)
+      if (before.state === 'dropped') throw this.dropped(this.label(before))
+      const entry = this.entry(before, entryIndex)
+      if (entry.dropped !== undefined) throw this.dropped(this.label(before, entryIndex))
+      if (entry.archivedAt !== undefined) return before
+      return await this.saveEntries(before, this.withEntry(before, { ...entry, archivedAt: this.options.now() }))
+    })
+  }
+
   /**
    * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
    * @param id - a decision or a question family.
@@ -629,7 +645,7 @@ export class DecisionStore {
       const at = said?.at ?? this.options.now()
       if (entryIndex !== undefined && entryIndex !== 0) {
         const entry = this.entry(before, entryIndex)
-        if (entry.dropped !== undefined) return before
+        if (entry.dropped !== undefined || entry.archivedAt !== undefined) return before
         const label = this.label(before, entryIndex)
         const stamp = { ...this.stamp('dropped', by, said?.words ?? label), at, entryIndex }
         const stored = await this.saveEntries(before, this.withEntry(before, { ...entry, dropped: { at, by } }), stamp)
@@ -686,6 +702,12 @@ export class DecisionStore {
       const before = this.conversation(id)
       if (entryIndex !== undefined && entryIndex !== 0) {
         const entry = this.entry(before, entryIndex)
+        if (entry.archivedAt !== undefined) {
+          const label = this.label(before, entryIndex)
+          const stored = await this.saveEntries(before, this.withEntry(before, without(entry, 'archivedAt')))
+          await this.notice(before.sessionId, by, 'restored', [label])
+          return stored
+        }
         if (entry.dropped === undefined) return before
         const label = this.label(before, entryIndex)
         const stored = await this.saveEntries(before, this.withEntry(before, without(entry, 'dropped')), this.stamp('restored', by, label))
@@ -1196,7 +1218,7 @@ export class DecisionStore {
 
   private labels(item: Conversation): readonly string[] {
     if (item.kind === 'decision') return [this.label(item)]
-    return item.entries.filter(entry => entry.index === 0 || entry.dropped === undefined).map(entry => this.label(item, entry.index))
+    return item.entries.filter(entry => entry.index === 0 || (entry.dropped === undefined && entry.archivedAt === undefined)).map(entry => this.label(item, entry.index))
   }
 
   private stamp(what: HistoryEntry['what'], by: Actor, note?: string): HistoryEntry {

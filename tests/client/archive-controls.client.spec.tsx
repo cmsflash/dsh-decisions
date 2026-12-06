@@ -29,7 +29,7 @@ const failed = (message: string) => ({ ok: false, error: { code: 'gateway/intern
 function actions(supported = true) {
   return {
     archiveSupported: supported, archivedSupported: supported,
-    archive: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn(),
+    archive: vi.fn(), archiveEntry: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
 }
@@ -127,7 +127,9 @@ it('uses the Q&A first line for the same action and keeps its failure line', asy
     { index: 1, question: 'Second?', askedAt: '2026-11-28T11:00:00.000Z', askedIn: 'chat' },
   ] })} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={onEmpty} />)
   expect(screen.getAllByRole('button', { name: 'Archive Q1' })).toHaveLength(1)
+  expect(screen.getAllByRole('button', { name: 'Archive Q1.1' })).toHaveLength(1)
   expect(document.querySelector('[data-qa-entry="Q1.1"] [data-archive-control]')).toBeNull()
+  expect(document.querySelector('[data-qa-entry="Q1.1"] [data-archive-entry-control]')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
   await vi.waitFor(() => { expect(document.querySelector('[data-qa="Q1"]')).toBeNull() })
   expect(onEmpty).toHaveBeenCalledOnce()

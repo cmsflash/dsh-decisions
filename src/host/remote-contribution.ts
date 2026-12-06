@@ -3,9 +3,9 @@ import { z } from 'zod'
 import { createTypertRemoteInfo } from '@deepseek-ai/dsh-typert-protocol/remote-info'
 import type { RemoteResult, RemoteStreamHandle, TypertRemoteCodecSpec, TypertRemoteSpec } from '@deepseek-ai/dsh-typert-protocol'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
-  AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest,
-  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView,
+  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest,
+  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView,
 } from './types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { remoteRequestSchemas } from './remote-schemas.ts'
@@ -15,6 +15,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$6465636973696f6e73 {
     answer: (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>
     archive: (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>
+    archiveEntry: (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>
     archived: (request: ArchiveListRequest) => Promise<RemoteResult<ArchiveListView>>
     archivedCount: (request: ArchiveCountRequest) => Promise<RemoteResult<ArchiveCounts>>
     ask: (request: AskRequest) => Promise<RemoteResult<AskResult>>
@@ -34,6 +35,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteMap {
     'decisions/answer': (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>
     'decisions/archive': (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>
+    'decisions/archiveEntry': (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>
     'decisions/archived': (request: ArchiveListRequest) => Promise<RemoteResult<ArchiveListView>>
     'decisions/archivedCount': (request: ArchiveCountRequest) => Promise<RemoteResult<ArchiveCounts>>
     'decisions/ask': (request: AskRequest) => Promise<RemoteResult<AskResult>>
@@ -101,6 +103,7 @@ const spec: TypertRemoteSpec = {
     'decisions/archived': unary('archived'),
     'decisions/archivedCount': unary('archivedCount'),
     'decisions/archive': unary('archive'),
+    'decisions/archiveEntry': unary('archiveEntry'),
     'decisions/thread': unary('thread'),
     'decisions/item': unary('item'),
     'decisions/history': unary('history'),

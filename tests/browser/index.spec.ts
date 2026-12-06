@@ -1563,6 +1563,72 @@ describe('Decisions browser suite', () => {
     expect(narrowGlobalQa.boxes.QA_WIDE!.scrollerLeft).toBeGreaterThanOrEqual(0)
     expect(narrowGlobalQa.boxes.QA_WIDE!.scrollerRight).toBeLessThanOrEqual(390.5)
   }, 120_000)
+
+  it('archives and restores decision and Q&A follow-ups inline across views and reload without waking the thread', async () => {
+    const { title } = await seeded({
+      decisions: [importedDecision(1, 'Follow-up archive decision', {
+        followUps: [
+          { index: 1, question: 'First decision follow-up?', answer: 'First decision answer.' },
+          { index: 2, question: 'Second decision follow-up?', answer: 'Second decision answer.' },
+        ],
+      })],
+      questions: [{
+        number: 1,
+        entries: [
+          { index: 0, question: 'Root Q&A question?', answer: 'Root Q&A answer.' },
+          { index: 1, question: 'First Q&A follow-up?', answer: 'First Q&A answer.' },
+          { index: 2, question: 'Second Q&A follow-up?', answer: 'Second Q&A answer.' },
+        ],
+      }],
+    })
+    const page = fixture.page
+    const beforeRequests = fakemodelRequests(fixture)
+
+    await fixture.openTab('Decisions')
+    const d1 = page.locator('[data-decision="D1"]')
+    await d1.locator('[data-follow-up="1"]').waitFor({ timeout: 30_000 })
+    await d1.getByRole('button', { name: 'Archive D1.1', exact: true }).click()
+    await expect.poll(() => d1.locator('[data-follow-up="1"]').count()).toBe(0)
+    expect(await d1.locator('[data-follow-up="2"]').count()).toBe(1)
+    expect(fakemodelRequests(fixture)).toBe(beforeRequests)
+
+    const decDisclosure = d1.getByRole('button', { name: 'Archived follow-ups (1)', exact: true })
+    await decDisclosure.waitFor({ timeout: 10_000 })
+    await decDisclosure.click()
+    await d1.getByRole('button', { name: 'D1.1. First decision follow-up?', exact: true }).click()
+    await expect.poll(() => d1.textContent()).toContain('First decision answer.')
+
+    await page.reload({ waitUntil: 'load' })
+    await page.locator('[class*="frame"]').first().waitFor({ timeout: 30_000 })
+    await fixture.openThread(title)
+    await fixture.openTab('Decisions')
+    await d1.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).click()
+    await d1.getByRole('button', { name: 'Restore D1.1', exact: true }).click()
+    await expect.poll(() => d1.locator('[data-follow-up="1"]').count()).toBe(1)
+    await expect.poll(() => d1.getByRole('button', { name: /^Archived follow-ups/u }).count()).toBe(0)
+
+    await fixture.openTab('Q&A')
+    const q1 = page.locator('[data-qa="Q1"]')
+    await q1.locator('[data-qa-entry="Q1.1"]').waitFor({ timeout: 30_000 })
+    await q1.getByRole('button', { name: 'Archive Q1.1', exact: true }).click()
+    await expect.poll(() => q1.locator('[data-qa-entry="Q1.1"]').count()).toBe(0)
+    expect(await q1.locator('[data-qa-entry="Q1"]').count()).toBe(1)
+    expect(await q1.locator('[data-qa-entry="Q1.2"]').count()).toBe(1)
+    expect(fakemodelRequests(fixture)).toBe(beforeRequests)
+    await q1.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).click()
+    await q1.getByRole('button', { name: 'Restore Q1.1', exact: true }).click()
+    await expect.poll(() => q1.locator('[data-qa-entry="Q1.1"]').count()).toBe(1)
+
+    await page.getByRole('button', { name: 'Decisions', exact: true }).click()
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    await page.getByRole('button', { name: 'Q1. Root Q&A question?', exact: true }).click()
+    await page.getByRole('button', { name: 'Archive Q1.2', exact: true }).click()
+    await expect.poll(() => page.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).count()).toBe(1)
+    await page.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).click()
+    await page.getByRole('button', { name: 'Restore Q1.2', exact: true }).click()
+    await expect.poll(() => page.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).count()).toBe(0)
+    expect(fakemodelRequests(fixture)).toBe(beforeRequests)
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

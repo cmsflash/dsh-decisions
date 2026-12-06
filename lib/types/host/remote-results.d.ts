@@ -165,6 +165,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -369,6 +370,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -489,6 +491,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -700,6 +703,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -832,6 +836,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -1036,6 +1041,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -1156,6 +1162,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -1367,6 +1374,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -1499,6 +1507,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -1703,6 +1712,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -1827,6 +1837,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -2031,6 +2042,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -2235,6 +2247,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -2439,6 +2452,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -2649,6 +2663,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -2855,6 +2870,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3059,6 +3075,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3165,6 +3182,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3369,6 +3387,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3475,6 +3494,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3679,6 +3699,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -3794,6 +3815,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4005,6 +4027,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4137,6 +4160,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4341,6 +4365,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4460,6 +4485,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4664,6 +4690,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -4784,6 +4811,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -4995,6 +5023,7 @@ export declare const remoteResultSchemas: {
                         host: "host";
                     }>;
                 }, z.core.$strip>>;
+                archivedAt: z.ZodExactOptional<z.ZodString>;
                 origin: z.ZodExactOptional<z.ZodObject<{
                     thread: z.ZodString;
                     label: z.ZodString;
@@ -5136,6 +5165,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -5347,6 +5377,7 @@ export declare const remoteResultSchemas: {
                     host: "host";
                 }>;
             }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
             origin: z.ZodExactOptional<z.ZodObject<{
                 thread: z.ZodString;
                 label: z.ZodString;
@@ -5455,6 +5486,316 @@ export declare const remoteResultSchemas: {
             closed: "closed";
             dropped: "dropped";
         }>;
+    }, z.core.$strip>], "kind">;
+    readonly archiveEntry: z.ZodDiscriminatedUnion<[z.ZodObject<{
+        revision: z.ZodNumber;
+        followUps: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strip>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        waitingOn: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            dropped: "dropped";
+            open: "open";
+        }>;
+        droppedFrom: z.ZodExactOptional<z.ZodEnum<{
+            answered: "answered";
+            closed: "closed";
+            open: "open";
+        }>>;
+        closeReason: z.ZodExactOptional<z.ZodEnum<{
+            moot: "moot";
+            handed_over: "handed_over";
+            withdrawn: "withdrawn";
+            superseded: "superseded";
+        }>>;
+        stateNote: z.ZodExactOptional<z.ZodString>;
+        answers: z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            at: z.ZodString;
+            words: z.ZodString;
+            options: z.ZodArray<z.ZodString>;
+            revision: z.ZodNumber;
+            givenIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            relayedFrom: z.ZodExactOptional<z.ZodString>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strip>>;
+            cancel: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                kind: z.ZodEnum<{
+                    undone: "undone";
+                    stop: "stop";
+                    too_late: "too_late";
+                }>;
+                delivery: z.ZodExactOptional<z.ZodObject<{
+                    requestId: z.ZodString;
+                    stage: z.ZodEnum<{
+                        recorded: "recorded";
+                        sent: "sent";
+                        read: "read";
+                    }>;
+                    sentAt: z.ZodExactOptional<z.ZodString>;
+                    readAt: z.ZodExactOptional<z.ZodString>;
+                }, z.core.$strip>>;
+                stoppedAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        consequence: z.ZodExactOptional<z.ZodObject<{
+            status: z.ZodEnum<{
+                acting: "acting";
+                done: "done";
+            }>;
+            text: z.ZodString;
+            at: z.ZodString;
+        }, z.core.$strip>>;
+        urgency: z.ZodExactOptional<z.ZodObject<{
+            tier: z.ZodEnum<{
+                now: "now";
+                soon: "soon";
+                no_clock: "no_clock";
+                low: "low";
+            }>;
+            reason: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strip>>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strip>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strip>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        closedAt: z.ZodExactOptional<z.ZodString>;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strip>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strip>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        title: z.ZodString;
+        comment: z.ZodExactOptional<z.ZodObject<{
+            author: z.ZodString;
+            date: z.ZodString;
+            url: z.ZodString;
+            text: z.ZodString;
+        }, z.core.$strip>>;
+        context: z.ZodString;
+        options: z.ZodArray<z.ZodObject<{
+            letter: z.ZodString;
+            text: z.ZodString;
+            draftReply: z.ZodExactOptional<z.ZodString>;
+            irreversible: z.ZodExactOptional<z.ZodBoolean>;
+        }, z.core.$strip>>;
+        recommendation: z.ZodObject<{
+            option: z.ZodString;
+            reason: z.ZodString;
+        }, z.core.$strip>;
+        kind: z.ZodLiteral<"decision">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+    }, z.core.$strip>, z.ZodObject<{
+        kind: z.ZodLiteral<"qa">;
+        id: z.ZodString;
+        sessionId: z.ZodString;
+        number: z.ZodNumber;
+        entries: z.ZodArray<z.ZodObject<{
+            index: z.ZodNumber;
+            question: z.ZodString;
+            askedAt: z.ZodString;
+            askedIn: z.ZodEnum<{
+                view: "view";
+                page: "page";
+                chat: "chat";
+                relay: "relay";
+                import: "import";
+            }>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answeredAt: z.ZodExactOptional<z.ZodString>;
+            dispatchedTo: z.ZodExactOptional<z.ZodString>;
+            dropped: z.ZodExactOptional<z.ZodObject<{
+                at: z.ZodString;
+                by: z.ZodEnum<{
+                    thread: "thread";
+                    user: "user";
+                    host: "host";
+                }>;
+            }, z.core.$strip>>;
+            archivedAt: z.ZodExactOptional<z.ZodString>;
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strip>>;
+            delivery: z.ZodExactOptional<z.ZodObject<{
+                requestId: z.ZodString;
+                stage: z.ZodEnum<{
+                    recorded: "recorded";
+                    sent: "sent";
+                    read: "read";
+                }>;
+                sentAt: z.ZodExactOptional<z.ZodString>;
+                readAt: z.ZodExactOptional<z.ZodString>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        about: z.ZodExactOptional<z.ZodString>;
+        state: z.ZodEnum<{
+            dropped: "dropped";
+            live: "live";
+        }>;
+        links: z.ZodObject<{
+            origin: z.ZodExactOptional<z.ZodObject<{
+                thread: z.ZodString;
+                label: z.ZodString;
+            }, z.core.$strip>>;
+            supersedes: z.ZodExactOptional<z.ZodArray<z.ZodNumber>>;
+            supersededBy: z.ZodExactOptional<z.ZodNumber>;
+        }, z.core.$strip>;
+        raisedAt: z.ZodString;
+        updatedAt: z.ZodString;
+        history: z.ZodArray<z.ZodObject<{
+            at: z.ZodString;
+            by: z.ZodEnum<{
+                thread: "thread";
+                user: "user";
+                host: "host";
+            }>;
+            what: z.ZodEnum<{
+                raised: "raised";
+                rewritten: "rewritten";
+                follow_up_asked: "follow_up_asked";
+                follow_up_answered: "follow_up_answered";
+                follow_up_dispatched: "follow_up_dispatched";
+                answered: "answered";
+                answer_cancelled: "answer_cancelled";
+                acting: "acting";
+                done: "done";
+                closed: "closed";
+                reopened: "reopened";
+                dropped: "dropped";
+                restored: "restored";
+                waiting_on: "waiting_on";
+                urgency: "urgency";
+                imported: "imported";
+                history_trimmed: "history_trimmed";
+            }>;
+            note: z.ZodExactOptional<z.ZodString>;
+            entryIndex: z.ZodExactOptional<z.ZodNumber>;
+            previous: z.ZodExactOptional<z.ZodObject<{
+                title: z.ZodString;
+                comment: z.ZodExactOptional<z.ZodObject<{
+                    author: z.ZodString;
+                    date: z.ZodString;
+                    url: z.ZodString;
+                    text: z.ZodString;
+                }, z.core.$strip>>;
+                context: z.ZodString;
+                options: z.ZodArray<z.ZodObject<{
+                    letter: z.ZodString;
+                    text: z.ZodString;
+                    draftReply: z.ZodExactOptional<z.ZodString>;
+                    irreversible: z.ZodExactOptional<z.ZodBoolean>;
+                }, z.core.$strip>>;
+                recommendation: z.ZodObject<{
+                    option: z.ZodString;
+                    reason: z.ZodString;
+                }, z.core.$strip>;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
     }, z.core.$strip>], "kind">;
     readonly markSeen: z.ZodVoid;
     readonly export: z.ZodObject<{

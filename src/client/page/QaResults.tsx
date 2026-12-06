@@ -3,9 +3,12 @@ import { useMemo, useState, type ReactElement } from 'react'
 import { IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { useQaFollowUpArchive } from '../qa/entry-actions.ts'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import css from './page.module.css'
@@ -22,22 +25,27 @@ function QaFamilyResult({ item, label, face }: {
   const [expanded, setExpanded] = useState(false)
   const [pending, setPending] = useState(false)
   const [removed, setRemoved] = useState(false)
-  const [failure, setFailure] = useState<string | null | undefined>(null)
+  const [failure, setFailure] = useState<{ readonly code: string | undefined; readonly label: string } | null>(null)
   const labels = useMemo(() => pageMarkdownLabels(face.t), [face.t])
+  const focus = useFollowUpFocus(item.id)
+  const followUpArchive = useQaFollowUpArchive(
+    item, face.requests, (code, entryLabel) => { setFailure({ code, label: entryLabel }) }, () => { setFailure(null) },
+  )
+  const current = followUpArchive.current
   if (removed) return null
-  const title = item.entries[0]?.question ?? item.about ?? label
+  const title = current.entries[0]?.question ?? current.about ?? label
   const heading = expanded ? label : `${label}. ${title}`
   const archive = async (): Promise<boolean> => {
     setFailure(null)
     setPending(true)
     try {
-      const result = await face.requests.archive({ itemId: item.id })
+      const result = await face.requests.archive({ itemId: current.id })
       if (!result.ok) {
-        setFailure(result.error.code)
+        setFailure({ code: result.error.code, label })
         return false
       }
     } catch (error: unknown) {
-      setFailure(archiveFailureCode(error))
+      setFailure({ code: archiveFailureCode(error), label })
       return false
     } finally {
       setPending(false)
@@ -46,21 +54,27 @@ function QaFamilyResult({ item, label, face }: {
     return true
   }
   return (
-    <article className={css.summaryRow} data-page-item={item.id}>
+    <article className={css.summaryRow} data-page-item={current.id}>
       <div className={css.summaryHeading}>
         <button type="button" className={css.summaryToggle} aria-label={heading} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
           <span className={css.itemLabel}>{heading}</span>
         </button>
-        <button type="button" className={css.openThread} onClick={() => { face.openItem(item.sessionId) }}>{face.t('page.openThread')}</button>
+        <button type="button" className={css.openThread} onClick={() => { face.openItem(current.sessionId) }}>{face.t('page.openThread')}</button>
         {!expanded && face.requests.archiveSupported && (
-          <ArchiveButton itemId={item.id} label={label} t={face.t} pending={pending} onArchive={archive} onEmpty={face.focusArchive} />
+          <ArchiveButton itemId={current.id} label={label} t={face.t} pending={pending} onArchive={archive} onEmpty={face.focusArchive} />
         )}
       </div>
-      {failure !== null && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure, label, 'archive')}</div>}
+      {failure !== null && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure.code, failure.label, 'archive')}</div>}
       {expanded && (
         <div className={css.expanded}><ItemDocument>
-          <QaEntries item={item} label={label} t={face.t} labels={labels}
-            entryIds="index" archive={face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined} />
+          <QaEntries item={current} label={label} t={face.t} labels={labels}
+            entryIds="index"
+            archive={face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined}
+            archiveEntry={face.requests.archiveSupported
+              ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive }
+              : undefined} />
+          <ArchivedFollowUps item={current} label={label} t={face.t} labels={labels}
+            onRestore={face.requests.archiveSupported ? followUpArchive.restoreEntry : undefined} onRestored={focus.focusRestored} />
         </ItemDocument></div>
       )}
     </article>

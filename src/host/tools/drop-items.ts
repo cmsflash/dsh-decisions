@@ -37,10 +37,14 @@ async function drop(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{
     }
     const whole = found.entryIndex === undefined
     const entries = found.item.kind === 'decision' ? found.item.followUps : found.item.entries
+    const entry = whole ? undefined : entries.find(candidate => candidate.index === found.entryIndex)!
+    const archivedTarget = whole
+      ? isArchived(found.item) && found.item.state !== 'dropped'
+      : entry!.archivedAt !== undefined
     const gone = whole
       ? found.item.state === 'dropped' || isArchived(found.item)
-      : entries.some(entry => entry.index === found.entryIndex && found.item.kind !== 'log' && entry.dropped !== undefined)
-    return { ...found, whole, gone, label: labelOf(deps.store, found.item, whole ? undefined : found.entryIndex) }
+      : entry!.dropped !== undefined || entry!.archivedAt !== undefined
+    return { ...found, whole, gone, archivedTarget, label: labelOf(deps.store, found.item, whole ? undefined : found.entryIndex) }
   })
   const fresh = targets.filter(target => !target.gone)
   for (const target of fresh) await deps.store.drop(target.item.id, 'thread', target.entryIndex, said)
@@ -48,12 +52,12 @@ async function drop(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{
   const already = alreadyItems.map(target => target.label)
   const phrases = fresh.map((target) => {
     if (target.item.kind !== 'qa' || !target.whole) return target.label
-    const followUps = target.item.entries.filter(entry => entry.index > 0 && entry.dropped === undefined)
+    const followUps = target.item.entries.filter(entry => entry.index > 0 && entry.dropped === undefined && entry.archivedAt === undefined)
       .map(entry => labelOf(deps.store, target.item, entry.index))
     return followUps.length === 0 ? target.label : `${target.label} (with ${followUps.join(', ')})`
   })
   const repeats = already.length === 0 ? [] : [`${listed(already)} ${already.length === 1 ? 'was' : 'were'} already ${
-    alreadyItems.every(target => isArchived(target.item) && target.item.kind !== 'log' && target.item.state !== 'dropped') ? 'archived' : 'dropped'
+    alreadyItems.every(target => target.archivedTarget) ? 'archived' : 'dropped'
   }. Nothing changed${phrases.length === 0 ? '' : ' there'}.`]
   const sentences = [
     ...phrases.length === 0 ? [] : [`Dropped ${listed(phrases)}.`],

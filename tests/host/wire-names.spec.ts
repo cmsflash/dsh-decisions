@@ -11,6 +11,7 @@ const METHODS = [
   ['decisions/archived', 'archived', ['request']],
   ['decisions/archivedCount', 'archivedCount', ['request']],
   ['decisions/archive', 'archive', ['request']],
+  ['decisions/archiveEntry', 'archiveEntry', ['request']],
   ['decisions/thread', 'thread', ['sessionId']],
   ['decisions/item', 'item', ['id']],
   ['decisions/history', 'history', ['request']],

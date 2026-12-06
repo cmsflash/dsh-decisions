@@ -42,6 +42,7 @@ interface MockActions {
   archiveSupported: boolean
   archivedSupported: boolean
   archive: Mock<DecisionsActions['archive']>
+  archiveEntry: Mock<DecisionsActions['archiveEntry']>
   archived: Mock<DecisionsActions['archived']>
   archivedCount: Mock<DecisionsActions['archivedCount']>
   restore: Mock<DecisionsActions['restore']>
@@ -62,7 +63,8 @@ function bench(initial: ThreadBodiesState, options: { hover?: boolean; viewReque
   const store = createDecisionsViewStore().create()
   const requests: MockActions = {
     archiveSupported: false, archivedSupported: false,
-    archive: vi.fn<DecisionsActions['archive']>(), archived: vi.fn<DecisionsActions['archived']>(),
+    archive: vi.fn<DecisionsActions['archive']>(), archiveEntry: vi.fn<DecisionsActions['archiveEntry']>(),
+    archived: vi.fn<DecisionsActions['archived']>(),
     archivedCount: vi.fn<DecisionsActions['archivedCount']>(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn<DecisionsActions['answer']>(), cancelAnswer: vi.fn<DecisionsActions['cancelAnswer']>(),
     followUp: vi.fn<DecisionsActions['followUp']>(), ask: vi.fn<DecisionsActions['ask']>(),

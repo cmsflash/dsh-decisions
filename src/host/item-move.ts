@@ -2,7 +2,7 @@
 import type { ItemRecord, ItemSummary, Move, QaEntry } from './types.ts'
 
 function pending(entries: readonly QaEntry[]): readonly QaEntry[] {
-  return entries.filter(entry => entry.dropped === undefined && entry.answer === undefined)
+  return entries.filter(entry => entry.dropped === undefined && entry.archivedAt === undefined && entry.answer === undefined)
 }
 
 /**

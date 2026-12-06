@@ -28,6 +28,58 @@ export function focusRestoredHeading(itemId: DecisionItemId): boolean {
 }
 
 /**
+ * Focus the heading of one live follow-up entry without adding a tab stop.
+ * @param entry - the follow-up container.
+ * @returns whether a question heading existed and received focus.
+ */
+export function focusEntryHeading(entry: HTMLElement): boolean {
+  const heading = entry.querySelector<HTMLElement>('strong')
+  if (heading === null) return false
+  heading.tabIndex = -1
+  heading.focus()
+  return document.activeElement === heading
+}
+
+/**
+ * Focus a restored follow-up once its live entry exists.
+ * @param itemId - owning item id.
+ * @param entryIndex - restored follow-up index.
+ * @returns whether the live entry received focus.
+ */
+export function focusRestoredEntry(itemId: DecisionItemId, entryIndex: number): boolean {
+  const key = `${itemId}:${entryIndex}`
+  const entries = [...document.querySelectorAll<HTMLElement>('[data-follow-up-item]')]
+  const entry = entries.find(candidate => candidate.getAttribute('data-follow-up-item') === key)
+  return entry === undefined ? false : focusEntryHeading(entry)
+}
+
+/**
+ * Track focus moves when archiving the last live follow-up or restoring an archived follow-up.
+ * @param itemId - owning decision or Q&A family id.
+ * @returns callbacks to focus the inline archived follow-ups disclosure or a restored follow-up.
+ */
+export function useFollowUpFocus(itemId: DecisionItemId): {
+  readonly focusArchive: () => void
+  readonly focusRestored: (entryIndex: number) => void
+} {
+  const [pendingArchive, setPendingArchive] = useState(false)
+  const [restored, setRestored] = useState<number | undefined>()
+  useEffect(() => {
+    if (!pendingArchive) return
+    const disclosures = [...document.querySelectorAll<HTMLElement>('[data-archive-followups]')]
+    const disclosure = disclosures.find(candidate => candidate.getAttribute('data-archive-followups') === itemId)
+    if (disclosure === undefined) return
+    disclosure.focus()
+    setPendingArchive(false)
+  })
+  useEffect(() => {
+    if (restored !== undefined && focusRestoredEntry(itemId, restored)) setRestored(undefined)
+  })
+  const focusArchive = useCallback(() => { setPendingArchive(true) }, [])
+  return { focusArchive, focusRestored: setRestored }
+}
+
+/**
  * Track one request to focus the archive disclosure after the last live row leaves.
  * @returns the root ref and callbacks for archived disclosure and restored-item focus.
  */

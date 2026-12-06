@@ -39,7 +39,7 @@ function viewBench(kind: ArchiveKind) {
   const scope = { kind, sessionId: SID } as const
   const requests = {
     archiveSupported: false, archivedSupported: true,
-    archive: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn<DecisionsActions['restore']>(),
+    archive: vi.fn(), archiveEntry: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
   const props = {

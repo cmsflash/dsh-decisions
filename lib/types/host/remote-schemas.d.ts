@@ -78,6 +78,10 @@ export declare const remoteRequestSchemas: {
     readonly archive: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
     }, z.core.$strip>;
+    readonly archiveEntry: z.ZodObject<{
+        itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
+        entryIndex: z.ZodNumber;
+    }, z.core.$strip>;
     readonly markSeen: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
     readonly export: z.ZodObject<{
         sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;

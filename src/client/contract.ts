@@ -9,9 +9,9 @@ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-s
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
-  AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, FollowUpRequest, ItemKind, ItemRecord, ItemSummary,
-  RestoreRequest,
+  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, FollowUpRequest, ItemKind, ItemRecord, ItemSummary,
+  QaFamilyRecord, RestoreRequest,
   QuestionResult, ThreadSummary, ThreadView,
 } from '../host/types.ts'
 
@@ -103,6 +103,7 @@ export interface DecisionsActions {
   readonly archiveSupported: boolean
   readonly archivedSupported: boolean
   archive(request: ArchiveRequest): Promise<RemoteResult<ArchivedItemRecord>>
+  archiveEntry(request: ArchiveEntryRequest): Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>
   archived(request: ArchiveListRequest): Promise<RemoteResult<ArchiveListView>>
   archivedCount(request: ArchiveCountRequest): Promise<RemoteResult<ArchiveCounts>>
   restore(request: RestoreRequest): Promise<RemoteResult<ItemRecord>>

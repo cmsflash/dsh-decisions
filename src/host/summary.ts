@@ -45,7 +45,7 @@ export function summaryOf(item: ItemRecord, thread: ThreadRecord): ItemSummary {
     case 'qa': {
       const seenAt = thread.qaSeenAt
       const unseen = item.state === 'live' && item.entries.some(entry =>
-        entry.dropped === undefined && entry.answeredAt !== undefined && (seenAt === undefined || entry.answeredAt > seenAt))
+        entry.dropped === undefined && entry.archivedAt === undefined && entry.answeredAt !== undefined && (seenAt === undefined || entry.answeredAt > seenAt))
       return {
         ...base,
         title: item.entries.slice(0, 1).map(entry => entry.question).join('').replaceAll(/\s+/gu, ' ').trim().slice(0, TITLE_LENGTH),

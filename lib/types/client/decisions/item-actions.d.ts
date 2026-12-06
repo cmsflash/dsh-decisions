@@ -1,5 +1,6 @@
 /** The requests one decision sends, and how each outcome changes what the item shows. */
 import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts';
+import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx';
 import type { DecisionsActions } from '../contract.ts';
 import type { ItemUi } from './view-store.ts';
 /** What the item operations need from where the item is mounted. */
@@ -21,6 +22,10 @@ export interface ItemOperations {
     retract(answerId: DecisionAnswerId): Promise<void>;
     /** Archive an open item without creating a marker. */
     archive(): Promise<boolean>;
+    /** Archive one follow-up entry under this decision. */
+    archiveFollowUp(entryIndex: number, entryLabel: string): Promise<boolean>;
+    /** Restore one archived follow-up entry under this decision. */
+    restoreFollowUp(entryIndex: number): Promise<RestoreFollowUpResult>;
 }
 /**
  * Bind the operations of one decision.

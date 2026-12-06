@@ -1,5 +1,6 @@
 /** The requests one decision sends, and how each outcome changes what the item shows. */
 import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts'
+import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import type { DecisionsActions } from '../contract.ts'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import type { ItemUi } from './view-store.ts'
@@ -25,6 +26,10 @@ export interface ItemOperations {
   retract(answerId: DecisionAnswerId): Promise<void>
   /** Archive an open item without creating a marker. */
   archive(): Promise<boolean>
+  /** Archive one follow-up entry under this decision. */
+  archiveFollowUp(entryIndex: number, entryLabel: string): Promise<boolean>
+  /** Restore one archived follow-up entry under this decision. */
+  restoreFollowUp(entryIndex: number): Promise<RestoreFollowUpResult>
 }
 
 /**
@@ -67,7 +72,7 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
       onUi(result.ok ? { pending: null, record: result.value.item } : { pending: null, notice: 'failed' })
     },
     archive: async () => {
-      onUi({ pending: 'archive', notice: null, noticeText: undefined })
+      onUi({ pending: 'archive', notice: null, noticeText: undefined, noticeLabel: undefined })
       try {
         const result = await actions.archive({ itemId: item.id })
         if (!result.ok) {
@@ -80,6 +85,31 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
       }
       onUi({ pending: null })
       return true
+    },
+    archiveFollowUp: async (entryIndex, entryLabel) => {
+      onUi({ pending: `archiveFollowUp:${entryIndex}`, notice: null, noticeText: undefined, noticeLabel: undefined })
+      try {
+        const result = await actions.archiveEntry({ itemId: item.id, entryIndex })
+        if (!result.ok) {
+          onUi({ pending: null, notice: 'archive-failed', noticeText: result.error.code, noticeLabel: entryLabel })
+          return false
+        }
+        onUi({ pending: null, record: result.value as DecisionRecord })
+      } catch (error: unknown) {
+        onUi({ pending: null, notice: 'archive-failed', noticeText: archiveFailureCode(error), noticeLabel: entryLabel })
+        return false
+      }
+      return true
+    },
+    restoreFollowUp: async (entryIndex) => {
+      try {
+        const result = await actions.restore({ itemId: item.id, entryIndex })
+        if (!result.ok) return { ok: false, code: result.error.code }
+        onUi({ pending: null, record: result.value as DecisionRecord })
+        return { ok: true }
+      } catch (error: unknown) {
+        return { ok: false, code: archiveFailureCode(error) }
+      }
     },
   }
 }

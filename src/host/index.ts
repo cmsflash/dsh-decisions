@@ -26,9 +26,9 @@ import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
 import { parseRemoteRequest } from './remote-parse.ts'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
-  AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionsFollowFrame, DropRequest, ExportRequest,
-  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QuestionResult, RestoreRequest, ThreadView,
+  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest,
+  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView,
 } from './types.ts'
 export type * from './types.ts'
 export { DecisionsError, type DecisionsRefusal } from './errors.ts'
@@ -164,6 +164,15 @@ export class Decisions extends TypertRemoteService {
     const item = this.known(request.itemId)
     await this.restorableSession(item.sessionId)
     return await this.opened.archive(item.id)
+  }
+
+  /** Explicitly archive one follow-up entry for the user. */
+  @Remote('archiveEntry')
+  async archiveEntry(request: ArchiveEntryRequest): Promise<DecisionRecord | QaFamilyRecord> {
+    request = parseRemoteRequest('decisions/archiveEntry', remoteRequestSchemas.archiveEntry, request)
+    const item = this.known(request.itemId)
+    await this.restorableSession(item.sessionId)
+    return legacyCopy(await this.opened.archiveEntry(item.id, request.entryIndex))
   }
 
   /**

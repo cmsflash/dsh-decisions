@@ -13,6 +13,7 @@ import { markerText } from '../decisions/AnswerMarker.tsx'
 import { markerOf } from '../decisions/marker-state.ts'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
+import { ArchivedFollowUps } from './ArchivedFollowUps.tsx'
 import { focusRestoredHeading } from '../shared/archive-focus.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
@@ -73,6 +74,7 @@ function DecisionBody({ record, label, t, labels }: {
         ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, record.followUps.find(source => source.index === entry.index)!) : undefined]),
         written.recommendation,
       ])} />
+      <ArchivedFollowUps item={record} label={label} t={t} labels={labels} />
       {marker.kind !== 'open' && <div className={css.answerLine}>{markerText(marker, label, t)}</div>}
     </>
   )
@@ -84,7 +86,12 @@ function QaBody({ record, label, t, labels }: {
   readonly t: TranslateNS<'decisions'>
   readonly labels: MarkdownLabels
 }): ReactElement {
-  return <QaEntries item={record} label={label} t={t} labels={labels} />
+  return (
+    <>
+      <QaEntries item={record} label={label} t={t} labels={labels} />
+      <ArchivedFollowUps item={record} label={label} t={t} labels={labels} />
+    </>
+  )
 }
 
 function titleOf(record: ArchivedItemRecord, label: string): string {

@@ -268,6 +268,8 @@ export declare class DecisionStore {
     setEntryDelivery(id: DecisionItemId, entryIndex: number, delivery: Delivery): Promise<Conversation>;
     /** Explicitly archive one live item for the user. */
     archive(id: DecisionItemId): Promise<ArchivedItemRecord>;
+    /** Explicitly archive one follow-up entry for the user. */
+    archiveEntry(id: DecisionItemId, entryIndex: number): Promise<Conversation>;
     /**
      * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
      * @param id - a decision or a question family.
