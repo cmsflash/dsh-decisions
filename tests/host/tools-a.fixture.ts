@@ -87,24 +87,26 @@ export async function seedDecision(store: DecisionStore, sessionId: SessionId, s
 }
 
 /** The tools registered by their own plugin over a real store, with agents, skills and a direct way to call a tool body. */
-export async function fixture() {
+export async function fixture(options: { skillName?: string; withoutSkills?: boolean; withoutSkillTool?: boolean } = {}) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   await mountAgentLoopTestDependencies(ctx, { workingDirectory: true })
   const harness = await mountAgentLoopTestHarness(ctx)
-  await ctx.plugin(Skills)
-  await ctx.plugin(SkillTool)
-  ctx.skills.registerProvider(() => ({
-    name: 'fixture-skills',
-    list: () => Promise.resolve([SKILL, 'other-skill'].map(name => ({
-      name, description: `Use ${name}.`, provider: 'fixture-skills', source: 'bundled' as const, rank: BUNDLED_SKILL_RANK, locator: null,
-      invocation: { modelInvocable: true, userInvocable: true },
-    }))),
-    get: candidate => Promise.resolve({
-      name: candidate.name, description: candidate.description, provider: 'fixture-skills', source: 'bundled' as const,
-      invocation: candidate.invocation, content: `Keep items with the tools of ${candidate.name}.`,
-    }),
-  }))
+  if (!options.withoutSkills) {
+    await ctx.plugin(Skills)
+    if (!options.withoutSkillTool) await ctx.plugin(SkillTool)
+    ctx.skills.registerProvider(() => ({
+      name: 'fixture-skills',
+      list: () => Promise.resolve([SKILL, 'other-skill'].map(name => ({
+        name, description: `Use ${name}.`, provider: 'fixture-skills', source: 'bundled' as const, rank: BUNDLED_SKILL_RANK, locator: null,
+        invocation: { modelInvocable: true, userInvocable: true },
+      }))),
+      get: candidate => Promise.resolve({
+        name: candidate.name, description: candidate.description, provider: 'fixture-skills', source: 'bundled' as const,
+        invocation: candidate.invocation, content: `Keep items with the tools of ${candidate.name}.`,
+      }),
+    }))
+  }
   const { store, clock } = await openStore({ start: T0 })
   /** When the user last typed in the thread; the specs move it. */
   const spoke = { at: '' }
@@ -113,7 +115,7 @@ export async function fixture() {
     inject: ['tools', 'agents', 'sessions'],
     apply: (inner: Context) => {
       const userSpokeSince = async (_agent: Agent, since: string): Promise<boolean> => spoke.at > since
-      registerTools(inner, { ctx: inner, store, skill: SKILL, timeZone: TIME_ZONE, userSpokeSince })
+      registerTools(inner, { ctx: inner, store, skill: options.skillName ?? SKILL, timeZone: TIME_ZONE, userSpokeSince })
     },
   })
   let calls = 0

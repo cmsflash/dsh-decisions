@@ -376,7 +376,7 @@ describe('Decisions browser suite', () => {
     await fixture.waitModel('D1: A')
   })
 
-  it('loading decisions-md with the real skill tool declares all nine tools on the next request', async () => {
+  it('auto-loads decisions-md for top-level threads and detached Reports while keeping attached Reports opt-in', async () => {
     const { mkdir, writeFile } = await import('node:fs/promises')
     const path = await import('node:path')
     await fixture.start()
@@ -388,8 +388,67 @@ describe('Decisions browser suite', () => {
       '---', '',
       'Use `raise_decision` for a user-only decision with concrete options.',
     ].join('\n'))
-    const title = 'Skill load browser'
-    const sessionId = await fixture.newThread(title, { enableTools: false })
+    const decisionTools = ['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision', 'update_decision']
+    type RecordedRequest = (typeof fixture.model.requests)[number]
+    const toolNamesOf = (request: RecordedRequest): string[] =>
+      (request.body?.tools ?? []).map(tool => tool.function?.name ?? tool.name ?? '').sort()
+    const textOf = (request: RecordedRequest): string =>
+      (request.body?.messages ?? []).map(message => typeof message.content === 'string'
+        ? message.content : (message.content ?? []).map(part => part.text ?? '').join('')).join('\n')
+
+    const topTitle = 'Top-level auto-load'
+    const topId = await fixture.newThread(topTitle, { enableTools: false })
+    const detachedTitle = 'Detached auto-load'
+    const detachedId = await fixture.newThread(detachedTitle, { enableTools: false })
+    const attachedTitle = 'Attached opt-in'
+    const attachedId = await fixture.newThread(attachedTitle, { enableTools: false })
+    await fixture.api('workspace/setSessionParent', { request: { sessionId: detachedId, parentSessionId: topId } })
+    await fixture.api('workspace/setSessionAttachment', { request: { sessionId: detachedId, parentSessionId: topId, attachment: 'detached' } })
+    await fixture.api('workspace/setSessionParent', { request: { sessionId: attachedId, parentSessionId: topId } })
+
+    fixture.model.script = [
+      toolReply('raise_decision', {
+        title: 'Raised automatically on step 1', context: 'Auto-loaded on top-level thread.',
+        options: [{ text: 'Proceed', draft_reply: 'Proceeding.' }, { text: 'Wait' }],
+        recommendation: { option: 'A', reason: 'Tools and skill are ready on step 1.' },
+      }),
+      textReply(),
+    ]
+    await fixture.prompt(topId, 'Raise D1 immediately on top-level thread.')
+    await fixture.waitModel('Raise D1 immediately on top-level thread.')
+    await expect.poll(() => fixture.model.requests.length).toBeGreaterThanOrEqual(2)
+    expect(toolNamesOf(fixture.model.requests[0]!)).toEqual(expect.arrayContaining(decisionTools))
+    expect(textOf(fixture.model.requests[0]!)).toContain('<skill_content name="decisions-md">')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === topId)?.running).toBe(false)
+    await fixture.openThread(topTitle)
+    await fixture.openTab('Decisions')
+    await fixture.page.getByText('D1. Raised automatically on step 1', { exact: true }).waitFor({ timeout: 30_000 })
+
+    const beforeDetached = fixture.model.requests.length
+    fixture.model.script = [textReply('Detached received skill.')]
+    await fixture.prompt(detachedId, 'Check detached report auto-load.')
+    await fixture.waitModel('Check detached report auto-load.')
+    const detachedReq = fixture.model.requests[beforeDetached]!
+    expect(toolNamesOf(detachedReq)).toEqual(expect.arrayContaining(decisionTools))
+    expect(textOf(detachedReq)).toContain('<skill_content name="decisions-md">')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === detachedId)?.running).toBe(false)
+    await fixture.openThread(detachedTitle)
+    await fixture.openTab('Decisions')
+    await fixture.page.getByText('None.', { exact: true }).waitFor({ timeout: 30_000 })
+
+    const beforeAttachedWarmup = fixture.model.requests.length
+    fixture.model.script = [textReply('Attached stayed opt-in.')]
+    await fixture.prompt(attachedId, 'Initial attached report turn.')
+    await fixture.waitModel('Initial attached report turn.')
+    const attachedWarmup = fixture.model.requests[beforeAttachedWarmup]!
+    expect(toolNamesOf(attachedWarmup).filter(name => decisionTools.includes(name))).toEqual([])
+    expect(textOf(attachedWarmup)).not.toContain('<skill_content name="decisions-md">')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === attachedId)?.running).toBe(false)
+    await fixture.openThread(attachedTitle)
+    await fixture.openTab('Decisions')
+    await fixture.page.getByText('This thread keeps no decisions here.', { exact: true }).waitFor({ timeout: 30_000 })
+
+    const beforeAttached = fixture.model.requests.length
     fixture.model.script = [
       toolReply('skill', { name: 'decisions-md' }),
       toolReply('raise_decision', {
@@ -399,14 +458,17 @@ describe('Decisions browser suite', () => {
       }),
       textReply(),
     ]
-    await fixture.prompt(sessionId, 'Load decisions-md before raising the decision.')
+    await fixture.prompt(attachedId, 'Load decisions-md before raising the decision.')
     await fixture.waitModel('Load decisions-md before raising the decision.')
-    await expect.poll(() => fixture.model.requests.length).toBeGreaterThanOrEqual(3)
-    expect(fixture.model.requests[1]!.body!.messages!.flatMap(message => message.tool_calls ?? []).map(call => call.function.name)).toEqual(['skill'])
-    const tools = fixture.model.requests[1]!.body!.tools!.map(tool => tool.function?.name ?? tool.name).sort()
-    expect(tools).toEqual(expect.arrayContaining(['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision', 'update_decision']))
-    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
-    await fixture.openThread(title)
+    await expect.poll(() => fixture.model.requests.length).toBeGreaterThanOrEqual(beforeAttached + 3)
+    const attachedFirst = fixture.model.requests[beforeAttached]!
+    const attachedSecond = fixture.model.requests[beforeAttached + 1]!
+    expect(toolNamesOf(attachedFirst).filter(name => decisionTools.includes(name))).toEqual([])
+    expect(textOf(attachedFirst)).not.toContain('<skill_content name="decisions-md">')
+    expect(attachedSecond.body!.messages!.flatMap(message => message.tool_calls ?? []).map(call => call.function.name)).toEqual(['skill'])
+    expect(toolNamesOf(attachedSecond)).toEqual(expect.arrayContaining(decisionTools))
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === attachedId)?.running).toBe(false)
+    await fixture.openThread(attachedTitle)
     await fixture.openTab('Decisions')
     await fixture.page.getByText('D1. Raised through the real skill loader', { exact: true }).waitFor({ timeout: 30_000 })
   }, 90_000)

@@ -1,6 +1,6 @@
 # @dsh-external/dsh-decisions
 
-Decisions and Q&A for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The Host store holds each thread's decisions, question families and logged calls, declares nine tools after the thread loads the `decisions-md` skill, and delivers answers and questions to the owning thread. The Web client adds a Decisions sidebar entry, a global page, and Decisions and Q&A views beside each thread's Chat tab.
+Decisions and Q&A for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The Host store holds each thread's decisions, question families and logged calls, automatically loads the `decisions-md` skill and declares nine tools for every human-facing top-level thread (un-nested threads and detached Reports) while leaving attached Reports opt-in, and delivers answers and questions to the owning thread. The Web client adds a Decisions sidebar entry, a global page, and Decisions and Q&A views beside each thread's Chat tab.
 
 ## Install
 
@@ -32,7 +32,7 @@ Before the first v2 start, stop the Host and copy the unit to a separate backup 
 
 | Field | Default | Semantics |
 |---|---|---|
-| `skill` | `decisions-md` | Loading this skill enables the nine tools for a top-level thread. |
+| `skill` | `decisions-md` | Skill auto-loaded into every human-facing top-level thread (un-nested threads and detached Reports), and whose load enables the nine tools for an attached Report. |
 | `historyRetentionDays` | `30` | Days a closed decision keeps every rewritten content body. |
 | `timeZone` | `America/Los_Angeles` in the bundle | IANA zone used in model-facing text and Markdown export; an unknown zone fails at load. |
 | `deliveryRetries` | `3` | Background retries after a recorded answer, question or retraction cannot be handed over; range 0–10. |

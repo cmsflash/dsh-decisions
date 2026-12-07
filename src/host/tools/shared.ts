@@ -1,5 +1,6 @@
 /** Caller checks, label lookup and the closing notices line every tool uses. */
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-workspace'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ToolContextUnavailableError, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import type { Agent } from '@deepseek-ai/dsh-agent'
@@ -37,6 +38,20 @@ export function compact<T extends object>(value: T): Compact<T> {
  */
 export function isTopLevel(ctx: Context, agent: Agent): boolean {
   return agent.session.header.origin !== 'subagent' && ctx.agents.get(agent.id) === agent
+}
+
+/**
+ * Whether a thread reports directly to the human rather than to a Manager:
+ * un-nested threads and detached Reports report directly; attached nested Reports do not.
+ * Without a Workspace registry, every thread reports directly.
+ * @param ctx - plugin context carrying the optional Workspace registry.
+ * @param sessionId - the thread to classify.
+ * @returns whether the thread is human-facing.
+ */
+export function isHumanFacingThread(ctx: Context, sessionId: SessionId): boolean {
+  const registry = ctx.get('workspaceRegistry')
+  if (registry?.sessionParents?.[sessionId] === undefined) return true
+  return registry.detachedSessionIds?.includes(sessionId) ?? false
 }
 
 /**

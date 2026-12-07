@@ -835,7 +835,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 10038,
+      "bytes": 10229,
       "imports": [
         {
           "path": "react",
@@ -1645,7 +1645,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 141471
+      "bytes": 141595
     },
     "lib/client.js": {
       "imports": [
@@ -1984,7 +1984,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8317
+          "bytesInOutput": 8510
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4343
@@ -2158,7 +2158,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 272848
+      "bytes": 273041
     }
   }
 }

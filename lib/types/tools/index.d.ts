@@ -1,11 +1,11 @@
-/** Registers the nine tools with the one condition that declares them to a thread. */
+/** Registers the nine tools and automatic skill loading for human-facing threads. */
 import type { Context } from '@deepseek-ai/cordis';
 import type { ToolDeps } from './deps.ts';
 export type { ToolDeps } from './deps.ts';
 /**
- * Register the tools for the lifetime of the plugin context. They are declared only to a top-level thread whose
- * record is enabled, so a thread that keeps no decisions pays no prompt tokens: the registry is included once, and
- * an agent's own set of the tools is filled when its thread turns enabled.
+ * Register the tools for the lifetime of the plugin context. They are declared automatically to every human-facing
+ * top-level thread (un-nested threads and detached Reports) and to any attached Report that loads the skill or is
+ * switched on from a view, while staying hidden from subagents and unenabled attached Reports.
  * @param ctx - the plugin context that owns the registrations.
  * @param deps - the store and resolved settings.
  */

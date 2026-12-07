@@ -81,6 +81,9 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
   const stale = props.useCatalog(state => state.status === 'error')
   const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
+  const autoEnabled = props.useWorkspaces?.(state =>
+    state.sessionParents?.[sessionId] === undefined || (state.detachedSessionIds ?? []).includes(sessionId),
+  ) ?? false
   const title = props.useTitle(value => value)
   const toolbar = props.useToolbar(entries => entries)
   const panels = props.usePanels(entries => entries)
@@ -112,7 +115,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
       )
     }
     const letter = view.thread?.letters.decision ?? 'D'
-    if (items.length === 0 && view.thread?.enabled !== true && view.items.length === 0) {
+    if (items.length === 0 && view.thread?.enabled !== true && !autoEnabled && view.items.length === 0) {
       return (
         <div className={`${css.chrome} ${css.unused}`}>
           <p>{t('decisions.notUsed')}</p>

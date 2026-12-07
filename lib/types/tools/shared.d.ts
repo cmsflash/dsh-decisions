@@ -27,6 +27,15 @@ export declare function compact<T extends object>(value: T): Compact<T>;
  */
 export declare function isTopLevel(ctx: Context, agent: Agent): boolean;
 /**
+ * Whether a thread reports directly to the human rather than to a Manager:
+ * un-nested threads and detached Reports report directly; attached nested Reports do not.
+ * Without a Workspace registry, every thread reports directly.
+ * @param ctx - plugin context carrying the optional Workspace registry.
+ * @param sessionId - the thread to classify.
+ * @returns whether the thread is human-facing.
+ */
+export declare function isHumanFacingThread(ctx: Context, sessionId: SessionId): boolean;
+/**
  * Refuse a call from code or from an agent that is not a top-level thread.
  * @param deps - the plugin context that knows the top-level agents.
  * @param exec - the call.

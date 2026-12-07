@@ -1,9 +1,8 @@
-/** Registers the nine tools with the one condition that declares them to a thread. */
+/** Registers the nine tools and automatic skill loading for human-facing threads. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-tools'
-import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type { ToolDeps } from './deps.ts'
-import { watchSkillLoads } from './enable.ts'
+import { createToolVisibility } from './enable.ts'
 import { answerQuestionTool } from './answer-question.ts'
 import { dropItemsTool } from './drop-items.ts'
 import { logCallTool } from './log-call.ts'
@@ -22,19 +21,18 @@ const TOOLS = [
 ]
 
 /**
- * Register the tools for the lifetime of the plugin context. They are declared only to a top-level thread whose
- * record is enabled, so a thread that keeps no decisions pays no prompt tokens: the registry is included once, and
- * an agent's own set of the tools is filled when its thread turns enabled.
+ * Register the tools for the lifetime of the plugin context. They are declared automatically to every human-facing
+ * top-level thread (un-nested threads and detached Reports) and to any attached Report that loads the skill or is
+ * switched on from a view, while staying hidden from subagents and unenabled attached Reports.
  * @param ctx - the plugin context that owns the registrations.
  * @param deps - the store and resolved settings.
  */
 export function registerTools(ctx: Context, deps: ToolDeps): void {
-  const registry = new AgentToolRegistry()
   const tools = TOOLS.map(factory => factory(deps))
-  ctx.effect(() => {
-    const disposers = tools.map(tool => registry.register(tool))
-    return () => { for (const dispose of disposers) dispose() }
-  }, 'decisions: register the nine tools')
-  ctx.tools.include(registry)
-  watchSkillLoads(deps, registry, tools.map(tool => tool.name))
+  const byName = new Map(tools.map(tool => [tool.name, tool]))
+  const sees = createToolVisibility(deps)
+  ctx.tools.include({
+    get: (name, scope) => scope === undefined || sees(scope) ? byName.get(name) : undefined,
+    getAll: scope => scope === undefined || sees(scope) ? tools : [],
+  })
 }

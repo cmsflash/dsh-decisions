@@ -144,6 +144,40 @@ it('says so when the thread does not use the store, and switches it on from the 
   expect(screen.getByText('This thread keeps no decisions here.')).toBeTruthy()
 })
 
+it('treats top-level threads and detached Reports as auto-enabled while keeping attached Reports opt-in', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+  const bodies = createSnapshotStore<ThreadBodiesState>(ready({ thread: null, items: [] }))
+  const catalog = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+  const title = createSnapshotStore('Atlas rollout')
+  const extensions = createViewExtensions()
+  const workspaces = createSnapshotStore<{
+    archivedSessionIds: typeof SID[]
+    sessionParents?: Record<typeof SID, typeof SID>
+    detachedSessionIds?: typeof SID[]
+  }>({ archivedSessionIds: [] })
+  const store = createDecisionsViewStore().create()
+  render(
+    <DecisionsView {...{
+      t, sessionId: SID, refresh: vi.fn(), openExternalLink: vi.fn(), openFile: vi.fn(),
+      requests: { enable: vi.fn() }, actions: store.actions,
+      useStore: bindSnapshotSelector(store), useSessionStatus: bindSnapshotSelector(createSnapshotStore(new Map())),
+      useWorkspaces: bindSnapshotSelector(workspaces),
+      viewRequest: null, completeViewRequest: vi.fn(),
+      useBodies: bindSnapshotSelector(bodies), useCatalog: bindSnapshotSelector(catalog), useTitle: bindSnapshotSelector(title),
+      useToolbar: bindSnapshotSelector(extensions.toolbar.entries), usePanels: bindSnapshotSelector(extensions.panels.entries),
+    } as never as DecisionsViewProps} />,
+  )
+  expect(screen.getByText('None.')).toBeTruthy()
+  act(() => { workspaces.set({ archivedSessionIds: [], sessionParents: {} }) })
+  expect(screen.getByText('None.')).toBeTruthy()
+  act(() => { workspaces.set({ archivedSessionIds: [], sessionParents: { [SID]: OTHER } }) })
+  expect(screen.getByText('This thread keeps no decisions here.')).toBeTruthy()
+  act(() => { workspaces.set({ archivedSessionIds: [], sessionParents: { [SID]: OTHER }, detachedSessionIds: [] }) })
+  expect(screen.getByText('This thread keeps no decisions here.')).toBeTruthy()
+  act(() => { workspaces.set({ archivedSessionIds: [], sessionParents: { [SID]: OTHER }, detachedSessionIds: [SID] }) })
+  expect(screen.getByText('None.')).toBeTruthy()
+})
+
 it('shows the thread title and "None." for a thread with no open decision', () => {
   const b = bench(ready(thread()))
   expect(document.querySelector('[data-view-count="decisions"]')).toBeNull()
