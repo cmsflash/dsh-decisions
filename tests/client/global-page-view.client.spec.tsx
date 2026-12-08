@@ -251,7 +251,20 @@ it('shrinks an item answered on the page to its marker in the same row, and canc
   expect(document.querySelector('[data-page-item="dui_2"] [data-option="A"]')).toBeTruthy()
 })
 
-it('draws an answer the thread carried out as one plain line in its row, on the page', () => {
+it('keeps an answered row on the page as its marker while the answer can be retracted, even before the body arrives', () => {
+  const b = pageBench(catalog(open(SID, 1)))
+  b.setBodies(SID, [decision(1)])
+  render(<DecisionsPage {...b.props} />)
+  act(() => {
+    b.catalog.set(catalog(open(SID, 1, { state: 'answered', move: 'thread' })))
+    b.setBodies(SID, [])
+  })
+  expect(document.querySelector('[data-page-item="dui_1"]')).not.toBeNull()
+  act(() => { b.setBodies(SID, [decision(1, { state: 'answered', answers: [answer()] })]) })
+  expect(document.querySelector<HTMLElement>('[data-page-item="dui_1"]')!.textContent).toBe('D1 · A')
+})
+
+it('removes a row on the page once the thread carried its answer out', () => {
   const done = decision(1, { state: 'answered', answers: [answer()], consequence: { status: 'done', text: 'posted on #7913', at: ANSWERED_AT } })
   const b = pageBench(catalog(open(SID, 1)))
   b.setBodies(SID, [decision(1)])
@@ -260,9 +273,7 @@ it('draws an answer the thread carried out as one plain line in its row, on the 
     b.catalog.set(catalog(open(SID, 1, { state: 'answered', move: 'none' })))
     b.setBodies(SID, [done])
   })
-  const row = document.querySelector<HTMLElement>('[data-page-item="dui_1"]')!
-  expect(row.textContent).toBe('D1 · A · posted on #7913')
-  expect(row.querySelector('button')).toBeNull()
+  expect(document.querySelector('[data-page-item="dui_1"]')).toBeNull()
 })
 
 

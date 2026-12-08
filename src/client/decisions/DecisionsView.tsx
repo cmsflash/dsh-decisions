@@ -1,4 +1,4 @@
-/** The Decisions view of one thread: its open decisions, and the markers of what the user answered or dropped during the visit. */
+/** The Decisions view of one thread: its open decisions, and the markers of answers that can still be retracted. */
 import { useMemo, useState, type ComponentType, type ReactElement } from 'react'
 import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-store'
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -16,7 +16,7 @@ import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { DecisionItem } from './DecisionItem.tsx'
 import css from './decisions.module.css'
-import { shownDecisions } from './format.ts'
+import { listedDecisions } from './format.ts'
 import { IDLE_ITEM, latestRecord, type createDecisionsViewStore } from './view-store.ts'
 
 const SKELETON_ROWS = [0, 1, 2]
@@ -89,7 +89,6 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const panels = props.usePanels(entries => entries)
   const ui = props.useStore(state => state.items)
   const [enableFailed, setEnableFailed] = useState(false)
-  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
   const [titleHover, setTitleHover] = useState(false)
   const labels = useMemo(() => itemMarkdownLabels({
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
@@ -98,8 +97,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const archiveFocus = useArchiveFocus(sessionId)
   const view = bodies.view
   const all = useMemo(() => (view?.items ?? []).map(item => item.kind === 'decision' ? latestRecord(item, ui[item.id]?.record) : item), [view, ui])
-  const items = shownDecisions(all, seen)
-  if (items.some(item => !seen.has(item.id))) setSeen(new Set([...seen, ...items.map(item => item.id)]))
+  const items = listedDecisions(all)
   const retry = <button type="button" className={css.button} onClick={props.refresh}>{t('decisions.retry')}</button>
   const enable = (): void => {
     setEnableFailed(false)

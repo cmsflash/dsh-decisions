@@ -349,7 +349,7 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => item.getAttribute('data-state')).toBe('open')
   })
 
-  it('update_decision acting and done leaves one plain carried-out line', async () => {
+  it('update_decision acting removes the answered decision from the view at once', async () => {
     await seeded({ decisions: [importedDecision(1, 'Publish the rollout')] })
     const page = fixture.page
     await fixture.openTab('Decisions')
@@ -359,21 +359,11 @@ describe('Decisions browser suite', () => {
       toolReply('update_decision', { id: 'D1', action: 'done', consequence: 'Published the rollout.' }),
       textReply(),
     ]
-    await item.locator('[data-option="A"]').scrollIntoViewIfNeeded()
-    const before = (await item.boundingBox())!.y
     await item.locator('[data-option="A"]').click()
-    const marker = item.locator('[data-marker="carried_out"]')
-    await marker.waitFor({ timeout: 30_000 })
-    await expect.poll(async () => Math.abs((await item.boundingBox())!.y - before)).toBeLessThanOrEqual(1)
-    if (process.env.DSH_BROWSER_MEASURE === '1') {
-      console.log(`[marker top 1280 ${fixture.checkout}] ${JSON.stringify({ before, after: (await item.boundingBox())!.y })}`)
-      console.log(`[marker thread 1280 ${fixture.checkout}] ${JSON.stringify(await markerGeometry(item))}`)
-    }
-    expect(await marker.evaluate(element => element.tagName)).toBe('DIV')
-    expect(await marker.innerText()).toBe('D1 · A · Published the rollout.')
-    await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 0')
-    expect(await item.getByRole('button').count()).toBe(0)
     await fixture.waitModel('D1: A')
+    await expect.poll(() => item.count(), { timeout: 30_000 }).toBe(0)
+    expect(await page.locator('[data-view-count="decisions"]').count()).toBe(0)
+    expect(await page.getByText('None.', { exact: true }).count()).toBe(1)
   })
 
   it('auto-loads decisions-md for top-level threads and detached Reports while keeping attached Reports opt-in', async () => {
@@ -1145,7 +1135,7 @@ describe('Decisions browser suite', () => {
     }
   }, 90_000)
 
-  it('keeps a done decision for the visit, lists only its archive after reload, and restores it live', async () => {
+  it('removes a done decision at once, lists only its archive after reload, and restores it live', async () => {
     const { sessionId } = await seeded({ decisions: [importedDecision(1, 'Publish the rollout'), importedDecision(2, 'Formatting reference')] })
     const page = fixture.page
     await fixture.openTab('Decisions')
@@ -1156,11 +1146,8 @@ describe('Decisions browser suite', () => {
       toolReply('update_decision', { id: 'D1', action: 'done', consequence: 'Published the rollout.' }),
       textReply(),
     ]
-    const top = (await item.boundingBox())!.y
     await item.locator('[data-option="A"]').click()
-    await item.locator('[data-marker="carried_out"]').waitFor({ timeout: 30_000 })
-    await expect.poll(() => item.locator('[data-marker="carried_out"]').innerText(), { timeout: 30_000 }).toBe('D1 · A · Published the rollout.')
-    expect(Math.abs((await item.boundingBox())!.y - top)).toBeLessThanOrEqual(1)
+    await expect.poll(() => item.count(), { timeout: 30_000 }).toBe(0)
     await expect.poll(() => page.locator('[data-view-count="decisions"]').textContent()).toBe('Open decisions: 1')
     await expect.poll(() => page.getByRole('button', { name: 'Archived (1)', exact: true }).count()).toBe(1)
     await page.reload({ waitUntil: 'load' })

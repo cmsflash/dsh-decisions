@@ -5,6 +5,7 @@ import type { DecisionRecord, ItemSummary } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
 import { DecisionItem } from '../decisions/DecisionItem.tsx'
 import { formatTime } from '../decisions/format.ts'
+import { markerOf } from '../decisions/marker-state.ts'
 import { IDLE_ITEM, latestRecord, type ItemUi } from '../decisions/view-store.ts'
 import { decisionMarkdown, joined } from '../../host/markdown.ts'
 import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
@@ -23,6 +24,10 @@ export interface ExpandedDecisionProps extends PageItemFace {
   readonly onRemoved?: (() => void) | undefined
 }
 
+function threadBodies(state: ThreadBodiesState | undefined): ThreadBodiesState {
+  return state ?? EMPTY_THREAD_BODIES
+}
+
 function decisionBody(state: ThreadBodiesState, summary: ItemSummary): DecisionRecord | undefined {
   return state.view?.items.find((item): item is DecisionRecord => item.id === summary.id && item.kind === 'decision')
 }
@@ -34,7 +39,7 @@ function decisionBody(state: ThreadBodiesState, summary: ItemSummary): DecisionR
  */
 export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
   const { summary, archived = false } = props
-  const bodies = props.bodies(summary.sessionId, state => state ?? EMPTY_THREAD_BODIES)
+  const bodies = props.bodies(summary.sessionId, threadBodies)
   const [ui, setUi] = useState<ItemUi>(IDLE_ITEM)
   const labels = useMemo(() => pageMarkdownLabels(props.t), [props.t])
   const words = useMemo(() => decisionWords(props.t), [props.t])
@@ -81,9 +86,26 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
 }
 
 /**
+ * Render a row whose decision was answered during the visit.
+ * @param props - summary, its thread, and the shared item face.
+ * @returns the answer's marker in the row's place; nothing once the answer can no longer be retracted.
+ */
+function AnsweredDecisionRow(props: ExpandedDecisionProps): ReactElement | null {
+  const { summary } = props
+  const record = props.bodies(summary.sessionId, state => decisionBody(threadBodies(state), summary))
+  if (record !== undefined && markerOf(record).kind === 'settled') return null
+  return (
+    <article className={`${css.summaryRow} ${css.settled}`} data-page-item={summary.id}>
+      <ExpandedDecision {...props} />
+    </article>
+  )
+}
+
+/**
  * Render one collapsible summary row on the global Decisions page.
  * @param props - summary, its thread, and the shared item face.
- * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's place.
+ * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's
+ * place, until the answer can no longer be retracted.
  */
 export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement | null {
   const { summary } = props
@@ -95,6 +117,7 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
   const settled = props.archived !== true && summary.state !== 'open'
   const row = useRef<HTMLElement>(null)
   if (removed) return null
+  if (settled) return <AnsweredDecisionRow {...props} />
   const archive = async (): Promise<boolean> => {
     setArchiveError(null)
     setArchivePending(true)
@@ -114,34 +137,30 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
     return true
   }
   return (
-    <article ref={row} className={`${css.summaryRow}${settled ? ` ${css.settled}` : ''}`} data-page-item={summary.id}>
-      {!settled && (
-        <div className={css.summaryHeading}>
-          <button type="button" className={css.summaryToggle} aria-label={`${summary.label}. ${summary.title}`} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
-            <span className={css.itemLabel}>{summary.label}</span>
-            {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
-          </button>
-          <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
-            {props.t('page.openThread')}
-          </button>
-          {!expanded && props.archived !== true && props.requests.archiveSupported && (
-            <ArchiveButton itemId={summary.id} label={summary.label} t={props.t} pending={archivePending}
-              onArchive={archive} onEmpty={props.focusArchive} />
-          )}
-        </div>
-      )}
-      {!settled && (
-        <div className={css.summaryMeta}>
-          <span>
-            {summary.importedAt === undefined
-              ? props.t(`page.age.${age.unit}`, { count: age.count })
-              : props.t('page.imported', { date: formatTime(summary.importedAt) })}
-          </span>
-          <span>{props.t(`page.move.${summary.move}`)}</span>
-        </div>
-      )}
+    <article ref={row} className={css.summaryRow} data-page-item={summary.id}>
+      <div className={css.summaryHeading}>
+        <button type="button" className={css.summaryToggle} aria-label={`${summary.label}. ${summary.title}`} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
+          <span className={css.itemLabel}>{summary.label}</span>
+          {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
+        </button>
+        <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
+          {props.t('page.openThread')}
+        </button>
+        {!expanded && props.archived !== true && props.requests.archiveSupported && (
+          <ArchiveButton itemId={summary.id} label={summary.label} t={props.t} pending={archivePending}
+            onArchive={archive} onEmpty={props.focusArchive} />
+        )}
+      </div>
+      <div className={css.summaryMeta}>
+        <span>
+          {summary.importedAt === undefined
+            ? props.t(`page.age.${age.unit}`, { count: age.count })
+            : props.t('page.imported', { date: formatTime(summary.importedAt) })}
+        </span>
+        <span>{props.t(`page.move.${summary.move}`)}</span>
+      </div>
       {archiveError !== null && <div className={css.notice} role="alert">{archiveFailureMessage(props.t, archiveError, summary.label, 'archive')}</div>}
-      {(expanded || settled) && <ExpandedDecision {...props} onRemoved={() => { setRemoved(true) }} />}
+      {expanded && <ExpandedDecision {...props} onRemoved={() => { setRemoved(true) }} />}
     </article>
   )
 }

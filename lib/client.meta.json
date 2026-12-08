@@ -219,19 +219,29 @@
       ],
       "format": "esm"
     },
+    "src/client/decisions/marker-state.ts": {
+      "bytes": 1535,
+      "imports": [],
+      "format": "esm"
+    },
     "src/client/decisions/format.ts": {
-      "bytes": 3937,
+      "bytes": 2943,
       "imports": [
         {
           "path": "src/client/data/catalog.ts",
           "kind": "import-statement",
           "original": "../data/catalog.ts"
+        },
+        {
+          "path": "src/client/decisions/marker-state.ts",
+          "kind": "import-statement",
+          "original": "./marker-state.ts"
         }
       ],
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 6997,
+      "bytes": 6988,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -251,7 +261,7 @@
       "format": "esm"
     },
     "src/client/decisions/AnswerMarker.tsx": {
-      "bytes": 2699,
+      "bytes": 2326,
       "imports": [
         {
           "path": "src/client/decisions/decisions.module.css",
@@ -267,17 +277,6 @@
           "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
-        }
-      ],
-      "format": "esm"
-    },
-    "src/client/decisions/marker-state.ts": {
-      "bytes": 1319,
-      "imports": [
-        {
-          "path": "src/client/decisions/format.ts",
-          "kind": "import-statement",
-          "original": "./format.ts"
         }
       ],
       "format": "esm"
@@ -470,7 +469,7 @@
       "format": "esm"
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 12436,
+      "bytes": 12514,
       "imports": [
         {
           "path": "react",
@@ -738,7 +737,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 7235,
+      "bytes": 7361,
       "imports": [
         {
           "path": "react",
@@ -835,7 +834,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 10229,
+      "bytes": 10038,
       "imports": [
         {
           "path": "react",
@@ -1029,7 +1028,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 7876,
+      "bytes": 8669,
       "imports": [
         {
           "path": "react",
@@ -1050,6 +1049,11 @@
           "path": "src/client/decisions/format.ts",
           "kind": "import-statement",
           "original": "../decisions/format.ts"
+        },
+        {
+          "path": "src/client/decisions/marker-state.ts",
+          "kind": "import-statement",
+          "original": "../decisions/marker-state.ts"
         },
         {
           "path": "src/client/decisions/view-store.ts",
@@ -1645,7 +1649,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 141595
+      "bytes": 141256
     },
     "lib/client.js": {
       "imports": [
@@ -1984,7 +1988,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8510
+          "bytesInOutput": 8296
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4343
@@ -1996,22 +2000,22 @@
           "bytesInOutput": 163
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 10578
+          "bytesInOutput": 10647
+        },
+        "src/client/decisions/marker-state.ts": {
+          "bytesInOutput": 432
         },
         "src/client/decisions/format.ts": {
-          "bytesInOutput": 1591
+          "bytesInOutput": 1089
         },
         "src/client/decisions/decisions.module.css": {
-          "bytesInOutput": 708
+          "bytesInOutput": 678
         },
         "src/client/decisions/UndoIcon.tsx": {
           "bytesInOutput": 866
         },
         "src/client/decisions/AnswerMarker.tsx": {
-          "bytesInOutput": 1511
-        },
-        "src/client/decisions/marker-state.ts": {
-          "bytesInOutput": 345
+          "bytesInOutput": 1284
         },
         "src/client/qa/QaEntries.tsx": {
           "bytesInOutput": 2253
@@ -2047,7 +2051,7 @@
           "bytesInOutput": 272
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 5391
+          "bytesInOutput": 5439
         },
         "src/client/shared/drafts.ts": {
           "bytesInOutput": 847
@@ -2107,7 +2111,7 @@
           "bytesInOutput": 8688
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 7265
+          "bytesInOutput": 7834
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1030
@@ -2158,7 +2162,7 @@
           "bytesInOutput": 1174
         }
       },
-      "bytes": 273041
+      "bytes": 272821
     }
   }
 }

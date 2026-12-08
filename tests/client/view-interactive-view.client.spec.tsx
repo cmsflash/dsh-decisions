@@ -248,19 +248,14 @@ it('shows the open item at once when the retracted answer had been read, with no
 })
 
 
-it('draws a plain line once the thread carried the answer out, and shows nothing more when a retraction is refused', async () => {
+it('shows nothing once the thread carried the answer out, and drops the marker when a retraction comes too late', async () => {
   const b = bench(ready(answered(7), answered(8), answered(9, { consequence: { status: 'acting', text: 'posting', at: ANSWERED_AT } })))
-  expect(article('D9').textContent).toBe('D9 · A · posting')
-  expect(article('D9').querySelector('button, [role="button"], [tabindex]')).toBeNull()
-  expect(article('D9').querySelector('svg'), 'a line that cannot be taken back has no undo arrow').toBeNull()
-  fireEvent.click(article('D9').querySelector('[data-marker="carried_out"]')!)
-  expect(b.requests.cancelAnswer).not.toHaveBeenCalled()
+  expect(document.querySelector('[data-decision="D9"]')).toBeNull()
   const done = { status: 'done' as const, text: 'posted on #7913', at: ANSWERED_AT }
   b.requests.cancelAnswer.mockResolvedValueOnce(ok({ outcome: 'too_late', item: answered(7, { consequence: done, updatedAt: '2026-11-28T13:00:00.000Z' }) }))
   fireEvent.click(within(article('D7')).getByRole('button'))
   await settle()
-  expect(article('D7').textContent).toBe('D7 · A · posted on #7913')
-  expect(article('D7').querySelector('button')).toBeNull()
+  expect(document.querySelector('[data-decision="D7"]')).toBeNull()
   b.requests.cancelAnswer.mockResolvedValueOnce(ok({ outcome: 'not_cancellable', item: answered(8) }))
   fireEvent.click(within(article('D8')).getByRole('button'))
   await settle()
@@ -348,14 +343,13 @@ it('sends a tap and a key press on an option at once', () => {
   expect(b.requests.answer).toHaveBeenLastCalledWith(expect.objectContaining({ itemId: 'dui_8', option: 'B' }))
 })
 
-it('keeps an answer the thread finished in its row for the rest of the visit', () => {
+it('removes the marker as soon as the thread declares a step on the answer, without waiting for the next visit', () => {
   const b = bench(ready(answered(7), decision(8)))
-  const done = answered(7, { consequence: { status: 'done', text: 'merged', at: ANSWERED_AT }, updatedAt: '2026-11-28T13:00:00.000Z' })
-  act(() => { b.bodies.set(ready(done, decision(8))) })
-  expect(article('D7').textContent).toBe('D7 · A · merged')
-  b.view.unmount()
-  bench(ready(done, decision(8)))
+  expect(article('D7').textContent).toBe('D7 · A')
+  const acting = answered(7, { consequence: { status: 'acting', text: 'merging', at: ANSWERED_AT }, updatedAt: '2026-11-28T13:00:00.000Z' })
+  act(() => { b.bodies.set(ready(acting, decision(8))) })
   expect(document.querySelector('[data-decision="D7"]')).toBeNull()
+  expect(article('D8')).toBeTruthy()
 })
 
 it('removes an archived decision locally and renders it again when the stream restores the same id', async () => {

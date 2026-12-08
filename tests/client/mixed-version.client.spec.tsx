@@ -114,7 +114,7 @@ it('renders the released Host without archive controls or an object-form crash, 
   b.restart()
   b.show('decisions')
   await screen.findByRole('button', { name: 'Archive D1' })
-  expect(screen.getByText('D3 · A · Carried out')).toBeTruthy()
+  expect(screen.queryByText(/Carried out/u)).toBeNull()
   await screen.findByRole('button', { name: 'Archived (1)' })
   expect(b.itemRequests.mock.calls.some(call => JSON.stringify(call[0]) === JSON.stringify({ id: 'dui_3', withArchive: true }))).toBe(true)
   expect(rejections).toEqual([])

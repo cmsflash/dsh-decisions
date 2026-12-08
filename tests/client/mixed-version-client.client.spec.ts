@@ -8,7 +8,7 @@ import { createArchiveSource } from '../../src/client/data/archive.ts'
 import { createActions } from '../../src/client/data/actions.ts'
 import { applyFrame } from '../../src/client/data/catalog.ts'
 import { createThreadBodies } from '../../src/client/data/threads.ts'
-import { shownDecisions } from '../../src/client/decisions/format.ts'
+import { listedDecisions } from '../../src/client/decisions/format.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { DecisionAnswerId } from '../../src/host/types.ts'
@@ -139,14 +139,14 @@ it('keeps a finished decision through a reconnect without resurrecting user-arch
   source.subscribe(() => {})
   const settle = async (): Promise<void> => { await new Promise(resolve => setTimeout(resolve, 20)) }
   await settle()
-  const seen = new Set([decision(1).id, decision(2).id])
   live = [decision(2)]
   frame({ type: 'item', item: summary(1, { state: 'answered', move: 'none', updatedAt: 'later' }) })
   await settle()
-  expect(shownDecisions(source.getSnapshot().view!.items, seen).map(item => item.number)).toEqual([1, 2])
+  expect(source.getSnapshot().view!.items.map(item => item.number)).toEqual([1, 2])
   frame({ type: 'baseline', threads: [threadSummary()], items: [summary(2)] })
   await settle()
-  expect(shownDecisions(source.getSnapshot().view!.items, seen).map(item => item.number)).toEqual([1, 2])
+  expect(source.getSnapshot().view!.items.map(item => item.number)).toEqual([1, 2])
+  expect(listedDecisions(source.getSnapshot().view!.items).map(item => item.number)).toEqual([2])
   expect(source.getSnapshot().view?.items.find(item => item.id === done.id)).toMatchObject({ state: 'answered' })
 })
 

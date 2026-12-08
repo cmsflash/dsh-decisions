@@ -197,7 +197,7 @@ it('gives a piece the margins its blocks have in the middle of a document', () =
 
 it('writes the marker and the inline box in the Markdown body type, with no border or background of their own', () => {
   const plain: [string, string][] = [
-    ['decisions.module.css', '.marker'], ['InlineInput.module.css', '.area'],
+    ['decisions.module.css', '.markerButton'], ['InlineInput.module.css', '.area'],
   ]
   for (const [file, selector] of plain) {
     expect(declared(file, selector), `${file} ${selector}`).toMatch(/font:\s*var\(--dsw-font-markdown-base\)/)

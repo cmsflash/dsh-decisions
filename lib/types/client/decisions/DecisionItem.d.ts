@@ -1,4 +1,4 @@
-/** One decision: the full item while it is open, one line once it is answered. */
+/** One decision: the full item while it is open, one line while its answer can be retracted, then nothing. */
 import { type ReactElement } from 'react';
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
@@ -30,7 +30,8 @@ export interface DecisionItemProps {
  * Render one decision and send what the user does to it.
  * @param props - the decision, its label, the copy, its view state and the requests.
  * @returns the item as the file writes it, with its options as buttons and its two boxes; or, once answered, the one
- * line that retracts the answer on a click and brings the item back as it was.
+ * line that retracts the answer on a click and brings the item back as it was; or nothing once the answer can no
+ * longer be retracted.
  */
 export declare function DecisionItem(props: DecisionItemProps): ReactElement | null;
 //# sourceMappingURL=DecisionItem.d.ts.map

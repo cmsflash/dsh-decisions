@@ -1,4 +1,4 @@
-/** The Decisions view of one thread: its open decisions, and the markers of what the user answered or dropped during the visit. */
+/** The Decisions view of one thread: its open decisions, and the markers of answers that can still be retracted. */
 import { type ComponentType, type ReactElement } from 'react';
 import type { ObservableSnapshot, PropsStore } from '@deepseek-ai/dsh-client-store';
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client';

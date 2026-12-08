@@ -6,13 +6,14 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ItemRecord, ThreadView } from '../../src/host/types.ts'
+import type { DecisionAnswer, ItemRecord, ThreadView } from '../../src/host/types.ts'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { CatalogState, DecisionsActions, ThreadBodiesState, ViewExtensionProps } from '../../src/client/contract.ts'
 import { DecisionsView, type DecisionsViewInjected, type DecisionsViewProps } from '../../src/client/decisions/DecisionsView.tsx'
 import css from '../../src/client/decisions/decisions.module.css'
-import { formatTime, listedDecisions, standingAnswer } from '../../src/client/decisions/format.ts'
+import { formatTime, listedDecisions } from '../../src/client/decisions/format.ts'
+import { standingAnswer } from '../../src/client/decisions/marker-state.ts'
 import { mountDecisionsArea } from '../../src/client/decisions/mount.ts'
 import { createDecisionsViewStore } from '../../src/client/decisions/view-store.ts'
 import { createViewExtensions } from '../../src/client/extensions.ts'
@@ -66,15 +67,18 @@ it('formats a time with the zone, and the year only when it is not the current o
   expect(formatTime(new Date().toISOString())).not.toMatch(/\b20\d\d\b/u)
 })
 
-it('lists open decisions and answered ones still in progress, most urgent first, then by number', () => {
+it('lists open decisions and answered ones the user can still retract, most urgent first, then by number', () => {
+  const given: DecisionAnswer = { id: 'dua_1' as never, at: 'x', words: 'A', options: ['A'], revision: 1, givenIn: 'view' }
   const items: ItemRecord[] = [
     decision(1), decision(2, { urgency: { tier: 'low' } }), decision(3, { urgency: { tier: 'now' } }),
-    decision(4, { state: 'answered' }), decision(5, { state: 'answered', consequence: { status: 'acting', text: 'x', at: 'x' } }),
-    decision(6, { state: 'answered', consequence: { status: 'done', text: 'x', at: 'x' } }),
+    decision(4, { state: 'answered', answers: [given] }),
+    decision(5, { state: 'answered', answers: [given], consequence: { status: 'acting', text: 'x', at: 'x' } }),
+    decision(6, { state: 'answered', answers: [given], consequence: { status: 'done', text: 'x', at: 'x' } }),
+    decision(10, { state: 'answered', answers: [{ ...given, cancel: { at: 'x', kind: 'too_late' } }] }),
     decision(7, { state: 'dropped' }), decision(8, { state: 'closed' }),
     { kind: 'log', id: 'dui_9' as never, sessionId: SID, number: 9, entryKind: 'call', title: 'x', text: 'x', at: 'x', loggedAt: 'x' },
   ]
-  expect(listedDecisions(items).map(item => item.number)).toEqual([3, 2, 1, 4, 5])
+  expect(listedDecisions(items).map(item => item.number)).toEqual([3, 2, 1, 4])
 })
 
 it('shows the thread\'s own open-decision count as a plain body paragraph and updates it live', () => {
@@ -272,7 +276,6 @@ it('shrinks an answered decision to one line', () => {
     decision(8, { state: 'answered', answers: [answer({ words: 'A + B', options: ['A', 'B'] })] }),
     decision(9, { state: 'answered', answers: [answer({ words: 'Use GitHub', options: [] })] }),
     decision(10, { state: 'answered', answers: [answer({ words: long, options: [] })] }),
-    decision(11, { state: 'answered', answers: [] }),
   )))
   const line = (label: string): HTMLElement => document.querySelector<HTMLElement>(`[data-decision="${label}"]`)!
   expect(line('D7').textContent).toBe('D7 · A')
@@ -282,7 +285,6 @@ it('shrinks an answered decision to one line', () => {
   expect(line('D8').textContent).toBe('D8 · A, B')
   expect(line('D9').textContent).toBe('D9 · "Use GitHub"')
   expect(line('D10').textContent).toBe(`D10 · "${long.slice(0, 40)}…"`)
-  expect(within(line('D11')).getByRole('heading', { level: 2, name: 'D11. Decision 11' })).toBeTruthy()
 })
 
 it('shows every item in full: a plain heading that is no button, no fold, and no placeholder for items further down', () => {

@@ -10,7 +10,7 @@ import type {
 import type { ArchiveListState, ArchiveScope } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
 import { markerText } from '../decisions/AnswerMarker.tsx'
-import { markerOf } from '../decisions/marker-state.ts'
+import { standingAnswer } from '../decisions/marker-state.ts'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { ArchivedFollowUps } from './ArchivedFollowUps.tsx'
@@ -65,7 +65,7 @@ function DecisionBody({ record, label, t, labels }: {
   const words = useMemo(() => decisionWords(t), [t])
   const written = decisionMarkdown(record, label, words)
   const answered = answeredEntries(record.followUps)
-  const marker = markerOf(record)
+  const answer = record.state === 'answered' ? standingAnswer(record) : undefined
   return (
     <>
       <ItemMarkdown labels={labels} headed text={joined([
@@ -75,7 +75,7 @@ function DecisionBody({ record, label, t, labels }: {
         written.recommendation,
       ])} />
       <ArchivedFollowUps item={record} label={label} t={t} labels={labels} />
-      {marker.kind !== 'open' && <div className={css.answerLine}>{markerText(marker, label, t)}</div>}
+      {answer !== undefined && <div className={css.answerLine}>{markerText(answer, label, t, record.consequence?.text)}</div>}
     </>
   )
 }

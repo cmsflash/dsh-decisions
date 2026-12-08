@@ -1,4 +1,4 @@
-/** One decision: the full item while it is open, one line once it is answered. */
+/** One decision: the full item while it is open, one line while its answer can be retracted, then nothing. */
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -52,7 +52,8 @@ export interface DecisionItemProps {
  * Render one decision and send what the user does to it.
  * @param props - the decision, its label, the copy, its view state and the requests.
  * @returns the item as the file writes it, with its options as buttons and its two boxes; or, once answered, the one
- * line that retracts the answer on a click and brings the item back as it was.
+ * line that retracts the answer on a click and brings the item back as it was; or nothing once the answer can no
+ * longer be retracted.
  */
 export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const { item, label, t, ui, labels } = props
@@ -93,10 +94,10 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
     <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
       data-archivable={props.requests.archiveSupported && props.threadArchived !== true && state === 'open' ? '' : undefined}>{children}{notice}</article>
   )
-  if (archived) return null
-  if (marker.kind !== 'open') {
+  if (archived || marker.kind === 'settled') return null
+  if (marker.kind === 'answered') {
     return shell('answered', (
-      <AnswerMarker marker={marker} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
+      <AnswerMarker answer={marker.answer} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
     ))
   }
   const sent = (): void => {

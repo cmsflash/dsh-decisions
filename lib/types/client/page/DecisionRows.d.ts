@@ -17,7 +17,8 @@ export declare function ExpandedDecision(props: ExpandedDecisionProps): ReactEle
 /**
  * Render one collapsible summary row on the global Decisions page.
  * @param props - summary, its thread, and the shared item face.
- * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's place.
+ * @returns the row and, while expanded, its complete item; once the item is answered, its marker alone, in the row's
+ * place, until the answer can no longer be retracted.
  */
 export declare function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement | null;
 /**

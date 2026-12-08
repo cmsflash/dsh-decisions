@@ -1,6 +1,7 @@
 /** What the Decisions view derives from a stored decision: order, state lines and times. */
-import type { DecisionAnswer, DecisionRecord, Instant, ItemRecord } from '../../host/types.ts'
+import type { DecisionRecord, Instant, ItemRecord } from '../../host/types.ts'
 import { urgencyRank } from '../data/catalog.ts'
+import { markerOf } from './marker-state.ts'
 
 /** Where and when a time is shown; absent fields follow the browser. */
 export interface TimeFormat {
@@ -39,43 +40,22 @@ export function formatCommentDate(date: string, format: TimeFormat = {}): string
 /**
  * Pick the decisions the view lists.
  * @param items - every item body of the thread.
- * @returns open decisions and answered ones the thread has not finished acting on, most urgent first, then by number.
+ * @returns open decisions and answered ones whose answer can still be retracted, most urgent first, then by number.
  */
 export function listedDecisions(items: readonly ItemRecord[]): DecisionRecord[] {
   return items
     .filter((item): item is DecisionRecord => item.kind === 'decision'
-      && (item.state === 'open' || (item.state === 'answered' && item.consequence?.status !== 'done')))
+      && (item.state === 'open' || markerOf(item).kind === 'answered'))
     .sort((a, b) => urgencyRank(a.urgency?.tier) - urgencyRank(b.urgency?.tier) || a.number - b.number)
 }
 
 /**
- * Find the answer in force.
- * @param item - the decision.
- * @returns the latest answer the user has not cancelled, if any.
- */
-export function standingAnswer(item: DecisionRecord): DecisionAnswer | undefined {
-  return item.answers.findLast(answer => answer.cancel === undefined || answer.cancel.kind === 'too_late')
-}
-
-/**
- * Tell whether a decision stays where the visit showed it although it is no longer open.
+ * Tell whether a global-page row stays where the visit showed it although it is no longer open.
  * @param item - the decision, or its catalog row.
  * @param seen - ids of the decisions already shown during the visit.
- * @returns whether it was shown and has since been answered; its place then holds the marker. A dropped item leaves.
+ * @returns whether it was shown and has since been answered; its place then holds the marker until the answer can no
+ * longer be retracted. A dropped item leaves.
  */
 export function keepsItsPlace(item: { readonly id: string; readonly state: string }, seen: ReadonlySet<string>): boolean {
   return seen.has(item.id) && item.state === 'answered'
-}
-
-/**
- * Pick the decisions a visit to the view shows.
- * @param items - every item body of the thread.
- * @param seen - ids of the decisions already shown during the visit.
- * @returns the listed decisions, and those shown earlier that were since answered to the end, in the same order.
- */
-export function shownDecisions(items: readonly ItemRecord[], seen: ReadonlySet<string>): DecisionRecord[] {
-  const listed = new Set(listedDecisions(items).map(item => item.id))
-  return items
-    .filter((item): item is DecisionRecord => item.kind === 'decision' && (listed.has(item.id) || keepsItsPlace(item, seen)))
-    .sort((a, b) => urgencyRank(a.urgency?.tier) - urgencyRank(b.urgency?.tier) || a.number - b.number)
 }
