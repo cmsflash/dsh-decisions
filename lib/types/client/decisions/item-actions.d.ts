@@ -1,5 +1,6 @@
 /** The requests one decision sends, and how each outcome changes what the item shows. */
-import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts';
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { AttachedImage, DecisionAnswerId, DecisionRecord } from '../../host/types.ts';
 import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx';
 import type { DecisionsActions } from '../contract.ts';
 import type { ItemUi } from './view-store.ts';
@@ -10,14 +11,16 @@ export interface ItemActionDeps {
     readonly from: 'view' | 'page';
     /** Change the item's view state. */
     readonly onUi: (patch: Partial<ItemUi>) => void;
+    /** The copy, for failures the Host explains. */
+    readonly t: TranslateNS<'decisions'>;
 }
 /** The operations of one decision. Each settles once the item's view state says what happened. */
 export interface ItemOperations {
     answerOption(letter: string): Promise<void>;
     /** @returns whether the answer was recorded, so the box may be cleared. */
-    answerText(text: string): Promise<boolean>;
+    answerText(text: string, images: readonly AttachedImage[]): Promise<boolean>;
     /** @returns whether the question was recorded. */
-    followUp(text: string): Promise<boolean>;
+    followUp(text: string, images: readonly AttachedImage[]): Promise<boolean>;
     /** Retract an answer; the item is drawn from the record the Host returns, whatever the Host did about the thread. */
     retract(answerId: DecisionAnswerId): Promise<void>;
     /** Archive an open item without creating a marker. */

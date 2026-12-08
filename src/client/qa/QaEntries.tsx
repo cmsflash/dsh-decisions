@@ -2,10 +2,11 @@
 import { useMemo, type ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { familyMarkdown, joined } from '../../host/markdown.ts'
+import { familyMarkdown } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { EntryText } from '../shared/images.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './qa.module.css'
 
@@ -58,7 +59,8 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
                 onArchive={() => props.archiveEntry!.run(entry.index, entryLabel)}
                 onEmpty={props.archiveEntry!.onEmpty} />
             )}
-            <ItemMarkdown text={joined([entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined])} labels={props.labels} />
+            <EntryText question={entry.question} images={source.images} sessionId={props.item.sessionId} labels={props.labels}
+              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
           </section>
         )
       })}

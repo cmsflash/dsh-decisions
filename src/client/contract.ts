@@ -14,6 +14,7 @@ import type {
   QaFamilyRecord, RestoreRequest,
   QuestionResult, ThreadSummary, ThreadView,
 } from '../host/types.ts'
+import type { ImageSupport } from './data/images.ts'
 
 /** Ids of the two conversation views. */
 export type DecisionsViewId = 'decisions' | 'qa'
@@ -99,6 +100,8 @@ export interface ArchiveSource {
 
 /** One function per request; each returns the request's `RemoteResult`. */
 export interface DecisionsActions {
+  /** Attaching and showing images; absent where the views run without the application's services. */
+  readonly images?: ImageSupport | undefined
   /** Whether this Host implements the new archive requests. Older Hosts keep the old UI unchanged. */
   readonly archiveSupported: boolean
   readonly archivedSupported: boolean

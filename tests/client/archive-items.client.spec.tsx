@@ -123,6 +123,22 @@ it('renders a done decision as the same read-only document with its carried-out 
   expect(row.querySelector('h2')).toBeNull()
 })
 
+it('splits a done decision around the follow-ups that carry images, and keeps their order and answers', () => {
+  const image = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 1, width: 1, height: 1 } as never
+  const record = archivedDecision(1, {
+    state: 'answered', answers: [answer()],
+    followUps: [followUp(1, { answer: 'Two hours.', answeredAt: '2026-12-02T09:00:00.000Z', images: [image] }), followUp(2)],
+    archivedReason: 'done',
+  })
+  bench(archiveState({ total: 1, status: 'ready', items: [record] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  const row = document.querySelector<HTMLElement>('[data-archive-item="dui_1"]')!
+  fireEvent.click(within(row).getByRole('button', { name: 'D1. Decision 1' }))
+  const text = [...row.querySelectorAll('p')].map(paragraph => paragraph.textContent)
+  expect(text.findIndex(line => line?.startsWith('A. Two hours.'))).toBeGreaterThan(text.findIndex(line => line === 'Follow-ups.'))
+  expect(text.at(-1)).toMatch(/^Recommendation\./u)
+})
+
 it.each(['closed', 'dropped', 'user'] as const)('writes the short %s archive reason in the configured time format', archivedReason => {
   const record = archivedDecision(2, { archivedReason })
   bench(archiveState({ total: 1, status: 'ready', items: [record] }))

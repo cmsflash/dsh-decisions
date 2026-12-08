@@ -5,7 +5,7 @@
 import type { ReactElement } from 'react';
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
-import type { DecisionRecord } from '../../host/types.ts';
+import type { AttachedImage, DecisionRecord } from '../../host/types.ts';
 /** Props of the option list. */
 export interface OptionListProps {
     readonly item: DecisionRecord;
@@ -16,7 +16,10 @@ export interface OptionListProps {
     readonly onOption: (letter: string) => void;
     readonly draft: string;
     readonly onDraft: (value: string) => void;
-    readonly onText: (text: string) => void;
+    /** Storage suffix of the box's saved images. */
+    readonly imagesKey: string;
+    /** Resolves whether the answer was recorded. */
+    readonly onText: (text: string, images: readonly AttachedImage[]) => Promise<boolean>;
 }
 /**
  * Render the options of a decision.

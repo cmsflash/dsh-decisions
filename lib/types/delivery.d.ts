@@ -68,6 +68,11 @@ export declare class Delivery {
      * @returns `sent` once the thread's inbox holds the message; a hand-over that fails is a `decisions/not-delivered` error.
      */
     ask(request: AskRequest): Promise<AskResult>;
+    private attachments;
+    /** Refuse images the thread's message could not carry, so that a recorded message is not refused on delivery. */
+    private checkImages;
+    /** @returns the thread's current model when it is known not to read images. */
+    private textOnlyModel;
     private ready;
     private conversation;
     private decision;
@@ -83,6 +88,8 @@ export declare class Delivery {
     /** Stages only move forward, except that a lost message returns to `recorded`. */
     private advance;
     private deliver;
+    /** Prompt admission takes image bytes, not stored references; it stores them again under the same content address. */
+    private encoded;
     private resolve;
     /** A failed delivery leaves the message `recorded` and is tried again in the background. */
     private send;

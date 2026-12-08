@@ -9,6 +9,7 @@ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-s
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, QaFamilyRecord, RestoreRequest, QuestionResult, ThreadSummary, ThreadView } from '../host/types.ts';
+import type { ImageSupport } from './data/images.ts';
 /** Ids of the two conversation views. */
 export type DecisionsViewId = 'decisions' | 'qa';
 /** Tab order of the two views: after Chat, before Trajectory (10). */
@@ -83,6 +84,8 @@ export interface ArchiveSource {
 }
 /** One function per request; each returns the request's `RemoteResult`. */
 export interface DecisionsActions {
+    /** Attaching and showing images; absent where the views run without the application's services. */
+    readonly images?: ImageSupport | undefined;
     /** Whether this Host implements the new archive requests. Older Hosts keep the old UI unchanged. */
     readonly archiveSupported: boolean;
     readonly archivedSupported: boolean;

@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '../../host/remote-contribution.ts'
 import type { DecisionsActions } from '../contract.ts'
+import { createImageSupport } from './images.ts'
 
 /**
  * Bind the view actions to the `decisions` Remote.
@@ -14,6 +15,7 @@ export function createActions(ctx: Context): DecisionsActions {
   let archiveSupported = false
   let archivedSupported = false
   return {
+    images: createImageSupport(ctx),
     get archiveSupported() { return archiveSupported },
     set archiveSupported(value) { archiveSupported = value },
     get archivedSupported() { return archivedSupported },

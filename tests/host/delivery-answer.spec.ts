@@ -111,7 +111,7 @@ it('refuses a malformed request before anything is recorded', async () => {
     .rejects.toMatchObject({ ...bad, message: `The item ${logged.id} is a logged call, not a decision or a question.` })
   for (const request of [{}, { option: 'A', text: 'and more' }, { text: '   ' }]) {
     await expect(f.service.answer({ itemId: item.id, revision: 1, from: 'view', ...request }))
-      .rejects.toMatchObject({ ...bad, message: 'Give either option or text, and not an empty text.' })
+      .rejects.toMatchObject({ ...bad, message: 'Give either option or text, and not an empty text; images go with text only.' })
   }
   await expect(f.service.answer({ itemId: item.id, revision: 1, option: 'C', from: 'view' }))
     .rejects.toMatchObject({ ...bad, message: 'D1 has no option C.' })

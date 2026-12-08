@@ -6,6 +6,7 @@ import { verbatim } from '../../host/markdown.ts'
 import type { ItemRecord, QaFamilyRecord } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
 import type { DecisionsViewInjected } from '../decisions/DecisionsView.tsx'
+import { ImagesProvider } from '../shared/images.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { liveQuestions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
@@ -111,17 +112,19 @@ export function QaView(props: QaViewProps): ReactElement {
     )
   }
   return (
-    <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
-      <div ref={archiveFocus.root} className={css.root} data-qa-view="">
-        <div className={css.scroll}>
-          <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
-            {extensionToolbar}
-            {stale && <div className={css.chrome}><div className={css.notice} role="status">{t('qa.stale')}</div></div>}
-            {list()}
-            <div className={css.chrome}>{panels.map(({ id, value: Panel }) => <Panel key={id} sessionId={sessionId} view="qa" />)}</div>
+    <ImagesProvider support={requests.images} t={t}>
+      <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
+        <div ref={archiveFocus.root} className={css.root} data-qa-view="">
+          <div className={css.scroll}>
+            <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
+              {extensionToolbar}
+              {stale && <div className={css.chrome}><div className={css.notice} role="status">{t('qa.stale')}</div></div>}
+              {list()}
+              <div className={css.chrome}>{panels.map(({ id, value: Panel }) => <Panel key={id} sessionId={sessionId} view="qa" />)}</div>
+            </div>
           </div>
         </div>
-      </div>
-    </ItemMarkdownScope>
+      </ItemMarkdownScope>
+    </ImagesProvider>
   )
 }

@@ -2,6 +2,7 @@
    so the line is exactly as tall as a line of text. */
 .box {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 8px;
   min-width: 0;

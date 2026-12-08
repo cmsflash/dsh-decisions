@@ -1,7 +1,7 @@
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { Domain } from '@deepseek-ai/dsh-storage-domain';
 import { type decisionsDomain } from './spec.ts';
-import type { Actor, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, CloseReason, DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord, Delivery, GivenIn, ImportRequest, ImportResult, Instant, ItemLinks, ItemRecord, LogEntryRecord, QaEntry, QaFamilyRecord, ThreadNotice, ThreadRecord } from './types.ts';
+import type { Actor, ArchiveCountRequest, ArchiveCounts, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, AttachedImage, CloseReason, DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord, Delivery, GivenIn, ImportRequest, ImportResult, Instant, ItemLinks, ItemRecord, LogEntryRecord, QaEntry, QaFamilyRecord, ThreadNotice, ThreadRecord } from './types.ts';
 /** Decision content as a thread gives it: the store letters the options. */
 export interface DecisionContentInput extends Omit<DecisionContent, 'options'> {
     readonly options: readonly Omit<DecisionOption, 'letter'>[];
@@ -18,6 +18,7 @@ export interface DecisionExtraInput {
 /** One answer to record. */
 export interface AnswerInput {
     readonly words: string;
+    readonly images?: readonly AttachedImage[];
     readonly options: readonly string[];
     /** The revision the answer was given against; when given and stale, the answer is refused. */
     readonly revision?: number;
@@ -39,6 +40,7 @@ export interface DropSaid {
 /** One question to record: a new family, or a follow-up under an item. */
 export interface QuestionInput {
     readonly question: string;
+    readonly images?: readonly AttachedImage[];
     /** When the user asked; defaults to now. */
     readonly askedAt?: Instant;
     readonly askedIn: GivenIn;

@@ -9,6 +9,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   AreaDeps, ArchiveListState, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps,
 } from '../contract.ts'
+import { ImagesProvider } from '../shared/images.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { listedOpenDecisions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
@@ -160,23 +161,25 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
     openFile: props.openFileThread, openExternalLink: props.openExternalLink, t,
   }
   return (
-    <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
-      <div ref={archiveFocus.root} className={css.root} data-decisions-view="">
-        <div className={css.scroll}>
-          <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
-            {toolbar.length > 0 && (
-              <div className={`${css.chrome} ${css.toolbar}`}>
-                {toolbar.map(({ id, value: Control }) => <Control key={id} sessionId={sessionId} view="decisions" runtime={runtime} />)}
+    <ImagesProvider support={requests.images} t={t}>
+      <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
+        <div ref={archiveFocus.root} className={css.root} data-decisions-view="">
+          <div className={css.scroll}>
+            <div className={css.column} data-titled={title === '' ? undefined : ''} data-title-hover={titleHover ? 'true' : undefined}>
+              {toolbar.length > 0 && (
+                <div className={`${css.chrome} ${css.toolbar}`}>
+                  {toolbar.map(({ id, value: Control }) => <Control key={id} sessionId={sessionId} view="decisions" runtime={runtime} />)}
+                </div>
+              )}
+              {stale && <div className={css.chrome}><div className={css.notice} role="status">{t('decisions.stale')}</div></div>}
+              {list()}
+              <div className={css.chrome}>
+                {panels.map(({ id, value: Panel }) => <Panel key={id} sessionId={sessionId} view="decisions" runtime={runtime} />)}
               </div>
-            )}
-            {stale && <div className={css.chrome}><div className={css.notice} role="status">{t('decisions.stale')}</div></div>}
-            {list()}
-            <div className={css.chrome}>
-              {panels.map(({ id, value: Panel }) => <Panel key={id} sessionId={sessionId} view="decisions" runtime={runtime} />)}
             </div>
           </div>
         </div>
-      </div>
-    </ItemMarkdownScope>
+      </ItemMarkdownScope>
+    </ImagesProvider>
   )
 }

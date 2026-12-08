@@ -122,7 +122,7 @@ it('migrates the committed version-1 fixture without changing its fields, then c
   const { root, live } = await copied(fixture)
   const first = await open(root, live)
   expect(first.domain.name).toBe('decisions')
-  expect(decisionsDomain).toMatchObject({ version: 2, compatibleVersions: [1], layout: 'per-record' })
+  expect(decisionsDomain).toMatchObject({ version: 3, compatibleVersions: [1, 2], layout: 'per-record' })
   expect(first.domain.table('threads').size).toBe(25)
   expect(first.domain.table('items').size).toBe(66)
   expect(first.domain.table('archive').size).toBe(19)
@@ -144,7 +144,7 @@ it('migrates the committed version-1 fixture without changing its fields, then c
       : archived.history.findLast(entry => entry.what === what && entry.entryIndex === undefined)?.at ?? START
     expect(archivedAt).toBe(expectedAt)
     const written = JSON.parse(await readFile(path.join(root, 'decisions', 'archive', `${archived.id}.json`), 'utf8')) as { version: number; record: unknown }
-    expect(written.version).toBe(2)
+    expect(written.version).toBe(3)
     expect(written.record).toEqual(archived)
   }
   for (const table of ['threads', 'items'] as const) {

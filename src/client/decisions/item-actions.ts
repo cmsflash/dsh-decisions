@@ -1,8 +1,10 @@
 /** The requests one decision sends, and how each outcome changes what the item shows. */
-import type { DecisionAnswerId, DecisionRecord } from '../../host/types.ts'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { AttachedImage, DecisionAnswerId, DecisionRecord } from '../../host/types.ts'
 import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import type { DecisionsActions } from '../contract.ts'
 import { browserTimeZone } from '../shared/timeZone.ts'
+import { sendFailureText } from '../shared/images.tsx'
 import type { ItemUi } from './view-store.ts'
 import { archiveFailureCode } from '../shared/archive-failure.ts'
 
@@ -13,15 +15,17 @@ export interface ItemActionDeps {
   readonly from: 'view' | 'page'
   /** Change the item's view state. */
   readonly onUi: (patch: Partial<ItemUi>) => void
+  /** The copy, for failures the Host explains. */
+  readonly t: TranslateNS<'decisions'>
 }
 
 /** The operations of one decision. Each settles once the item's view state says what happened. */
 export interface ItemOperations {
   answerOption(letter: string): Promise<void>
   /** @returns whether the answer was recorded, so the box may be cleared. */
-  answerText(text: string): Promise<boolean>
+  answerText(text: string, images: readonly AttachedImage[]): Promise<boolean>
   /** @returns whether the question was recorded. */
-  followUp(text: string): Promise<boolean>
+  followUp(text: string, images: readonly AttachedImage[]): Promise<boolean>
   /** Retract an answer; the item is drawn from the record the Host returns, whatever the Host did about the thread. */
   retract(answerId: DecisionAnswerId): Promise<void>
   /** Archive an open item without creating a marker. */
@@ -40,11 +44,11 @@ export interface ItemOperations {
  */
 export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): ItemOperations {
   const { actions, from, onUi } = deps
-  const answer = async (pending: string, choice: { option: string } | { text: string }): Promise<boolean> => {
-    onUi({ pending, notice: null })
+  const answer = async (pending: string, choice: { option: string } | { text: string; images?: readonly AttachedImage[] }): Promise<boolean> => {
+    onUi({ pending, notice: null, noticeText: undefined })
     const result = await actions.answer({ itemId: item.id, revision: item.revision, from, clientTimeZone: browserTimeZone(), ...choice })
     if (!result.ok) {
-      onUi({ pending: null, notice: 'failed' })
+      onUi({ pending: null, notice: 'failed', noticeText: sendFailureText(result.error, deps.t) })
       return false
     }
     const { outcome } = result.value
@@ -53,12 +57,14 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
   }
   return {
     answerOption: async (letter) => { await answer(`option:${letter}`, { option: letter }) },
-    answerText: text => answer('text', { text }),
-    followUp: async (text) => {
-      onUi({ pending: 'followUp', notice: null })
-      const result = await actions.followUp({ itemId: item.id, text, from, clientTimeZone: browserTimeZone() })
+    answerText: (text, images) => answer('text', { text, ...images.length === 0 ? {} : { images } }),
+    followUp: async (text, images) => {
+      onUi({ pending: 'followUp', notice: null, noticeText: undefined })
+      const result = await actions.followUp({
+        itemId: item.id, text, ...images.length === 0 ? {} : { images }, from, clientTimeZone: browserTimeZone(),
+      })
       if (!result.ok) {
-        onUi({ pending: null, notice: 'failed' })
+        onUi({ pending: null, notice: 'failed', noticeText: sendFailureText(result.error, deps.t) })
         return false
       }
       const { outcome } = result.value

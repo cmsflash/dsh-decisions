@@ -1,4 +1,4 @@
-import type { DecisionRecord, Instant, ItemRecord, QaEntry, ThreadRecord } from './types.ts';
+import type { AttachedImage, DecisionRecord, Instant, ItemRecord, QaEntry, ThreadRecord } from './types.ts';
 /**
  * Quote the user's words on one line.
  * @param words - the words, verbatim.
@@ -18,6 +18,12 @@ export declare function optionsPhrase(options: readonly string[]): string;
  * @returns for example `answered Nov 28, 9:14 PM PST: "B, and restack"`.
  */
 export declare function describeState(item: DecisionRecord, timeZone: string): string;
+/**
+ * Count the images the user attached.
+ * @param images - the images, when any were attached.
+ * @returns ` [1 image attached]`, ` [3 images attached]`, or an empty string.
+ */
+export declare function imagesNote(images: readonly AttachedImage[] | undefined): string;
 /**
  * Name where one question was relayed from, for the parenthesis after its label.
  * @param origin - the thread and label, when the question was relayed.

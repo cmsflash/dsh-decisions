@@ -19,6 +19,7 @@ import { swallowClicks } from '../shared/swallowClicks.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { answeredEntries, decisionWords } from '../shared/words.ts'
+import { EntryText, ImageStrip, withImages } from '../shared/images.tsx'
 import css from './archive.module.css'
 import { EMPTY } from './state.ts'
 
@@ -68,14 +69,32 @@ function DecisionBody({ record, label, t, labels }: {
   const answer = record.state === 'answered' ? standingAnswer(record) : undefined
   return (
     <>
-      <ItemMarkdown labels={labels} headed text={joined([
-        written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
-        written.followUps.length === 0 ? undefined : written.followUpsLabel,
-        ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, record.followUps.find(source => source.index === entry.index)!) : undefined]),
-        written.recommendation,
-      ])} />
+      {withImages(record.followUps) ? (
+        <>
+          <ItemMarkdown labels={labels} headed text={joined([
+            written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
+            written.followUpsLabel,
+          ])} />
+          {written.followUps.map((entry) => {
+            const source = record.followUps.find(candidate => candidate.index === entry.index)!
+            return (
+              <EntryText key={entry.index} question={entry.question} images={source.images} sessionId={record.sessionId} labels={labels}
+                answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
+            )
+          })}
+          <ItemMarkdown labels={labels} text={written.recommendation} />
+        </>
+      ) : (
+        <ItemMarkdown labels={labels} headed text={joined([
+          written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
+          written.followUps.length === 0 ? undefined : written.followUpsLabel,
+          ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, record.followUps.find(source => source.index === entry.index)!) : undefined]),
+          written.recommendation,
+        ])} />
+      )}
       <ArchivedFollowUps item={record} label={label} t={t} labels={labels} />
       {answer !== undefined && <div className={css.answerLine}>{markerText(answer, label, t, record.consequence?.text)}</div>}
+      {answer !== undefined && <ImageStrip sessionId={record.sessionId} images={answer.images} />}
     </>
   )
 }

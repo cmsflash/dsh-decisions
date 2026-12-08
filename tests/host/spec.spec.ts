@@ -78,7 +78,7 @@ it('rejects an unknown kind, an id that is not a file-safe key, a time without m
 
 it('stores one file per record and moves an invalid record aside instead of failing to open', () => {
   expect(decisionsDomain).toMatchObject({
-    name: 'decisions', version: 2, compatibleVersions: [1], layout: 'per-record', invalidRecords: 'backup-and-skip',
+    name: 'decisions', version: 3, compatibleVersions: [1, 2], layout: 'per-record', invalidRecords: 'backup-and-skip',
   })
   expect(Object.keys(decisionsDomain.tables)).toEqual(['threads', 'items', 'archive'])
 })

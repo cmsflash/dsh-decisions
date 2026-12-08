@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { readDraft, writeDraft } from '../../src/client/shared/drafts.ts'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { InlineInput } from '../../src/client/shared/InlineInput.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../../src/client/shared/ItemMarkdown.tsx'
 import itemMarkdownCss from '../../src/client/shared/ItemMarkdown.module.css'
@@ -43,8 +44,8 @@ it('renders a piece in the block that carries a mid-document block\'s margins, i
   expect(heading.closest('[data-item-document]')!.className).toBe(itemMarkdownCss.document)
 })
 
-function input(onSend: (text: string) => Promise<void>, draftKey = 'test.inline') {
-  const rendered = render(<InlineInput draftKey={draftKey} placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
+function input(onSend: (text: string, images: readonly unknown[]) => Promise<void>, draftKey = 'test.inline') {
+  const rendered = render(<InlineInput draftKey={draftKey} sessionId={SessionId('thread')} placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
   return {
     rendered,
     box: screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ask a follow-up…' }),
@@ -68,7 +69,7 @@ it('sends the trimmed text on Enter, is disabled while the send is pending, and 
   fireEvent.keyDown(box, { key: 'Enter', keyCode: 229 })
   expect(onSend).not.toHaveBeenCalled()
   fireEvent.keyDown(box, { key: 'Enter' })
-  expect(onSend).toHaveBeenCalledExactlyOnceWith('why B?')
+  expect(onSend).toHaveBeenCalledExactlyOnceWith('why B?', [])
   expect(box.disabled).toBe(true)
   expect(button.disabled).toBe(true)
   fireEvent.click(button)
@@ -83,7 +84,7 @@ it('sends from the button, and keeps the text when the send fails', async () => 
   const { box, button } = input(onSend)
   fireEvent.change(box, { target: { value: 'try' } })
   await act(async () => { fireEvent.click(button); await Promise.resolve() })
-  expect(onSend).toHaveBeenCalledExactlyOnceWith('try')
+  expect(onSend).toHaveBeenCalledExactlyOnceWith('try', [])
   await vi.waitFor(() => { expect(box.disabled).toBe(false) })
   expect(box.value).toBe('try')
 })
@@ -107,7 +108,7 @@ it('restores unsent text after remount, switches text when draftKey changes, and
   const onSend = vi.fn(async () => {})
   const first = input(onSend, 'qa.1')
   fireEvent.change(first.box, { target: { value: 'saved on q1' } })
-  first.rendered.rerender(<InlineInput draftKey="qa.2" placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
+  first.rendered.rerender(<InlineInput draftKey="qa.2" sessionId={SessionId('thread')} placeholder="Ask a follow-up…" sendLabel="Send" onSend={onSend} />)
   expect(first.box.value).toBe('')
   fireEvent.change(first.box, { target: { value: 'saved on q2' } })
   first.rendered.unmount()

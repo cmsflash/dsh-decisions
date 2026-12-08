@@ -18,7 +18,7 @@ it('sends each request to its Remote method and returns the result as given', as
     if (typeof action !== 'function') throw new Error(`no action ${name}`)
     return await Reflect.apply(action, actions, [request])
   }
-  expect(Object.keys(actions)).toEqual(['archiveSupported', 'archivedSupported', ...methods])
+  expect(Object.keys(actions)).toEqual(['images', 'archiveSupported', 'archivedSupported', ...methods])
   expect(actions.archiveSupported).toBe(false)
   expect(actions.archivedSupported).toBe(false)
   const stop = createArchiveSource(ctx, createCatalogSource(ctx), actions).start()

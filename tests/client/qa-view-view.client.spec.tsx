@@ -30,7 +30,7 @@ const ready = (view: ThreadView): ThreadBodiesState => ({ status: 'ready', view 
 const thread = (...items: ItemRecord[]): ThreadView => ({ thread: threadSummary(), items })
 
 function bench(
-  initial: ThreadBodiesState, catalogStatus: CatalogState['status'] = 'ready',
+  initial: ThreadBodiesState, catalogStatus: CatalogState['status'] = 'ready', images?: DecisionsActions['images'],
 ) {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
   const bodies = createSnapshotStore(initial)
@@ -42,7 +42,7 @@ function bench(
   const refresh = vi.fn()
   const openFile = vi.fn()
   const openExternalLink = vi.fn()
-  const requests = { markSeen, followUp }
+  const requests = { markSeen, followUp, images }
   const workspaces = createSnapshotStore<WorkspaceSnapshot>({ items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null })
   const props = {
     t, sessionId: SID, refresh, openExternalLink, openFile, requests,
@@ -161,6 +161,19 @@ it('sends a follow-up and clears its box only after it is recorded', async () =>
   fireEvent.change(input, { target: { value: 'Second?' } })
   fireEvent.keyDown(input, { key: 'Enter' })
   await vi.waitFor(() => { expect(input).toHaveProperty('value', '') })
+})
+
+it('sends a follow-up with its saved images, and says when the thread\'s model cannot read them', async () => {
+  const item = qaFamily(1)
+  const image = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 1, width: 1, height: 1 }
+  localStorage.setItem(`dsh.decisions.draft.v1.qa.followUp.${item.id}.images`, JSON.stringify([image]))
+  const b = bench(ready(thread(item)), 'ready', { upload: vi.fn(), load: vi.fn(async () => 'blob:a') })
+  b.followUp.mockResolvedValueOnce({ ok: false, error: { code: 'decisions/images-unreadable', message: 'no', details: { model: 'flash' } } } as never)
+  const input = screen.getByRole('textbox', { name: 'Follow up on Q1…' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await vi.waitFor(() => { expect(b.followUp).toHaveBeenCalledExactlyOnceWith({ itemId: item.id, text: '', images: [image], from: 'view', clientTimeZone: browserTimeZone() }) })
+  expect((await screen.findByRole('alert')).textContent).toContain('flash')
+  localStorage.clear()
 })
 
 it('keeps a failed follow-up and names an archived thread or a general failure', async () => {

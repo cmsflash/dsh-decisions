@@ -146,6 +146,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -204,6 +221,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -351,6 +385,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -472,6 +523,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -530,6 +598,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -684,6 +769,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -817,6 +919,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -875,6 +994,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -1022,6 +1158,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -1143,6 +1296,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -1201,6 +1371,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -1355,6 +1542,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -1488,6 +1692,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -1546,6 +1767,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -1693,6 +1931,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -1818,6 +2073,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -1876,6 +2148,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -2023,6 +2312,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -2081,6 +2387,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -2228,6 +2551,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -2286,6 +2626,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -2433,6 +2790,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -2491,6 +2865,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -2644,6 +3035,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -2702,6 +3110,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -2851,6 +3276,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -2909,6 +3351,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -3056,6 +3515,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -3163,6 +3639,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -3221,6 +3714,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -3368,6 +3878,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -3475,6 +4002,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -3533,6 +4077,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -3680,6 +4241,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -3796,6 +4374,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -3854,6 +4449,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -4008,6 +4620,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -4141,6 +4770,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -4199,6 +4845,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -4346,6 +5009,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -4466,6 +5146,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -4524,6 +5221,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -4671,6 +5385,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -4792,6 +5523,23 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -4850,6 +5598,23 @@ export declare const remoteResultSchemas: {
                 id: z.ZodString;
                 at: z.ZodString;
                 words: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 options: z.ZodArray<z.ZodString>;
                 revision: z.ZodNumber;
                 givenIn: z.ZodEnum<{
@@ -5004,6 +5769,23 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 askedAt: z.ZodString;
                 askedIn: z.ZodEnum<{
                     view: "view";
@@ -5146,6 +5928,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -5204,6 +6003,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -5358,6 +6174,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -5492,6 +6325,23 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";
@@ -5550,6 +6400,23 @@ export declare const remoteResultSchemas: {
             id: z.ZodString;
             at: z.ZodString;
             words: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             options: z.ZodArray<z.ZodString>;
             revision: z.ZodNumber;
             givenIn: z.ZodEnum<{
@@ -5697,6 +6564,23 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             askedAt: z.ZodString;
             askedIn: z.ZodEnum<{
                 view: "view";

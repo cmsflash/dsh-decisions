@@ -6,7 +6,7 @@ import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { verbatim, withoutHeadings } from '../../host/markdown.ts'
-import type { DecisionRecord } from '../../host/types.ts'
+import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
 import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import css from './decisions.module.css'
 import { OptionBox } from './OptionBox.tsx'
@@ -21,7 +21,10 @@ export interface OptionListProps {
   readonly onOption: (letter: string) => void
   readonly draft: string
   readonly onDraft: (value: string) => void
-  readonly onText: (text: string) => void
+  /** Storage suffix of the box's saved images. */
+  readonly imagesKey: string
+  /** Resolves whether the answer was recorded. */
+  readonly onText: (text: string, images: readonly AttachedImage[]) => Promise<boolean>
 }
 
 /**
@@ -57,7 +60,7 @@ export function OptionList(props: OptionListProps): ReactElement {
         )
       })}
       <li className={css.optionRow}>
-        <OptionBox value={props.draft} onChange={props.onDraft} placeholder={t('decisions.optionBox')} sendLabel={t('decisions.send')}
+        <OptionBox value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.optionBox')} sendLabel={t('decisions.send')}
           busy={busy} onSend={props.onText} />
       </li>
     </ul>

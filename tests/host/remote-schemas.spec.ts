@@ -78,3 +78,12 @@ it('drops unknown top-level and nested fields but keeps wrong-type errors at the
       message: 'Invalid decisions/history request: limit: Invalid input: expected number, received string',
     }))
 })
+
+it('keeps the known fields of attached images and refuses one whose id is not a content address', () => {
+  const image = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 10, width: 2, height: 3, name: 'red.png', future: true }
+  const { future: _future, ...known } = image
+  expect(remoteRequestSchemas.followUp.parse({ itemId: 'opaque', text: '', images: [image], from: 'view' })).toMatchObject({ images: [known] })
+  expect(remoteRequestSchemas.answer.parse({ itemId: 'opaque', revision: 1, text: '', images: [image], from: 'view' }).images?.[0]).not.toHaveProperty('future')
+  expect(() => parseRemoteRequest('decisions/followUp', remoteRequestSchemas.followUp, { itemId: 'opaque', text: '', images: [{ ...image, attachmentId: 'x' }], from: 'view' }))
+    .toThrowError(expect.objectContaining({ code: 'DECISIONS_INVALID_CONTENT' }))
+})

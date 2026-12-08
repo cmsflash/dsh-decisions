@@ -54,6 +54,18 @@ it('shows an archived thread\'s decision as its text alone, with no control', ()
 })
 
 
+it('keeps an archived thread\'s follow-up with images in place between its question and answer', () => {
+  const b = pageBench(catalog(summary(1)), { ...NO_PARENTS_WORKSPACES, archivedSessionIds: [SID] })
+  const asked = { askedAt: '2026-11-28T11:00:00.000Z', askedIn: 'chat' as const }
+  const image = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 1, width: 1, height: 1 } as never
+  b.setBodies(SID, [decision(1, { followUps: [{ index: 1, question: 'Answered?', answer: 'Yes.', images: [image], ...asked }, { index: 2, question: 'Open?', ...asked }] })])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByText('Archived threads (1)'))
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  expect([...document.querySelectorAll('p')].map(paragraph => paragraph.textContent).filter(text => /^(Q|A)[ .]/u.test(text)))
+    .toEqual([expect.stringMatching(/Answered\?$/u), 'A. Yes.', expect.stringMatching(/Open\?$/u)])
+})
+
 it('handles Q&A pending bodies, default letters, empty families and local links', () => {
   const pending: ReturnType<typeof family> = { ...family(SID, 3), entries: [
     { index: 0, question: 'Pending answer?', askedAt: '2026-11-28T11:00:00.000Z', askedIn: 'chat' },

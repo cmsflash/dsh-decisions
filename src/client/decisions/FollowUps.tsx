@@ -2,12 +2,13 @@
 import type { ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { joined, type DecisionMarkdown } from '../../host/markdown.ts'
-import type { DecisionRecord } from '../../host/types.ts'
+import type { DecisionMarkdown } from '../../host/markdown.ts'
+import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
 import { ArchivedFollowUps, type RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { EntryText } from '../shared/images.tsx'
 import { answeredEntries } from '../shared/words.ts'
 import css from './decisions.module.css'
 import { OptionBox } from './OptionBox.tsx'
@@ -23,9 +24,12 @@ export interface FollowUpsProps {
   readonly labels: MarkdownLabels
   readonly draft: string
   readonly onDraft: (value: string) => void
+  /** Storage suffix of the box's saved images. */
+  readonly imagesKey: string
   /** A request of the item is in flight. */
   readonly busy: boolean
-  readonly onAsk: (text: string) => void
+  /** Resolves whether the question was recorded. */
+  readonly onAsk: (text: string, images: readonly AttachedImage[]) => Promise<boolean>
   /** Archive/restore callbacks when the Host supports follow-up archiving and the thread is live. */
   readonly archive?: {
     readonly pendingIndex: number | undefined
@@ -58,12 +62,13 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
                 onArchive={() => archive.onArchive(entry.index, entryLabel)}
                 onEmpty={focus.focusArchive} />
             )}
-            <ItemMarkdown text={joined([entry.question,
-              answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined])} labels={props.labels} />
+            <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
+              images={item.followUps.find(source => source.index === entry.index)!.images}
+              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined} />
           </div>
         )
       })}
-      <OptionBox value={props.draft} onChange={props.onDraft} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
+      <OptionBox value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
         busy={props.busy} onSend={props.onAsk} />
       <ArchivedFollowUps item={item} label={label} t={t} labels={props.labels}
         onRestore={archive?.onRestore} onRestored={focus.focusRestored} />

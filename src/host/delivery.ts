@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { AttachmentStore } from '@deepseek-ai/dsh-attachment'
 import type SessionController from '@deepseek-ai/dsh-api-session-controller'
-import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { PromptContentPart, SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { UserMessage } from '@deepseek-ai/dsh-llm'
+import type { LlmRuntime, UserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { isArchived, legacyCopy } from './archive.ts'
@@ -16,7 +17,7 @@ import { answerMessage, askMessage, followUpMessage, stopMessage } from './messa
 import type { DecisionStore } from './store.ts'
 import { nowInstant } from './time.ts'
 import type {
-  AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionAnswer, DecisionAnswerId,
+  AnswerRequest, AnswerResult, AskRequest, AskResult, AttachedImage, CancelAnswerRequest, CancelAnswerResult, DecisionAnswer, DecisionAnswerId,
   DecisionItemId, DecisionRecord, Delivery as DeliveryState, FollowUpRequest, Instant, QaFamilyRecord, QuestionResult,
 } from './types.ts'
 
@@ -56,6 +57,8 @@ interface Located {
   readonly archived: boolean
   readonly write: (next: DeliveryState) => Promise<unknown>
   readonly text: () => string
+  /** Images sent after the text in the same message. */
+  readonly images: readonly AttachedImage[]
 }
 
 const STAGES = { recorded: 0, sent: 1, read: 2 } as const
@@ -168,6 +171,7 @@ export class Delivery {
     if (this.store.archivedItem(item.id) !== undefined) return { outcome: 'not_open', item }
     const words = wordsOf(request)
     if (item.state !== 'open') return { outcome: 'not_open', item }
+    const images = await this.checkImages(item.sessionId, request.images)
     if (request.revision !== item.revision) return { outcome: 'stale', item }
     const sessionId = item.sessionId
     if (this.archived(sessionId)) return { outcome: 'archived', item }
@@ -181,6 +185,7 @@ export class Delivery {
     try {
       recorded = await this.store.recordAnswer(item.id, {
         words,
+        images,
         options: request.option === undefined ? [] : [request.option],
         revision: request.revision,
         givenIn: request.from,
@@ -236,13 +241,14 @@ export class Delivery {
     this.ready()
     const item = this.conversation(request.itemId)
     if (this.store.archivedItem(item.id) !== undefined) return { outcome: 'not_open', item }
-    const question = questionOf(request.text)
+    const question = questionOf(request.text, request.images)
     if (item.state === 'dropped') return { outcome: 'not_open', item }
     if (this.archived(item.sessionId)) return { outcome: 'archived', item }
+    const images = await this.checkImages(item.sessionId, request.images)
     await this.store.enable(item.sessionId, 'view')
     const requestId = brandString<SessionRequestId>(`dui-${randomUUID()}`)
     const { entry } = await this.store.addFollowUp(item.id, {
-      question, askedIn: request.from, delivery: { requestId, stage: 'recorded' },
+      question, images, askedIn: request.from, delivery: { requestId, stage: 'recorded' },
     })
     const letters = this.store.threadOrDefault(item.sessionId).letters
     const label = formatLabel(item.kind === 'decision' ? letters.decision : letters.qa, item.number, entry.index)
@@ -271,6 +277,45 @@ export class Delivery {
     throw new RemoteError('decisions/not-delivered', 'The question was not delivered to the thread. Send it again.', {
       sessionId: request.sessionId,
     })
+  }
+
+  private attachments(): AttachmentStore {
+    const attachments = this.ctx.get('attachments')
+    /* v8 ignore next -- the session controller that delivers every message requires the attachment store. */
+    if (attachments === undefined) throw new RemoteError('gateway/internal', 'The Host has no attachment store; images cannot be sent.', {})
+    return attachments
+  }
+
+  /** Refuse images the thread's message could not carry, so that a recorded message is not refused on delivery. */
+  private async checkImages(sessionId: SessionId, images: readonly AttachedImage[] | undefined): Promise<readonly AttachedImage[]> {
+    if (images === undefined || images.length === 0) return []
+    const model = await this.textOnlyModel(sessionId)
+    if (model !== undefined) {
+      throw new RemoteError('decisions/images-unreadable', `This thread's model, ${model}, cannot read images.`, { model })
+    }
+    const attachments = this.attachments()
+    const limits = attachments.imageLimits
+    if (images.length > limits.maxImagesPerMessage) throw badRequest(`Attach at most ${limits.maxImagesPerMessage} images.`)
+    if (images.reduce((sum, image) => sum + image.bytes, 0) > limits.maxMessageImageBytes) throw badRequest('The images are too large to send together.')
+    const checked: AttachedImage[] = []
+    for (const image of images) {
+      try {
+        checked.push((await attachments.readImage(image)).ref)
+      } catch (error: unknown) {
+        throw badRequest(`An attached image could not be read: ${String(error)}`)
+      }
+    }
+    return checked
+  }
+
+  /** @returns the thread's current model when it is known not to read images. */
+  private async textOnlyModel(sessionId: SessionId): Promise<string | undefined> {
+    const current = (await this.resolve(sessionId)).model.current()
+    const llm: LlmRuntime | undefined = this.ctx.get('llm')
+    /* v8 ignore next -- a resolved thread always has a model, and the LLM runtime is part of every Host. */
+    if (current === undefined || llm === undefined) return undefined
+    const info = await llm.resolveModelInfo(current.provider, current.model)
+    return info.inputModalities !== undefined && !info.inputModalities.includes('image') ? current.model : undefined
   }
 
   private ready(): SessionController {
@@ -329,6 +374,7 @@ export class Delivery {
         return Promise.resolve()
       },
       text: () => ask.text,
+      images: [],
     }
   }
 
@@ -348,6 +394,7 @@ export class Delivery {
       archived: isArchived(item) || entry.archivedAt !== undefined,
       write: next => this.store.setEntryDelivery(item.id, entry.index, next),
       text: () => followUpMessage(item, entry, thread),
+      images: entry.images ?? [],
     }
   }
 
@@ -363,6 +410,7 @@ export class Delivery {
         archived: isArchived(item),
         write: next => this.store.setAnswerDelivery(item.id, answer.id, next),
         text: () => answerMessage(item, answer, thread),
+        images: answer.images ?? [],
       }
     }
     const cancel = answer?.cancel
@@ -372,6 +420,7 @@ export class Delivery {
       archived: isArchived(item),
       write: next => this.store.cancelAnswer(item.id, answer.id, { ...cancel, delivery: next }),
       text: () => stopMessage(item, answer, thread),
+      images: [],
     }
   }
 
@@ -399,9 +448,15 @@ export class Delivery {
 
   private async deliver(tracked: Tracked, text: string, clientTimeZone?: string): Promise<void> {
     const controller = this.ready()
+    /* v8 ignore next -- the record is gone only when a drop races this send; the words then go alone. */
+    const attached = this.locate(tracked)?.images ?? []
+    // The thread may have switched to a model that cannot read images after the message was recorded.
+    const textOnly = attached.length > 0 && await this.textOnlyModel(tracked.sessionId) !== undefined
+    const images = textOnly ? [] : await this.encoded(attached)
+    const said = textOnly ? `${text}\n\n${unreadImagesNote(attached.length)}` : text
     await controller.prompt({
       requestId: tracked.requestId, sessionId: tracked.sessionId, mode: 'steer',
-      content: [{ type: 'text', text }], ...clientTimeZone === undefined ? {} : { clientTimeZone },
+      content: [{ type: 'text', text: said }, ...images], ...clientTimeZone === undefined ? {} : { clientTimeZone },
     }, this.stopping.signal)
     const agent = await this.resolve(tracked.sessionId)
     const pending = this.pending(agent, tracked.requestId)
@@ -411,6 +466,19 @@ export class Delivery {
       this.restore(agent, pending, tracked.original)
     }
     await this.ctx.sessions.flush(agent.session)
+  }
+
+  /** Prompt admission takes image bytes, not stored references; it stores them again under the same content address. */
+  private async encoded(images: readonly AttachedImage[]): Promise<PromptContentPart[]> {
+    const parts: PromptContentPart[] = []
+    for (const image of images) {
+      const stored = await this.attachments().readImage(image, this.stopping.signal)
+      parts.push({
+        type: 'image', mediaType: stored.ref.mediaType, data: Buffer.from(stored.data).toString('base64'),
+        ...image.name === undefined ? {} : { name: image.name },
+      })
+    }
+    return parts
   }
 
   private async resolve(sessionId: SessionId): Promise<Agent> {
@@ -656,13 +724,18 @@ export class Delivery {
 
 function wordsOf(request: AnswerRequest): string {
   const text = request.text?.trim()
-  if (request.option !== undefined && text === undefined) return request.option
-  if (request.option === undefined && text !== undefined && text !== '') return text
-  throw badRequest('Give either option or text, and not an empty text.')
+  const images = request.images?.length ?? 0
+  if (request.option !== undefined && text === undefined && images === 0) return request.option
+  if (request.option === undefined && text !== undefined && (text !== '' || images > 0)) return text
+  throw badRequest('Give either option or text, and not an empty text; images go with text only.')
 }
 
-function questionOf(text: string): string {
+function unreadImagesNote(count: number): string {
+  return `(The user attached ${count === 1 ? 'an image' : `${count} images`}, which this model cannot read.)`
+}
+
+function questionOf(text: string, images?: readonly AttachedImage[]): string {
   const question = text.trim()
-  if (question === '') throw badRequest('The question is empty.')
+  if (question === '' && (images?.length ?? 0) === 0) throw badRequest('The question is empty.')
   return question
 }

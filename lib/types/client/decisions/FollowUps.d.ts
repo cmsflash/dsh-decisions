@@ -2,8 +2,8 @@
 import type { ReactElement } from 'react';
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
-import { type DecisionMarkdown } from '../../host/markdown.ts';
-import type { DecisionRecord } from '../../host/types.ts';
+import type { DecisionMarkdown } from '../../host/markdown.ts';
+import type { AttachedImage, DecisionRecord } from '../../host/types.ts';
 import { type RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx';
 /** Props of the follow-ups of a decision. */
 export interface FollowUpsProps {
@@ -16,9 +16,12 @@ export interface FollowUpsProps {
     readonly labels: MarkdownLabels;
     readonly draft: string;
     readonly onDraft: (value: string) => void;
+    /** Storage suffix of the box's saved images. */
+    readonly imagesKey: string;
     /** A request of the item is in flight. */
     readonly busy: boolean;
-    readonly onAsk: (text: string) => void;
+    /** Resolves whether the question was recorded. */
+    readonly onAsk: (text: string, images: readonly AttachedImage[]) => Promise<boolean>;
     /** Archive/restore callbacks when the Host supports follow-up archiving and the thread is live. */
     readonly archive?: {
         readonly pendingIndex: number | undefined;

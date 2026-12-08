@@ -17,6 +17,7 @@ import { QaResults } from './QaResults.tsx'
 import type { PageItemFace } from './shared.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
+import { ImagesProvider } from '../shared/images.tsx'
 
 /** What the page area injects into its root panel. */
 export interface DecisionsPageInjected {
@@ -91,64 +92,66 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   }
   const titleOf = (sessionId: SessionId): string => pageThreadTitle(sessions, sessionId)
   return (
-    <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
-      <div className={css.pageScroll}>
-        <div className={css.pageContent}>
-          <div className={css.pageHeading}>
-            <h1>{t('page.panel')}</h1>
-            <p>{t('page.summary', { count: totals.decisions, threads: totals.threads, reports: totals.reports })}</p>
-          </div>
-          <SegmentedControl id="decisions-page" value={view} onChange={setView} label={t('page.viewsLabel')}
-            options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
-          {catalog.status === 'loading' && <div className={css.loading} role="status" aria-label={t('page.loading')}><StateDot state="ongoing" /></div>}
-          {catalog.status === 'error' && <div className={css.notice} role="status">{t('page.stale')}</div>}
-          {view === 'decisions' ? (
-            <div id="decisions-page-decisions-panel" role="tabpanel" aria-labelledby="decisions-page-decisions">
-              <div className={css.filters} role="group" aria-label={t('page.filterLabel')}>
-                {(['waiting', 'all'] as const).map(value => (
-                  <button key={value} type="button" className={value === filter ? css.filterActive : css.filter}
-                    aria-pressed={filter === value} onClick={() => { setFilter(value) }}>{t(value === 'waiting' ? 'page.waiting' : 'page.allOpen')}</button>
-                ))}
-              </div>
-              {groups.length === 0 && catalog.status !== 'loading' && <div className={css.empty} role="status">{t(filter === 'waiting' ? 'page.emptyWaiting' : 'page.emptyOpen')}</div>}
-              {groups.map(group => (
-                <section key={group.sessionId} className={css.threadGroup} style={depthStyle(group.depth)}>
-                  <h2 className={css.threadTitle}>{group.title}</h2>
-                  {group.items.map(item => <DecisionSummaryRow key={item.id} summary={item} {...face} />)}
-                </section>
-              ))}
-              {archiveFor('decision')}
-              {archiveGroups.length > 0 && (
-                <details className={css.archiveSection}>
-                  <summary>{t('page.archivedSection', { count: archiveGroups.length })}</summary>
-                  {archiveGroups.map(group => (
-                    <section key={group.sessionId} className={css.threadGroup}>
-                      <h2 className={css.threadTitle}>{group.title}</h2>
-                      {group.items.map(item => item.kind === 'qa'
-                        ? (
-                          <article key={item.id} className={css.summaryRow}>
-                            <div className={css.summaryHeading}>
-                              <span className={css.itemLabel}>{item.label}</span>
-                              <span className={css.itemTitle}>{item.title}</span>
-                            </div>
-                            <div className={css.archivedNotice}>{t('page.archivedAnswer')}</div>
-                          </article>
-                        )
-                        : <DecisionSummaryRow key={item.id} summary={item} archived {...face} />)}
-                    </section>
+    <ImagesProvider support={props.requests.images} t={t}>
+      <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
+        <div className={css.pageScroll}>
+          <div className={css.pageContent}>
+            <div className={css.pageHeading}>
+              <h1>{t('page.panel')}</h1>
+              <p>{t('page.summary', { count: totals.decisions, threads: totals.threads, reports: totals.reports })}</p>
+            </div>
+            <SegmentedControl id="decisions-page" value={view} onChange={setView} label={t('page.viewsLabel')}
+              options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
+            {catalog.status === 'loading' && <div className={css.loading} role="status" aria-label={t('page.loading')}><StateDot state="ongoing" /></div>}
+            {catalog.status === 'error' && <div className={css.notice} role="status">{t('page.stale')}</div>}
+            {view === 'decisions' ? (
+              <div id="decisions-page-decisions-panel" role="tabpanel" aria-labelledby="decisions-page-decisions">
+                <div className={css.filters} role="group" aria-label={t('page.filterLabel')}>
+                  {(['waiting', 'all'] as const).map(value => (
+                    <button key={value} type="button" className={value === filter ? css.filterActive : css.filter}
+                      aria-pressed={filter === value} onClick={() => { setFilter(value) }}>{t(value === 'waiting' ? 'page.waiting' : 'page.allOpen')}</button>
                   ))}
-                </details>
-              )}
-            </div>
-          ) : (
-            <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
-              <div className={css.pageHeading}><p>{t('page.qaSummary', { ...liveQa })}</p></div>
-              <QaResults sessionIds={qaIds} titleOf={titleOf} face={face} />
-              {archiveFor('qa')}
-            </div>
-          )}
+                </div>
+                {groups.length === 0 && catalog.status !== 'loading' && <div className={css.empty} role="status">{t(filter === 'waiting' ? 'page.emptyWaiting' : 'page.emptyOpen')}</div>}
+                {groups.map(group => (
+                  <section key={group.sessionId} className={css.threadGroup} style={depthStyle(group.depth)}>
+                    <h2 className={css.threadTitle}>{group.title}</h2>
+                    {group.items.map(item => <DecisionSummaryRow key={item.id} summary={item} {...face} />)}
+                  </section>
+                ))}
+                {archiveFor('decision')}
+                {archiveGroups.length > 0 && (
+                  <details className={css.archiveSection}>
+                    <summary>{t('page.archivedSection', { count: archiveGroups.length })}</summary>
+                    {archiveGroups.map(group => (
+                      <section key={group.sessionId} className={css.threadGroup}>
+                        <h2 className={css.threadTitle}>{group.title}</h2>
+                        {group.items.map(item => item.kind === 'qa'
+                          ? (
+                            <article key={item.id} className={css.summaryRow}>
+                              <div className={css.summaryHeading}>
+                                <span className={css.itemLabel}>{item.label}</span>
+                                <span className={css.itemTitle}>{item.title}</span>
+                              </div>
+                              <div className={css.archivedNotice}>{t('page.archivedAnswer')}</div>
+                            </article>
+                          )
+                          : <DecisionSummaryRow key={item.id} summary={item} archived {...face} />)}
+                      </section>
+                    ))}
+                  </details>
+                )}
+              </div>
+            ) : (
+              <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
+                <div className={css.pageHeading}><p>{t('page.qaSummary', { ...liveQa })}</p></div>
+                <QaResults sessionIds={qaIds} titleOf={titleOf} face={face} />
+                {archiveFor('qa')}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </ImagesProvider>
   )
 }

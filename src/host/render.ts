@@ -4,7 +4,7 @@ import { summaryOf } from './summary.ts'
 import { isArchived } from './archive.ts'
 import { formatInstant, nowInstant } from './time.ts'
 import type {
-  DecisionAnswer, DecisionRecord, Instant, ItemRecord, LogEntryRecord, Move, QaEntry, QaFamilyRecord, ThreadRecord,
+  AttachedImage, DecisionAnswer, DecisionRecord, Instant, ItemRecord, LogEntryRecord, Move, QaEntry, QaFamilyRecord, ThreadRecord,
 } from './types.ts'
 
 const QUOTE_LIMIT = 120
@@ -67,6 +67,17 @@ function age(from: Instant, now: Instant): string {
 }
 
 /**
+ * Count the images the user attached.
+ * @param images - the images, when any were attached.
+ * @returns ` [1 image attached]`, ` [3 images attached]`, or an empty string.
+ */
+export function imagesNote(images: readonly AttachedImage[] | undefined): string {
+  const count = images?.length ?? 0
+  if (count === 0) return ''
+  return ` [${count} ${count === 1 ? 'image' : 'images'} attached]`
+}
+
+/**
  * Name where one question was relayed from, for the parenthesis after its label.
  * @param origin - the thread and label, when the question was relayed.
  * @returns `; relayed from Atlas rollout Q24`, or an empty string.
@@ -88,7 +99,7 @@ function entryLines(item: DecisionRecord | QaFamilyRecord, letter: string, entri
     const archived = entry.archivedAt === undefined ? '' : ` Archived ${formatInstant(entry.archivedAt, timeZone)} (user).`
     const answer = entry.answer ?? (entry.dispatchedTo === undefined ? 'Not answered yet.' : `Dispatched to "${entry.dispatchedTo}".`)
     return [
-      `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${dropped}${archived}`,
+      `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${imagesNote(entry.images)}${dropped}${archived}`,
       `A. ${answer}`,
       '',
     ]
@@ -100,7 +111,7 @@ function answerLine(answer: DecisionAnswer, timeZone: string): string {
   const relayed = answer.relayedFrom === undefined ? '' : `, relayed from "${answer.relayedFrom}"`
   const cancelled = answer.cancel === undefined ? '' : `; cancelled ${formatInstant(answer.cancel.at, timeZone)}`
   const where = { view: ', given in the Decisions view', page: ', given on the Decisions page', chat: '', relay: '', import: '' }[answer.givenIn]
-  return `- ${formatInstant(answer.at, timeZone)}: ${quote(answer.words)}${chosen === '' ? '' : ` (${chosen})`}${where}${relayed}${cancelled}`
+  return `- ${formatInstant(answer.at, timeZone)}: ${quote(answer.words)}${imagesNote(answer.images)}${chosen === '' ? '' : ` (${chosen})`}${where}${relayed}${cancelled}`
 }
 
 function decisionFacts(item: DecisionRecord, letter: string, timeZone: string): string {

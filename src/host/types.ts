@@ -1,4 +1,5 @@
 /** Wire and stored types of the decision store: items, thread records, catalog rows and Remote requests. */
+import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
@@ -8,6 +9,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** `decisions/ask` could not hand its message to the thread. Nothing was stored; the caller keeps the text and sends again. */
     'decisions/not-delivered': { readonly sessionId: SessionId }
+    /** An answer or a question carried images, and the thread's model cannot read images. Nothing was recorded. */
+    'decisions/images-unreadable': { readonly model: string }
   }
 }
 
@@ -15,6 +18,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 export type DecisionItemId = Branded<'DecisionItemId'>
 /** Identity of one recorded answer. Minted as `dua_` + 32 hex digits. */
 export type DecisionAnswerId = Branded<'DecisionAnswerId'>
+/** A stored image the user attached to an answer or a question, in the order attached. */
+export type AttachedImage = ImageAttachmentRef
 /** ISO 8601 UTC instant with milliseconds. */
 export type Instant = string
 
@@ -78,6 +83,8 @@ export interface QaEntry {
   readonly index: number
   /** The human's words, verbatim. */
   readonly question: string
+  /** Images attached in a view; delivered after the words in the same message. */
+  readonly images?: readonly AttachedImage[]
   readonly askedAt: Instant
   readonly askedIn: GivenIn
   /** Markdown. */
@@ -99,6 +106,8 @@ export interface DecisionAnswer {
   readonly at: Instant
   /** The human's words verbatim; for a clicked option, the bare letter. Never parsed by the Host. */
   readonly words: string
+  /** Images attached to typed words in a view; delivered after the words in the same message. */
+  readonly images?: readonly AttachedImage[]
   /** Letters clicked in a view, or named by the thread for a chat answer. */
   readonly options: readonly string[]
   /** The item revision the answer was given against. */
@@ -356,8 +365,10 @@ export interface AnswerRequest {
   readonly revision: number
   /** A clicked letter. */
   readonly option?: string
-  /** Typed text, verbatim. */
+  /** Typed text, verbatim; may be empty when `images` is not. */
   readonly text?: string
+  /** Images uploaded to the owning thread, attached to `text`. */
+  readonly images?: readonly AttachedImage[]
   readonly from: 'view' | 'page'
   readonly clientTimeZone?: string
 }
@@ -383,7 +394,10 @@ export interface CancelAnswerResult {
 /** `decisions/followUp`: a question under a decision or a question family. */
 export interface FollowUpRequest {
   readonly itemId: DecisionItemId
+  /** May be empty when `images` is not. */
   readonly text: string
+  /** Images uploaded to the owning thread, attached to `text`. */
+  readonly images?: readonly AttachedImage[]
   readonly from: 'view' | 'page'
   readonly clientTimeZone?: string
 }

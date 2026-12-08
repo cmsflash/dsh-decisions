@@ -20,6 +20,23 @@ export declare const remoteRequestSchemas: {
         revision: z.ZodNumber;
         option: z.ZodExactOptional<z.ZodString>;
         text: z.ZodExactOptional<z.ZodString>;
+        images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+            attachmentId: z.ZodPipe<z.ZodString, z.ZodTransform<import("@deepseek-ai/dsh-attachment").AttachmentId, string>>;
+            name: z.ZodExactOptional<z.ZodString>;
+            originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+            }, z.core.$strip>>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            mediaType: z.ZodEnum<{
+                "image/png": "image/png";
+                "image/jpeg": "image/jpeg";
+                "image/webp": "image/webp";
+                "image/gif": "image/gif";
+            }>;
+            bytes: z.ZodNumber;
+        }, z.core.$strip>>>;
         from: z.ZodEnum<{
             view: "view";
             page: "page";
@@ -33,6 +50,23 @@ export declare const remoteRequestSchemas: {
     readonly followUp: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         text: z.ZodString;
+        images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+            attachmentId: z.ZodPipe<z.ZodString, z.ZodTransform<import("@deepseek-ai/dsh-attachment").AttachmentId, string>>;
+            name: z.ZodExactOptional<z.ZodString>;
+            originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+            }, z.core.$strip>>;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+            mediaType: z.ZodEnum<{
+                "image/png": "image/png";
+                "image/jpeg": "image/jpeg";
+                "image/webp": "image/webp";
+                "image/gif": "image/gif";
+            }>;
+            bytes: z.ZodNumber;
+        }, z.core.$strip>>>;
         from: z.ZodEnum<{
             view: "view";
             page: "page";

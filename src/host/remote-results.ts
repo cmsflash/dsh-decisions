@@ -4,6 +4,7 @@
  */
 import { z } from 'zod'
 import type { TypertRemoteCodecSpec } from '@deepseek-ai/dsh-typert-protocol'
+import { imageFieldsShape } from './image-schema.ts'
 
 const PACKAGE = '@dsh-external/dsh-decisions'
 const actor = z.enum(['thread', 'user', 'host'])
@@ -20,6 +21,7 @@ const delivery = z.object({
 }).strip()
 
 const origin = z.object({ thread: z.string(), label: z.string() }).strip()
+const images = z.array(z.object(imageFieldsShape).strip()).exactOptional()
 const links = z.object({
   origin: origin.exactOptional(),
   supersedes: z.array(number).exactOptional(),
@@ -42,6 +44,7 @@ const decisionContent = z.object({
 const qaEntry = z.object({
   index: z.number().int().min(0),
   question: z.string(),
+  images,
   askedAt: z.string(),
   askedIn: givenIn,
   answer: z.string().exactOptional(),
@@ -57,6 +60,7 @@ const decisionAnswer = z.object({
   id: z.string(),
   at: z.string(),
   words: z.string(),
+  images,
   options: z.array(z.string()),
   revision: number,
   givenIn,

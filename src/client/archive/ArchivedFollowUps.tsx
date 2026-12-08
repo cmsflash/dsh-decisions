@@ -2,12 +2,13 @@
 import { useMemo, useState, type ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { entryMarkdown, joined } from '../../host/markdown.ts'
+import { entryMarkdown } from '../../host/markdown.ts'
 import type { DecisionRecord, QaEntry, QaFamilyRecord } from '../../host/types.ts'
 import { formatTime } from '../decisions/format.ts'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
-import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { EntryText } from '../shared/images.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { decisionWords, qaWords } from '../shared/words.ts'
 import css from './archive.module.css'
@@ -72,7 +73,8 @@ function ArchivedFollowUpRow({ item, entry, label, t, labels, restoring, error, 
       {error !== null && <div className={css.notice} role="alert">{archiveFailureMessage(t, error, entryLabel, 'restore')}</div>}
       {expanded && (
         <div className={css.expanded}>
-          <ItemMarkdown text={joined([written.question, hasAnswer ? presentedEntryAnswer(written, entry) : undefined])} labels={labels} />
+          <EntryText question={written.question} images={entry.images} sessionId={item.sessionId} labels={labels}
+            answer={hasAnswer ? presentedEntryAnswer(written, entry) : undefined} />
         </div>
       )}
     </article>

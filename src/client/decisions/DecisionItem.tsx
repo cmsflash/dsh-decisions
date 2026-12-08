@@ -15,6 +15,7 @@ import { decisionWords } from '../shared/words.ts'
 import { AnswerMarker } from './AnswerMarker.tsx'
 import css from './decisions.module.css'
 import { FollowUps } from './FollowUps.tsx'
+import { ImageStrip } from '../shared/images.tsx'
 import { itemOperations } from './item-actions.ts'
 import { markerOf } from './marker-state.ts'
 import { OptionList } from './OptionList.tsx'
@@ -63,7 +64,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const marker = markerOf(item)
   const words = useMemo(() => decisionWords(t), [t])
   const markdown = decisionMarkdown(item, label, words)
-  const operations = itemOperations(item, { actions: props.requests, from: props.from, onUi: props.onUi })
+  const operations = itemOperations(item, { actions: props.requests, from: props.from, onUi: props.onUi, t })
   const busy = ui.pending !== null
   const place = marker.kind === 'open' ? 'open' : 'marker'
   const article = useRef<HTMLElement>(null)
@@ -97,7 +98,10 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   if (archived || marker.kind === 'settled') return null
   if (marker.kind === 'answered') {
     return shell('answered', (
-      <AnswerMarker answer={marker.answer} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
+      <>
+        <AnswerMarker answer={marker.answer} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
+        <ImageStrip sessionId={item.sessionId} images={marker.answer.images} />
+      </>
     ))
   }
   const sent = (): void => {
@@ -119,17 +123,25 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
       )}
       <ItemMarkdown text={joined([markdown.heading, markdown.comment, labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)), `**${words.options}**`])} labels={labels} headed />
       <OptionList item={item} t={t} labels={labels} pending={ui.pending} draft={optionDraft} onDraft={setOptionDraft}
+        imagesKey={`decision.option.${item.id}.images`}
         onOption={(letter) => {
           sent()
           void operations.answerOption(letter)
         }}
-        onText={(text) => {
+        onText={async (text, images) => {
           sent()
-          void operations.answerText(text).then((recorded) => { if (recorded) setOptionDraft('') })
+          const recorded = await operations.answerText(text, images)
+          if (recorded) setOptionDraft('')
+          return recorded
         }} />
       {markdown.drafts !== undefined && <ItemMarkdown text={markdown.drafts} labels={labels} />}
-      <FollowUps item={item} label={label} markdown={markdown} t={t} labels={labels} draft={followDraft} onDraft={setFollowDraft} busy={busy}
-        onAsk={(text) => { void operations.followUp(text).then((recorded) => { if (recorded) setFollowDraft('') }) }}
+      <FollowUps item={item} label={label} markdown={markdown} t={t} labels={labels} draft={followDraft} onDraft={setFollowDraft}
+        imagesKey={`decision.followUp.${item.id}.images`} busy={busy}
+        onAsk={async (text, images) => {
+          const recorded = await operations.followUp(text, images)
+          if (recorded) setFollowDraft('')
+          return recorded
+        }}
         archive={archivable ? {
           pendingIndex: archivingIndex,
           onArchive: operations.archiveFollowUp,

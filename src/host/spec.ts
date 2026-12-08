@@ -4,7 +4,8 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import type { ArchivedItemRecord, DecisionAnswerId, DecisionItemId, ItemRecord, ThreadRecord } from './types.ts'
+import { attachedImageShape } from './image-schema.ts'
+import type { ArchivedItemRecord, AttachedImage, DecisionAnswerId, DecisionItemId, ItemRecord, ThreadRecord } from './types.ts'
 
 const instant = z.iso.datetime({ precision: 3 })
 const sessionId = z.string().min(1).transform(SessionId)
@@ -23,6 +24,10 @@ const delivery = z.object({
   sentAt: instant.exactOptional(),
   readAt: instant.exactOptional(),
 }).strict()
+
+const attachedImage: z.ZodType<AttachedImage> = z.object(attachedImageShape).strict()
+
+const images = z.array(attachedImage).min(1)
 
 const origin = z.object({ thread: z.string(), label: z.string() }).strict()
 
@@ -48,6 +53,7 @@ const content = {
 const qaEntry = z.object({
   index: z.number().int().min(0),
   question: z.string(),
+  images: images.exactOptional(),
   askedAt: instant,
   askedIn: givenIn,
   answer: z.string().exactOptional(),
@@ -63,6 +69,7 @@ const answer = z.object({
   id: answerId,
   at: instant,
   words: z.string(),
+  images: images.exactOptional(),
   options: z.array(z.string()),
   revision: number,
   givenIn,
@@ -217,8 +224,8 @@ export const threadSchema: z.ZodType<ThreadRecord> = z.object({
  */
 export const decisionsDomain = defineDomain({
   name: 'decisions',
-  version: 2,
-  compatibleVersions: [1],
+  version: 3,
+  compatibleVersions: [1, 2],
   layout: 'per-record',
   invalidRecords: 'backup-and-skip',
   /** Value conversion runs once; per-record stamps alone cannot distinguish it from a restored finished record. */

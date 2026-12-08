@@ -119,6 +119,15 @@ declare const en: {
     'archive.reason.closed': string;
     'archive.reason.dropped': string;
     'archive.reason.user': string;
+} & {
+    'images.attach': string;
+    'images.image': string;
+    'images.open': string;
+    'images.remove': string;
+    'images.uploading': string;
+    'images.failed': string;
+    'images.loadFailed': string;
+    'images.unreadable': string;
 };
 /** Every key of the namespace. */
 export type DecisionsKey = keyof typeof en;

@@ -12,8 +12,8 @@ import { archivedItemSchema, itemSchema, threadSchema, type decisionsDomain } fr
 import { parseInstant } from './time.ts'
 import { letterOf, validateDecisionContent } from './validate.ts'
 import type {
-  Actor, ArchiveCountRequest, ArchiveCounts, ArchiveFields, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, CloseReason,
-  DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord,
+  Actor, ArchiveCountRequest, ArchiveCounts, ArchiveFields, ArchiveListRequest, ArchiveListView, ArchivedItemRecord, AttachedImage,
+  CloseReason, DecisionAnswer, DecisionAnswerId, DecisionContent, DecisionItemId, DecisionOption, DecisionRecord,
   Delivery, GivenIn, HistoryEntry, ImportedEntry, ImportRequest, ImportResult, Instant, ItemKind, ItemLinks, ItemRecord,
   LogEntryRecord, QaEntry, QaFamilyRecord, ThreadNotice, ThreadRecord,
 } from './types.ts'
@@ -36,6 +36,7 @@ export interface DecisionExtraInput {
 /** One answer to record. */
 export interface AnswerInput {
   readonly words: string
+  readonly images?: readonly AttachedImage[]
   readonly options: readonly string[]
   /** The revision the answer was given against; when given and stale, the answer is refused. */
   readonly revision?: number
@@ -59,6 +60,7 @@ export interface DropSaid {
 /** One question to record: a new family, or a follow-up under an item. */
 export interface QuestionInput {
   readonly question: string
+  readonly images?: readonly AttachedImage[]
   /** When the user asked; defaults to now. */
   readonly askedAt?: Instant
   readonly askedIn: GivenIn
@@ -403,6 +405,7 @@ export class DecisionStore {
         id: brandString<DecisionAnswerId>(`dua_${hex()}`),
         at: input.at ?? this.options.now(),
         words: input.words,
+        ...input.images === undefined || input.images.length === 0 ? {} : { images: [...input.images] },
         options: [...input.options],
         revision: before.revision,
         givenIn: input.givenIn,
@@ -1188,6 +1191,7 @@ export class DecisionStore {
     return {
       index,
       question: input.question,
+      ...input.images === undefined || input.images.length === 0 ? {} : { images: [...input.images] },
       askedAt: input.askedAt ?? now,
       askedIn: input.askedIn,
       ...outcome,

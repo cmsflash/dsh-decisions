@@ -11,6 +11,7 @@ import { decisionMarkdown, joined } from '../../host/markdown.ts'
 import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { answeredEntries, decisionWords } from '../shared/words.ts'
+import { EntryText, withImages } from '../shared/images.tsx'
 import css from './page.module.css'
 import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
@@ -59,12 +60,26 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
     content = (
       <>
         <div className={css.archivedNotice}>{props.t('page.archivedAnswer')}</div>
-        <ItemMarkdown labels={labels} headed text={joined([
-          written.heading, written.comment, written.context, written.options, written.drafts,
-          written.followUps.length === 0 ? undefined : written.followUpsLabel,
-          ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? entry.answer : undefined]),
-          written.recommendation,
-        ])} />
+        {withImages(record.followUps) ? (
+          <>
+            <ItemMarkdown labels={labels} headed text={joined([
+              written.heading, written.comment, written.context, written.options, written.drafts, written.followUpsLabel,
+            ])} />
+            {written.followUps.map(entry => (
+              <EntryText key={entry.index} question={entry.question} sessionId={record.sessionId} labels={labels}
+                images={record.followUps.find(source => source.index === entry.index)!.images}
+                answer={answered.has(entry.index) ? entry.answer : undefined} />
+            ))}
+            <ItemMarkdown labels={labels} text={written.recommendation} />
+          </>
+        ) : (
+          <ItemMarkdown labels={labels} headed text={joined([
+            written.heading, written.comment, written.context, written.options, written.drafts,
+            written.followUps.length === 0 ? undefined : written.followUpsLabel,
+            ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? entry.answer : undefined]),
+            written.recommendation,
+          ])} />
+        )}
         <ArchivedFollowUps item={record} label={summary.label} t={props.t} labels={labels} />
       </>
     )

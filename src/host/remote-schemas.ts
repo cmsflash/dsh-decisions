@@ -7,6 +7,7 @@ import type {
   DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion, ItemRequest,
   RestoreRequest,
 } from './types.ts'
+import { attachedImageShape } from './image-schema.ts'
 
 const sessionId = z.string().transform(SessionId)
 const itemId = z.string().transform(value => brandString<DecisionItemId>(value))
@@ -14,6 +15,7 @@ const answerId = z.string().transform(value => brandString<DecisionAnswerId>(val
 const from = z.enum(['view', 'page'])
 const clientTimeZone = z.string().exactOptional()
 const origin = z.object({ thread: z.string(), label: z.string() }).exactOptional()
+const images = z.array(z.object(attachedImageShape)).exactOptional()
 const importedEntry: z.ZodType<ImportedEntry> = z.object({
   index: z.number(),
   question: z.string(),
@@ -50,10 +52,10 @@ const historyRequest = z.object({
   sessionId, limit: z.number().exactOptional(), cursor: z.string().exactOptional(), withArchive: z.boolean().exactOptional(),
 })
 const answerRequest = z.object({
-  itemId, revision: z.number(), option: z.string().exactOptional(), text: z.string().exactOptional(), from, clientTimeZone,
+  itemId, revision: z.number(), option: z.string().exactOptional(), text: z.string().exactOptional(), images, from, clientTimeZone,
 })
 const cancelAnswerRequest = z.object({ itemId, answerId })
-const followUpRequest = z.object({ itemId, text: z.string(), from, clientTimeZone })
+const followUpRequest = z.object({ itemId, text: z.string(), images, from, clientTimeZone })
 const askRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone })
 const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional(), withArchive: z.boolean().exactOptional() })
 const restoreRequest = z.object({ itemId, entryIndex: z.number().exactOptional() })

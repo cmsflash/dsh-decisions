@@ -2,6 +2,7 @@
  * The decisions service beside a real session controller, agent loop, JSONL session log and JSON storage on a
  * temporary root, with a scripted model. `restart` disposes everything and boots again on the same root.
  */
+import { createHash } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,6 +10,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { mountAgentLoopTestDependencies, mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { AttachmentId, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { LlmAdapter, type GenerateOptions, type LlmResolvedModelInfo, type StreamChunk, type UserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, SessionId, SessionLogOffset, type SessionEvent } from '@deepseek-ai/dsh-session'
@@ -37,6 +39,8 @@ class ReadOnlySessionQuery extends SessionQuery {
 /** A model that answers `ok` unless the spec queued a held call. */
 export class ScriptedModel extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
+  /** Report the model as reading text only. */
+  textOnly = false
   private readonly held: Promise<undefined>[] = []
   private readonly gates: (() => void)[] = []
 
@@ -57,7 +61,7 @@ export class ScriptedModel extends LlmAdapter {
   }
 
   override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
-    return Promise.resolve({ provider, id: model, name: model })
+    return Promise.resolve({ provider, id: model, name: model, ...this.textOnly ? { inputModalities: ['text' as const] } : {} })
   }
 
   async * stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
@@ -81,8 +85,31 @@ export class ScriptedModel extends LlmAdapter {
   }
 }
 
+/** Images stored by the fixture's attachment store, by id. */
+export class TestImages {
+  readonly stored = new Map<string, { readonly ref: ImageAttachmentRef; readonly data: Uint8Array }>()
+
+  /**
+   * Store an image as an upload would.
+   * @param seed - distinct bytes for a distinct image.
+   * @param name - optional display name.
+   * @returns the stored reference.
+   */
+  add(seed: string, name?: string): ImageAttachmentRef {
+    const data = new TextEncoder().encode(`png:${seed}`)
+    const ref: ImageAttachmentRef = {
+      attachmentId: brandString<AttachmentId>(`sha256:${createHash('sha256').update(data).digest('hex')}`),
+      mediaType: 'image/png', bytes: data.byteLength, width: 10, height: 10, ...name === undefined ? {} : { name },
+    }
+    this.stored.set(ref.attachmentId, { ref, data })
+    return ref
+  }
+}
+
 export interface DeliveryFixture {
   readonly ctx: Context
+  /** Present when the fixture was booted with an attachment store. */
+  readonly images: TestImages
   readonly service: Decisions
   readonly store: DecisionStore
   readonly model: ScriptedModel
@@ -145,6 +172,21 @@ async function boot(root: string, live: Set<Context>, options: BootOptions): Pro
       return archived
     },
   } as never)
+  const images = new TestImages()
+  ctx.provide('attachments', {
+    imageLimits: { maxImageBytes: 1000, maxImagesPerMessage: 3, maxMessageImageBytes: 100, maxImagePixels: 10_000, maxImageDimension: 100, mediaTypes: ['image/png'] },
+    readImage: async (ref: ImageAttachmentRef) => {
+      const found = images.stored.get(ref.attachmentId)
+      if (found === undefined) throw new Error(`no image ${ref.attachmentId}`)
+      return { ref: found.ref, data: found.data }
+    },
+    admitPromptContent: async (content: readonly { readonly type: string; readonly data?: string }[]) => content.map((part) => {
+      if (part.type !== 'image') return part
+      const found = [...images.stored.values()].find(image => Buffer.from(image.data).toString('base64') === part.data)
+      if (found === undefined) throw new Error('unknown image bytes')
+      return { type: 'image', attachment: found.ref }
+    }),
+  } as never)
   await ctx.plugin(Storage)
   await ctx.plugin(StorageJson, { root: join(root, 'storage') })
   await ctx.plugin(StorageDomain, { backend: 'json' })
@@ -163,7 +205,7 @@ async function boot(root: string, live: Set<Context>, options: BootOptions): Pro
     return found
   }
   const fixture: DeliveryFixture = {
-    ctx, service, store, model, archived, warnings, agent,
+    ctx, images, service, store, model, archived, warnings, agent,
     storeSession: async (id, events = [], inheritedEventCount) => {
       await using writer = await ctx.sessionPersistence.create({
         version: SESSION_FORMAT_VERSION, id, createdAt: 1, cwd: root,

@@ -2,11 +2,12 @@
 import { useState, type ReactElement } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { QaFamilyRecord } from '../../host/types.ts'
+import type { AttachedImage, QaFamilyRecord } from '../../host/types.ts'
 import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import type { DecisionsActions } from '../contract.ts'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { InlineInput } from '../shared/InlineInput.tsx'
+import { sendFailureText } from '../shared/images.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import { useQaFollowUpArchive } from './entry-actions.ts'
@@ -45,15 +46,18 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   )
   const current = followUpArchive.current
   const archivable = actions.archiveSupported && props.threadArchived !== true
-  const followUp = async (text: string): Promise<void> => {
+  const followUp = async (text: string, images: readonly AttachedImage[]): Promise<void> => {
     setFailure(null)
     try {
-      const result = await actions.followUp({ itemId: current.id, text, from: 'view', clientTimeZone: browserTimeZone() })
+      const result = await actions.followUp({
+        itemId: current.id, text, ...images.length === 0 ? {} : { images }, from: 'view', clientTimeZone: browserTimeZone(),
+      })
       if (result.ok && result.value.outcome === 'recorded') {
         if (result.value.item?.kind === 'qa') followUpArchive.setLatest(result.value.item)
         return
       }
-      setFailure({ kind: 'followUp', text: result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed') })
+      const explained = result.ok ? undefined : sendFailureText(result.error, t)
+      setFailure({ kind: 'followUp', text: explained ?? (result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed')) })
     } catch {
       setFailure({ kind: 'followUp', text: t('qa.sendFailed') })
     }
@@ -83,7 +87,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
       <QaEntries item={current} label={label} t={t} labels={labels}
         archive={archivable ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined}
         archiveEntry={archivable ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive } : undefined} />
-      <InlineInput draftKey={`qa.followUp.${current.id}`} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
+      <InlineInput draftKey={`qa.followUp.${current.id}`} sessionId={current.sessionId} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       <ArchivedFollowUps item={current} label={label} t={t} labels={labels}
         onRestore={archivable ? followUpArchive.restoreEntry : undefined} onRestored={focus.focusRestored} />
       {failure !== null && <div className={css.notice} role="alert">{failure.kind === 'followUp' ? failure.text : archiveFailureMessage(t, failure.code, failure.label, 'archive')}</div>}
