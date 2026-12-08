@@ -53,9 +53,12 @@ function itemElement(itemId: DecisionItemId, root: ParentNode = document): HTMLE
 
 const MARK = 'data-bridge-active'
 
-const MARK_STYLE = `article[${MARK}] {
-  outline: 2px solid var(--dsw-focus-ring-color);
-  outline-offset: 6px;
+// The focus-ring variable is not defined everywhere these views render, and an undefined variable voids the whole
+// declaration, so the brand colour stands behind it.
+const MARK_STYLE = `article[data-item-id] { scroll-margin-top: 16px; }
+article[${MARK}] {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #3d6bff));
+  outline-offset: 4px;
   border-radius: 6px;
 }`
 

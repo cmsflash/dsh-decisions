@@ -18,5 +18,7 @@ export declare function InlineInput(props: {
     readonly placeholder: string;
     readonly sendLabel: string;
     readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<void>;
+    /** Which box of the item this is, for plugins that focus it. */
+    readonly box?: 'follow-up';
 }): ReactElement;
 //# sourceMappingURL=InlineInput.d.ts.map

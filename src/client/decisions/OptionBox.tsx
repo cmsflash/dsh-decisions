@@ -23,7 +23,7 @@ export interface OptionBoxProps {
   /** Send the trimmed text and the attached images; resolves whether it was recorded, which clears the images. */
   readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<boolean>
   /** Which box of the item this is, for plugins that focus it. */
-  readonly box: 'answer' | 'follow-up'
+  readonly box?: 'answer' | 'follow-up'
 }
 
 /**

@@ -18,6 +18,8 @@ export interface OptionBoxProps {
     readonly busy: boolean;
     /** Send the trimmed text and the attached images; resolves whether it was recorded, which clears the images. */
     readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<boolean>;
+    /** Which box of the item this is, for plugins that focus it. */
+    readonly box?: 'answer' | 'follow-up';
 }
 /**
  * Render a text box of an item: Enter or the button sends, Shift+Enter breaks the line. Images can be pasted, dropped or
