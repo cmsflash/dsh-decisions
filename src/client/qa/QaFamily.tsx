@@ -87,7 +87,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
       <QaEntries item={current} label={label} t={t} labels={labels}
         archive={archivable ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined}
         archiveEntry={archivable ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive } : undefined} />
-      <InlineInput draftKey={`qa.followUp.${current.id}`} sessionId={current.sessionId} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
+      <InlineInput box="follow-up" draftKey={`qa.followUp.${current.id}`} sessionId={current.sessionId} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />
       <ArchivedFollowUps item={current} label={label} t={t} labels={labels}
         onRestore={archivable ? followUpArchive.restoreEntry : undefined} onRestored={focus.focusRestored} />
       {failure !== null && <div className={css.notice} role="alert">{failure.kind === 'followUp' ? failure.text : archiveFailureMessage(t, failure.code, failure.label, 'archive')}</div>}

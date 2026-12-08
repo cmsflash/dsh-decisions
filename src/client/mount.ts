@@ -11,6 +11,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '../host/remote-contribution.ts'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import type { AreaDeps, AreaMount } from './contract.ts'
+import { createBridge, type DecisionsBridge } from './bridge.ts'
 import { createActions } from './data/actions.ts'
 import { createCatalogSource } from './data/catalog.ts'
 import { createArchiveSource } from './data/archive.ts'
@@ -23,6 +24,10 @@ import { mountQaArea } from './qa/mount.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { decisions: DecisionsKey }
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Context { decisionsBridge: DecisionsBridge }
 }
 
 /** Registries and services available before this plugin mounts its Remote. */
@@ -60,4 +65,7 @@ function registerUi(ctx: Context): void {
   }
   ctx.effect(() => archives.start(), 'decisions: archive refresh')
   for (const mount of AREAS) mount(ctx, deps)
+  const { bridge, dispose } = createBridge(ctx, deps)
+  ctx.effect(() => dispose, 'decisions: bridge outline')
+  ctx.provide('decisionsBridge', bridge)
 }

@@ -22,6 +22,8 @@ export interface OptionBoxProps {
   readonly busy: boolean
   /** Send the trimmed text and the attached images; resolves whether it was recorded, which clears the images. */
   readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<boolean>
+  /** Which box of the item this is, for plugins that focus it. */
+  readonly box: 'answer' | 'follow-up'
 }
 
 /**
@@ -37,7 +39,7 @@ export function OptionBox(props: OptionBoxProps): ReactElement {
   const area = useRef<HTMLTextAreaElement>(null)
   useAutoGrow(area, props.value)
   return (
-    <form className={boxCss.box} {...images.boxProps} onSubmit={(event) => {
+    <form className={boxCss.box} data-box={props.box} {...images.boxProps} onSubmit={(event) => {
       event.preventDefault()
       if (blocked) return
       void props.onSend(text, images.images).then((recorded) => { if (recorded) images.clear() })

@@ -1,10 +1,16 @@
 /** Mount the Remote, the locale namespace, the data layer and the three areas for one plugin lifetime. */
 import type { Context } from '@deepseek-ai/cordis';
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol';
+import { type DecisionsBridge } from './bridge.ts';
 import { type DecisionsKey } from './locales/index.ts';
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
         decisions: DecisionsKey;
+    }
+}
+declare module '@deepseek-ai/cordis' {
+    interface Context {
+        decisionsBridge: DecisionsBridge;
     }
 }
 /** Registries and services available before this plugin mounts its Remote. */

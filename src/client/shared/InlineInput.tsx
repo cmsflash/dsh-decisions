@@ -28,6 +28,8 @@ export function InlineInput(props: {
   readonly placeholder: string
   readonly sendLabel: string
   readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<void>
+  /** Which box of the item this is, for plugins that focus it. */
+  readonly box?: 'follow-up'
 }): ReactElement {
   const [text, setText] = usePersistedDraft(props.draftKey)
   const images = useImageInput(`${props.draftKey}.images`, props.sessionId)
@@ -53,7 +55,7 @@ export function InlineInput(props: {
     send()
   }
   return (
-    <div className={css.box} {...images.boxProps}>
+    <div className={css.box} data-box={props.box} {...images.boxProps}>
       {images.strip}
       <textarea ref={area} className={css.area} rows={1} value={text} placeholder={props.placeholder}
         aria-label={props.placeholder} disabled={pending} {...images.areaProps}

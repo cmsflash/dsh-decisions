@@ -60,7 +60,7 @@ export function OptionList(props: OptionListProps): ReactElement {
         )
       })}
       <li className={css.optionRow}>
-        <OptionBox value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.optionBox')} sendLabel={t('decisions.send')}
+        <OptionBox box="answer" value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.optionBox')} sendLabel={t('decisions.send')}
           busy={busy} onSend={props.onText} />
       </li>
     </ul>

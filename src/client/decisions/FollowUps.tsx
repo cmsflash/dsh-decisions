@@ -68,7 +68,7 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
           </div>
         )
       })}
-      <OptionBox value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
+      <OptionBox box="follow-up" value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
         busy={props.busy} onSend={props.onAsk} />
       <ArchivedFollowUps item={item} label={label} t={t} labels={props.labels}
         onRestore={archive?.onRestore} onRestored={focus.focusRestored} />
