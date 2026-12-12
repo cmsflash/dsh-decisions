@@ -8,7 +8,7 @@ import type { ImageSupport, UploadOutcome } from '../../src/client/data/images.t
 import { OptionBox } from '../../src/client/decisions/OptionBox.tsx'
 import { InlineInput } from '../../src/client/shared/InlineInput.tsx'
 import { itemMarkdownLabels } from '../../src/client/shared/ItemMarkdown.tsx'
-import { EntryText, ImageStrip, ImagesProvider, sendFailureText } from '../../src/client/shared/images.tsx'
+import { EntryText, ImageStrip, ImagesProvider, sendFailureText, withImages } from '../../src/client/shared/images.tsx'
 import css from '../../src/client/shared/images.module.css'
 
 const thread = SessionId('thread')
@@ -211,7 +211,10 @@ it('ignores a stored image read that finishes after the strip went away', async 
   expect(load).toHaveBeenCalledTimes(3)
 })
 
-it('splits a question with images around its thumbnails and keeps one piece without them', () => {
+it('splits a question and answer around their image strips and keeps one piece without them', () => {
+  expect(withImages([{}])).toBe(false)
+  expect(withImages([{ images: [ref('a')] }])).toBe(true)
+  expect(withImages([{ answerImages: [ref('b')] }])).toBe(true)
   const view = render(<ImagesProvider support={support()} t={t}>
     <EntryText question="**Q1.** Why?" answer="**A.** Because." images={undefined} sessionId={thread} labels={labels} />
   </ImagesProvider>)
@@ -225,6 +228,15 @@ it('splits a question with images around its thumbnails and keeps one piece with
     <EntryText question="**Q1.** Why?" answer={undefined} images={[ref('a')]} sessionId={thread} labels={labels} />
   </ImagesProvider>)
   expect(screen.queryByText('Because.')).toBeNull()
+  view.rerender(<ImagesProvider support={support()} t={t}>
+    <EntryText question="**Q1.** Why?" answer="**A.** Because." images={undefined} answerImages={[ref('b')]} sessionId={thread} labels={labels} />
+  </ImagesProvider>)
+  expect(document.querySelectorAll('[data-images]')).toHaveLength(1)
+  expect(screen.getByText('Because.')).toBeTruthy()
+  view.rerender(<ImagesProvider support={support()} t={t}>
+    <EntryText question="**Q1.** Why?" answer="**A.** Because." images={[ref('a')]} answerImages={[ref('b')]} sessionId={thread} labels={labels} />
+  </ImagesProvider>)
+  expect(document.querySelectorAll('[data-images]')).toHaveLength(2)
 })
 
 it('explains a refusal only when the thread\'s model cannot read images', () => {

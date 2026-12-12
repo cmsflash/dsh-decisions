@@ -300,6 +300,20 @@ it('renders a local Markdown image in a Q&A answer and falls back to its alt tex
   await assertLocalImage(document.querySelector('[data-qa="Q1"]')!)
 })
 
+it('renders attached images on both a Q&A question and its answer', async () => {
+  const shot = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 8, width: 4, height: 4, name: 'q.png' } as never
+  const fig = { attachmentId: `sha256:${'b'.repeat(64)}`, mediaType: 'image/png', bytes: 8, width: 4, height: 4, name: 'a.png' } as never
+  const load = vi.fn(async (_sessionId: unknown, image: { name?: string }) => `blob:${image.name}`)
+  bench(ready(thread(qaFamily(1, {
+    entries: [qaEntry(0, { images: [shot], answer: 'See figure.', answerImages: [fig] })],
+  }))), 'ready', { load })
+  await vi.waitFor(() => {
+    expect(document.querySelectorAll('[data-qa="Q1"] [data-images] img')).toHaveLength(2)
+  })
+  const imgs = [...document.querySelectorAll<HTMLImageElement>('[data-qa="Q1"] [data-images] img')]
+  expect(imgs.map(img => img.alt)).toEqual(['q.png', 'a.png'])
+})
+
 it('renders Mermaid in a Q&A answer with the installed observer', async () => {
   await startMermaidObserver()
   bench(ready(thread(qaFamily(1, { entries: [qaEntry(0, { answer: MERMAID_FENCE })] }))))

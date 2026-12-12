@@ -53,6 +53,7 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
       {markdown.followUps.length > 0 && <ItemMarkdown text={markdown.followUpsLabel} labels={props.labels} />}
       {markdown.followUps.map((entry) => {
         const entryLabel = `${label}.${entry.index}`
+        const source = item.followUps.find(candidate => candidate.index === entry.index)!
         return (
           <div key={entry.index} className={archive !== undefined ? css.followUpWithControl : css.followUp}
             data-follow-up={entry.index} data-follow-up-item={`${item.id}:${entry.index}`}>
@@ -63,8 +64,8 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
                 onEmpty={focus.focusArchive} />
             )}
             <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
-              images={item.followUps.find(source => source.index === entry.index)!.images}
-              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, item.followUps.find(source => source.index === entry.index)!) : undefined} />
+              images={source.images} answerImages={source.answerImages}
+              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
           </div>
         )
       })}

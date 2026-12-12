@@ -48,6 +48,7 @@ const qaEntry = z.object({
   askedAt: z.string(),
   askedIn: givenIn,
   answer: z.string().exactOptional(),
+  answerImages: images,
   answeredAt: z.string().exactOptional(),
   dispatchedTo: z.string().exactOptional(),
   dropped: z.object({ at: z.string(), by: actor }).strip().exactOptional(),

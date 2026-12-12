@@ -172,6 +172,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -411,6 +428,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -549,6 +583,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -795,6 +846,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -945,6 +1013,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -1184,6 +1269,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -1322,6 +1424,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -1568,6 +1687,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -1718,6 +1854,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -1957,6 +2110,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -2099,6 +2269,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -2338,6 +2525,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -2577,6 +2781,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -2816,6 +3037,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -3061,6 +3299,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -3302,6 +3557,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -3541,6 +3813,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -3665,6 +3954,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -3904,6 +4210,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -4028,6 +4351,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -4267,6 +4607,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -4400,6 +4757,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -4646,6 +5020,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -4796,6 +5187,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5035,6 +5443,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5172,6 +5597,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5411,6 +5853,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5549,6 +6008,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5795,6 +6271,23 @@ export declare const remoteResultSchemas: {
                     import: "import";
                 }>;
                 answer: z.ZodExactOptional<z.ZodString>;
+                answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                    name: z.ZodExactOptional<z.ZodString>;
+                    originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                        width: z.ZodNumber;
+                        height: z.ZodNumber;
+                    }, z.core.$strip>>;
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                    attachmentId: z.ZodString;
+                    mediaType: z.ZodEnum<{
+                        "image/png": "image/png";
+                        "image/jpeg": "image/jpeg";
+                        "image/webp": "image/webp";
+                        "image/gif": "image/gif";
+                    }>;
+                    bytes: z.ZodNumber;
+                }, z.core.$strip>>>;
                 answeredAt: z.ZodExactOptional<z.ZodString>;
                 dispatchedTo: z.ZodExactOptional<z.ZodString>;
                 dropped: z.ZodExactOptional<z.ZodObject<{
@@ -5954,6 +6447,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -6200,6 +6710,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -6351,6 +6878,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{
@@ -6590,6 +7134,23 @@ export declare const remoteResultSchemas: {
                 import: "import";
             }>;
             answer: z.ZodExactOptional<z.ZodString>;
+            answerImages: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
+                name: z.ZodExactOptional<z.ZodString>;
+                originalDimensions: z.ZodExactOptional<z.ZodObject<{
+                    width: z.ZodNumber;
+                    height: z.ZodNumber;
+                }, z.core.$strip>>;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+                attachmentId: z.ZodString;
+                mediaType: z.ZodEnum<{
+                    "image/png": "image/png";
+                    "image/jpeg": "image/jpeg";
+                    "image/webp": "image/webp";
+                    "image/gif": "image/gif";
+                }>;
+                bytes: z.ZodNumber;
+            }, z.core.$strip>>>;
             answeredAt: z.ZodExactOptional<z.ZodString>;
             dispatchedTo: z.ZodExactOptional<z.ZodString>;
             dropped: z.ZodExactOptional<z.ZodObject<{

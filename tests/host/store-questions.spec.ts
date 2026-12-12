@@ -223,3 +223,13 @@ it('tells subscribers of every stored change in write order until they unsubscri
   await store.restore(family.id, 'user')
   expect(seen).toHaveLength(4)
 })
+
+it('accepts image-only answers directly in askQuestion and answerEntry', async () => {
+  const { store } = await openStore()
+  const img = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 4, width: 2, height: 2 } as never
+  const first = await store.askQuestion(one, { question: 'Show?', askedIn: 'chat', answerImages: [img] })
+  expect(first.entries[0]).toMatchObject({ answer: '', answerImages: [img], answeredAt: START })
+  const second = await store.askQuestion(one, { question: 'Later?', askedIn: 'chat' })
+  const answered = await store.answerEntry(second.id, 0, { answerImages: [img] }) as QaFamilyRecord
+  expect(answered.entries[0]).toMatchObject({ answer: '', answerImages: [img], answeredAt: START })
+})

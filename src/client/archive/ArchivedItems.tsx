@@ -78,7 +78,8 @@ function DecisionBody({ record, label, t, labels }: {
           {written.followUps.map((entry) => {
             const source = record.followUps.find(candidate => candidate.index === entry.index)!
             return (
-              <EntryText key={entry.index} question={entry.question} images={source.images} sessionId={record.sessionId} labels={labels}
+              <EntryText key={entry.index} question={entry.question} images={source.images} answerImages={source.answerImages}
+                sessionId={record.sessionId} labels={labels}
                 answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
             )
           })}

@@ -59,7 +59,8 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
                 onArchive={() => props.archiveEntry!.run(entry.index, entryLabel)}
                 onEmpty={props.archiveEntry!.onEmpty} />
             )}
-            <EntryText question={entry.question} images={source.images} sessionId={props.item.sessionId} labels={props.labels}
+            <EntryText question={entry.question} images={source.images} answerImages={source.answerImages}
+              sessionId={props.item.sessionId} labels={props.labels}
               answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
           </section>
         )

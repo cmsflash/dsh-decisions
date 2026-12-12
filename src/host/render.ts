@@ -100,7 +100,7 @@ function entryLines(item: DecisionRecord | QaFamilyRecord, letter: string, entri
     const answer = entry.answer ?? (entry.dispatchedTo === undefined ? 'Not answered yet.' : `Dispatched to "${entry.dispatchedTo}".`)
     return [
       `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${imagesNote(entry.images)}${dropped}${archived}`,
-      `A. ${answer}`,
+      `A.${answer === '' ? '' : ` ${answer}`}${imagesNote(entry.answerImages)}`,
       '',
     ]
   })

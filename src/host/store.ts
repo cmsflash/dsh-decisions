@@ -65,6 +65,7 @@ export interface QuestionInput {
   readonly askedAt?: Instant
   readonly askedIn: GivenIn
   readonly answer?: string
+  readonly answerImages?: readonly AttachedImage[]
   readonly dispatchedTo?: string
   /** Only for a new family. */
   readonly about?: string
@@ -576,15 +577,25 @@ export class DecisionStore {
    * @param input - the answer, or the thread working on it.
    * @returns the item.
    */
-  answerEntry(id: DecisionItemId, entryIndex: number, input: { answer?: string; dispatchedTo?: string }): Promise<Conversation> {
+  answerEntry(
+    id: DecisionItemId,
+    entryIndex: number,
+    input: { answer?: string; answerImages?: readonly AttachedImage[]; dispatchedTo?: string },
+  ): Promise<Conversation> {
     return this.serialize(async () => {
       const before = this.conversation(id)
       const entry = this.entry(before, entryIndex)
       const label = this.label(before, entryIndex)
       if (before.state === 'dropped' || entry.dropped !== undefined) throw this.dropped(label)
       if (entry.archivedAt !== undefined) throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
-      if (input.answer !== undefined) {
-        const answered = { ...without(entry, 'dispatchedTo'), answer: input.answer, answeredAt: this.options.now() }
+      const hasAnswerImages = (input.answerImages?.length ?? 0) > 0
+      if (input.answer !== undefined || hasAnswerImages) {
+        const answered: QaEntry = {
+          ...without(entry, 'dispatchedTo', 'answerImages'),
+          answer: input.answer ?? '',
+          ...hasAnswerImages ? { answerImages: [...input.answerImages!] } : {},
+          answeredAt: this.options.now(),
+        }
         return await this.saveEntries(before, this.withEntry(before, answered), this.stamp('follow_up_answered', 'thread', label))
       }
       if (input.dispatchedTo === undefined) throw new DecisionsError('Give answer or dispatched_to.', 'DECISIONS_INVALID_CONTENT')
@@ -1185,9 +1196,14 @@ export class DecisionStore {
 
   private entryFrom(index: number, input: QuestionInput): QaEntry {
     const now = this.options.now()
-    const outcome = input.answer === undefined
-      ? input.dispatchedTo === undefined ? {} : { dispatchedTo: input.dispatchedTo }
-      : { answer: input.answer, answeredAt: now }
+    const hasAnswerImages = (input.answerImages?.length ?? 0) > 0
+    const outcome = input.answer !== undefined || hasAnswerImages
+      ? {
+        answer: input.answer ?? '',
+        ...hasAnswerImages ? { answerImages: [...input.answerImages!] } : {},
+        answeredAt: now,
+      }
+      : input.dispatchedTo === undefined ? {} : { dispatchedTo: input.dispatchedTo }
     return {
       index,
       question: input.question,

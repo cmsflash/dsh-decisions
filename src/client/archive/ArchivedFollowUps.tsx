@@ -73,7 +73,8 @@ function ArchivedFollowUpRow({ item, entry, label, t, labels, restoring, error, 
       {error !== null && <div className={css.notice} role="alert">{archiveFailureMessage(t, error, entryLabel, 'restore')}</div>}
       {expanded && (
         <div className={css.expanded}>
-          <EntryText question={written.question} images={entry.images} sessionId={item.sessionId} labels={labels}
+          <EntryText question={written.question} images={entry.images} answerImages={entry.answerImages}
+            sessionId={item.sessionId} labels={labels}
             answer={hasAnswer ? presentedEntryAnswer(written, entry) : undefined} />
         </div>
       )}

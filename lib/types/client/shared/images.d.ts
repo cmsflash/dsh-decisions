@@ -28,26 +28,29 @@ export declare function ImageStrip(props: {
     readonly images: readonly AttachedImage[] | undefined;
 }): ReactElement | null;
 /**
- * Tell whether any of the questions carries images, so a body without them keeps its single Markdown piece.
+ * Tell whether any of the questions carries images on its question or answer, so a body without them keeps its single Markdown piece.
  * @param entries - the questions.
  * @returns whether one has an image.
  */
 export declare function withImages(entries: readonly {
     readonly images?: readonly AttachedImage[] | undefined;
+    readonly answerImages?: readonly AttachedImage[] | undefined;
 }[]): boolean;
 /**
- * Show one question, the images attached to it, and its answer.
+ * Show one question, any images attached to it, its answer, and any images attached to that answer.
  * @param props.question - the question's Markdown line.
  * @param props.answer - the answer's Markdown, when there is one.
  * @param props.images - the images attached to the question.
+ * @param props.answerImages - the images attached to the answer.
  * @param props.sessionId - the thread the images were uploaded to.
  * @param props.labels - the Markdown labels of the surface.
- * @returns one Markdown piece without images; with images, the question, the thumbnails and the answer.
+ * @returns one Markdown piece without images; with images, the text split around each thumbnail strip.
  */
 export declare function EntryText(props: {
     readonly question: string;
     readonly answer: string | undefined;
     readonly images: readonly AttachedImage[] | undefined;
+    readonly answerImages?: readonly AttachedImage[] | undefined;
     readonly sessionId: SessionId;
     readonly labels: MarkdownLabels;
 }): ReactElement;

@@ -93,13 +93,13 @@ it('auto-loads decisions-md and declares all nine tools on step 1 for top-level 
     .map(tool => [tool.name, JSON.stringify(tool).length]))
   expect(sizes).toMatchInlineSnapshot(`
     {
-      "answer_question": 833,
+      "answer_question": 1126,
       "drop_items": 483,
       "log_call": 808,
       "raise_decision": 2229,
       "read_decisions": 805,
       "record_answer": 878,
-      "record_question": 1385,
+      "record_question": 1925,
       "revise_decision": 1428,
       "update_decision": 940,
     }

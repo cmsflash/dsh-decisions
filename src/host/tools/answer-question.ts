@@ -2,10 +2,11 @@
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DecisionsError } from '../errors.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
+import { resolveToolImages } from './images.ts'
 import { quote } from '../render.ts'
 import type { DecisionStore } from '../store.ts'
 import type { DecisionRecord, QaFamilyRecord } from '../types.ts'
-import { finish, guardCaller, invalid, labelOf, notQuestion, requireLive, unanswered } from './shared.ts'
+import { compact, finish, guardCaller, invalid, labelOf, notQuestion, requireLive, unanswered } from './shared.ts'
 
 /** Name the model calls the tool by. */
 export const ANSWER_QUESTION = 'answer_question'
@@ -15,6 +16,7 @@ const DESCRIPTION = 'Answer one recorded question, or replace the answer it has:
 const parameters = {
   id: { type: 'string', required: true, description: 'Id of the question. The id of a decision (D15), or of a question that is answered itself (Q4), stands for the one follow-up there still unanswered; with several, the call is refused and lists their ids.' },
   answer: { type: 'string', description: 'Markdown.' },
+  answer_images: { type: 'array', items: { type: 'string' }, description: 'Images attached to the answer: attachment ids (`sha256:...`) from this thread or another recorded item, or absolute local image paths (PNG, JPEG, WebP, GIF). Use with `answer`, or on its own; not with `dispatched_to`.' },
   dispatched_to: { type: 'string', description: 'Title of the thread working on the answer, when you cannot answer yet. Use instead of `answer`.' },
 } as const
 
@@ -54,8 +56,10 @@ function stillWaiting(store: DecisionStore, family: QaFamilyRecord, label: strin
 
 async function answer(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<{ text: string }> {
   const { store, timeZone } = deps
-  const sessionId = guardCaller(deps, exec, ANSWER_QUESTION).id
-  if (args.answer !== undefined && args.dispatched_to !== undefined) invalid('Give answer or dispatched_to, not both.')
+  const agent = guardCaller(deps, exec, ANSWER_QUESTION)
+  const sessionId = agent.id
+  const hasAnswer = args.answer !== undefined || (args.answer_images !== undefined && args.answer_images.length > 0)
+  if (hasAnswer && args.dispatched_to !== undefined) invalid('Give answer or dispatched_to, not both.')
   const found = store.resolve(sessionId, args.id)
   if (found === undefined) {
     const open = unanswered(store, sessionId)
@@ -68,8 +72,9 @@ async function answer(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise
   const index = found.entryIndex ?? onlyUnanswered(store, item)
   const label = labelOf(store, item, index)
   const waiting = found.entryIndex === undefined && item.kind === 'qa' && index === 0 ? stillWaiting(store, item, label) : undefined
-  if (args.answer !== undefined) {
-    await store.answerEntry(item.id, index, { answer: args.answer })
+  if (hasAnswer) {
+    const answerImages = await resolveToolImages(deps, agent, args.answer_images, exec.signal)
+    await store.answerEntry(item.id, index, compact({ answer: args.answer ?? '', answerImages }))
     return await finish(store, sessionId, waiting === undefined ? `${label} answered.` : `${label} answered${waiting}`, timeZone)
   }
   if (args.dispatched_to === undefined) return invalid('Give answer or dispatched_to.')

@@ -95,7 +95,7 @@ it('refuses a new question without its required fields or with a bad time', asyn
   await expect(f.write({})).rejects.toThrow('missing required property "words"')
   await expect(f.write({ question: 'Why?' })).rejects.toThrow('missing required property "asked_at"')
   await expect(f.write({ question: ' ', asked_at: askedAt })).rejects.toMatchObject({
-    code: 'DECISIONS_INVALID_CONTENT', message: 'record_question needs words: the user\'s question verbatim.',
+    code: 'DECISIONS_INVALID_CONTENT', message: 'record_question needs words: the user\'s question verbatim, or images.',
   })
   await expect(f.write({ question: 'Why?', asked_at: askedAt, answer: 'x', dispatched_to: 'y' })).rejects.toThrow('Give answer or dispatched_to, not both.')
   await expect(f.write({ question: 'Why?', asked_at: 'last night' }))

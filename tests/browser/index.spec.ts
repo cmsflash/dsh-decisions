@@ -889,6 +889,41 @@ describe('Decisions browser suite', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 
+  it('displays images attached via record_question and answer_question in the Q&A view', async () => {
+    await fixture.start()
+    const file = await writeFixtureImage(fixture.home)
+    const title = `Browser T${++serial}`
+    const sessionId = await fixture.newThread(title)
+    fixture.model.script = [
+      toolReply('record_question', {
+        words: 'What does this diagram show?',
+        asked_at: '2026-12-01T23:00:00-08:00',
+        images: [file],
+      }),
+      toolReply('answer_question', {
+        id: 'Q1',
+        answer: 'It shows the pipeline.',
+        answer_images: [file],
+      }),
+      textReply('Recorded and answered with images.'),
+    ]
+    await fixture.prompt(sessionId, 'QA with attached images.')
+    await fixture.waitModel('QA with attached images.')
+    await expect.poll(async () => (await fixture.api<SessionListValue>('session/list', { _request: {} })).items.find(item => item.sessionId === sessionId)?.running).toBe(false)
+    const page = fixture.page
+    await fixture.openThread(title, page)
+    await fixture.openTab('Q&A', page)
+    const strips = page.locator('[data-qa="Q1"] [data-images]')
+    await expect.poll(() => strips.count()).toBe(2)
+    const thumbs = page.locator('[data-qa="Q1"] [data-images] img')
+    await expect.poll(() => thumbs.count()).toBe(2)
+    for (const index of [0, 1]) {
+      const thumb = thumbs.nth(index)
+      await expect.poll(() => thumb.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(512)
+      expect(await thumb.getAttribute('alt')).toBe('fixture-diagram.png')
+    }
+  })
+
   for (const touch of [false, true]) {
     it(`renders the real Mermaid plugin in both views and global content (touch: ${touch})`, async () => {
       await seeded({

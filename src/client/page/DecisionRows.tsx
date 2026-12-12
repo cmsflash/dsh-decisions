@@ -65,11 +65,14 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
             <ItemMarkdown labels={labels} headed text={joined([
               written.heading, written.comment, written.context, written.options, written.drafts, written.followUpsLabel,
             ])} />
-            {written.followUps.map(entry => (
-              <EntryText key={entry.index} question={entry.question} sessionId={record.sessionId} labels={labels}
-                images={record.followUps.find(source => source.index === entry.index)!.images}
-                answer={answered.has(entry.index) ? entry.answer : undefined} />
-            ))}
+            {written.followUps.map((entry) => {
+              const source = record.followUps.find(candidate => candidate.index === entry.index)!
+              return (
+                <EntryText key={entry.index} question={entry.question} sessionId={record.sessionId} labels={labels}
+                  images={source.images} answerImages={source.answerImages}
+                  answer={answered.has(entry.index) ? entry.answer : undefined} />
+              )
+            })}
             <ItemMarkdown labels={labels} text={written.recommendation} />
           </>
         ) : (

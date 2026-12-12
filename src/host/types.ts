@@ -83,12 +83,14 @@ export interface QaEntry {
   readonly index: number
   /** The human's words, verbatim. */
   readonly question: string
-  /** Images attached in a view; delivered after the words in the same message. */
+  /** Images attached to the question; for view follow-ups, delivered after the words in the same message. */
   readonly images?: readonly AttachedImage[]
   readonly askedAt: Instant
   readonly askedIn: GivenIn
   /** Markdown. */
   readonly answer?: string
+  /** Images attached to the answer. */
+  readonly answerImages?: readonly AttachedImage[]
   readonly answeredAt?: Instant
   /** Title of the thread working on the answer; cleared when `answer` is set. */
   readonly dispatchedTo?: string

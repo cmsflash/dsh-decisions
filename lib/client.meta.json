@@ -64,7 +64,7 @@
       "format": "esm"
     },
     "src/host/remote-results.ts": {
-      "bytes": 9789,
+      "bytes": 9813,
       "imports": [
         {
           "path": "zod",
@@ -277,7 +277,7 @@
       "imports": []
     },
     "src/client/shared/images.tsx": {
-      "bytes": 14671,
+      "bytes": 15332,
       "imports": [
         {
           "path": "react",
@@ -476,7 +476,7 @@
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
-      "bytes": 3491,
+      "bytes": 3540,
       "imports": [
         {
           "path": "react",
@@ -526,7 +526,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedFollowUps.tsx": {
-      "bytes": 6643,
+      "bytes": 6689,
       "imports": [
         {
           "path": "react",
@@ -587,7 +587,7 @@
       "format": "esm"
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 13547,
+      "bytes": 13598,
       "imports": [
         {
           "path": "react",
@@ -751,7 +751,7 @@
       "format": "esm"
     },
     "src/client/decisions/FollowUps.tsx": {
-      "bytes": 4212,
+      "bytes": 4229,
       "imports": [
         {
           "path": "src/client/archive/ArchivedFollowUps.tsx",
@@ -1170,7 +1170,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 9468,
+      "bytes": 9592,
       "imports": [
         {
           "path": "react",
@@ -1821,7 +1821,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 158717
+      "bytes": 159107
     },
     "lib/client.js": {
       "imports": [
@@ -2147,7 +2147,7 @@
           "bytesInOutput": 649
         },
         "src/host/remote-results.ts": {
-          "bytesInOutput": 11221
+          "bytesInOutput": 11246
         },
         "src/client/bridge.ts": {
           "bytesInOutput": 4582
@@ -2195,7 +2195,7 @@
           "bytesInOutput": 4343
         },
         "src/client/shared/images.tsx": {
-          "bytesInOutput": 10818
+          "bytesInOutput": 11356
         },
         "src/client/shared/drafts.ts": {
           "bytesInOutput": 843
@@ -2210,7 +2210,7 @@
           "bytesInOutput": 177
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 11863
+          "bytesInOutput": 11910
         },
         "src/client/decisions/marker-state.ts": {
           "bytesInOutput": 432
@@ -2228,7 +2228,7 @@
           "bytesInOutput": 1284
         },
         "src/client/qa/QaEntries.tsx": {
-          "bytesInOutput": 2426
+          "bytesInOutput": 2475
         },
         "src/client/shared/ArchiveButton.tsx": {
           "bytesInOutput": 2310
@@ -2252,7 +2252,7 @@
           "bytesInOutput": 319
         },
         "src/client/archive/ArchivedFollowUps.tsx": {
-          "bytesInOutput": 5494
+          "bytesInOutput": 5536
         },
         "src/client/archive/archive.module.css": {
           "bytesInOutput": 682
@@ -2276,7 +2276,7 @@
           "bytesInOutput": 267
         },
         "src/client/decisions/FollowUps.tsx": {
-          "bytesInOutput": 2584
+          "bytesInOutput": 2615
         },
         "src/client/shared/timeZone.ts": {
           "bytesInOutput": 94
@@ -2321,7 +2321,7 @@
           "bytesInOutput": 8800
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 8798
+          "bytesInOutput": 8936
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1030
@@ -2372,7 +2372,7 @@
           "bytesInOutput": 1329
         }
       },
-      "bytes": 304584
+      "bytes": 305454
     }
   }
 }

@@ -127,7 +127,7 @@ it('splits a done decision around the follow-ups that carry images, and keeps th
   const image = { attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 1, width: 1, height: 1 } as never
   const record = archivedDecision(1, {
     state: 'answered', answers: [answer()],
-    followUps: [followUp(1, { answer: 'Two hours.', answeredAt: '2026-12-02T09:00:00.000Z', images: [image] }), followUp(2)],
+    followUps: [followUp(1, { answer: 'Two hours.', answeredAt: '2026-12-02T09:00:00.000Z', images: [image], answerImages: [image] }), followUp(2)],
     archivedReason: 'done',
   })
   bench(archiveState({ total: 1, status: 'ready', items: [record] }))

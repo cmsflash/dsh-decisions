@@ -92,38 +92,52 @@ export function ImageStrip(props: {
 }
 
 /**
- * Tell whether any of the questions carries images, so a body without them keeps its single Markdown piece.
+ * Tell whether any of the questions carries images on its question or answer, so a body without them keeps its single Markdown piece.
  * @param entries - the questions.
  * @returns whether one has an image.
  */
-export function withImages(entries: readonly { readonly images?: readonly AttachedImage[] | undefined }[]): boolean {
-  return entries.some(entry => (entry.images?.length ?? 0) > 0)
+export function withImages(entries: readonly {
+  readonly images?: readonly AttachedImage[] | undefined
+  readonly answerImages?: readonly AttachedImage[] | undefined
+}[]): boolean {
+  return entries.some(entry => (entry.images?.length ?? 0) > 0 || (entry.answerImages?.length ?? 0) > 0)
 }
 
 /**
- * Show one question, the images attached to it, and its answer.
+ * Show one question, any images attached to it, its answer, and any images attached to that answer.
  * @param props.question - the question's Markdown line.
  * @param props.answer - the answer's Markdown, when there is one.
  * @param props.images - the images attached to the question.
+ * @param props.answerImages - the images attached to the answer.
  * @param props.sessionId - the thread the images were uploaded to.
  * @param props.labels - the Markdown labels of the surface.
- * @returns one Markdown piece without images; with images, the question, the thumbnails and the answer.
+ * @returns one Markdown piece without images; with images, the text split around each thumbnail strip.
  */
 export function EntryText(props: {
   readonly question: string
   readonly answer: string | undefined
   readonly images: readonly AttachedImage[] | undefined
+  readonly answerImages?: readonly AttachedImage[] | undefined
   readonly sessionId: SessionId
   readonly labels: MarkdownLabels
 }): ReactElement {
-  if (props.images === undefined || props.images.length === 0) {
+  const questionImages = (props.images?.length ?? 0) > 0
+  const answerImages = (props.answerImages?.length ?? 0) > 0
+  if (!questionImages && !answerImages) {
     return <ItemMarkdown text={joined([props.question, props.answer])} labels={props.labels} />
   }
   return (
     <>
-      <ItemMarkdown text={props.question} labels={props.labels} />
-      <ImageStrip sessionId={props.sessionId} images={props.images} />
-      {props.answer !== undefined && <ItemMarkdown text={props.answer} labels={props.labels} />}
+      {questionImages ? (
+        <>
+          <ItemMarkdown text={props.question} labels={props.labels} />
+          <ImageStrip sessionId={props.sessionId} images={props.images} />
+          {props.answer !== undefined && <ItemMarkdown text={props.answer} labels={props.labels} />}
+        </>
+      ) : (
+        <ItemMarkdown text={joined([props.question, props.answer])} labels={props.labels} />
+      )}
+      {answerImages && <ImageStrip sessionId={props.sessionId} images={props.answerImages} />}
     </>
   )
 }

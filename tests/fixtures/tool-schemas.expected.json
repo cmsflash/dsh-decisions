@@ -13,6 +13,13 @@
           "type": "string",
           "description": "Markdown."
         },
+        "answer_images": {
+          "type": "array",
+          "description": "Images attached to the answer: attachment ids (`sha256:...`) from this thread or another recorded item, or absolute local image paths (PNG, JPEG, WebP, GIF). Use with `answer`, or on its own; not with `dispatched_to`.",
+          "items": {
+            "type": "string"
+          }
+        },
         "dispatched_to": {
           "type": "string",
           "description": "Title of the thread working on the answer, when you cannot answer yet. Use instead of `answer`."
@@ -322,7 +329,7 @@
       "properties": {
         "words": {
           "type": "string",
-          "description": "The user's question verbatim, without the `QA:` and the quotes around it."
+          "description": "The user's question verbatim, without the `QA:` and the quotes around it. May be empty when `images` is given."
         },
         "asked_at": {
           "type": "string",
@@ -332,9 +339,23 @@
           "type": "string",
           "description": "Id of the decision (D12) or question (Q3) this one follows up on. Omit for a new question."
         },
+        "images": {
+          "type": "array",
+          "description": "Images attached to the question: attachment ids (`sha256:...`) from this thread or another recorded item, or absolute local image paths (PNG, JPEG, WebP, GIF).",
+          "items": {
+            "type": "string"
+          }
+        },
         "answer": {
           "type": "string",
           "description": "Markdown. Your answer, when you have it now."
+        },
+        "answer_images": {
+          "type": "array",
+          "description": "Images attached to the answer: attachment ids (`sha256:...`) or absolute local image paths (PNG, JPEG, WebP, GIF). Use with `answer`, or on its own for an image-only answer; not with `dispatched_to`.",
+          "items": {
+            "type": "string"
+          }
         },
         "dispatched_to": {
           "type": "string",

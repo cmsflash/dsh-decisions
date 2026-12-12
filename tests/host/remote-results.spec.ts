@@ -80,10 +80,15 @@ it('keeps version-1 Host baselines and thread views unchanged', () => {
 })
 
 it('parses complete and empty thread views and nullable item reads', () => {
+  const image = {
+    attachmentId: `sha256:${'a'.repeat(64)}`, mediaType: 'image/png', bytes: 12, width: 10, height: 8, name: 'fig.png',
+  }
+  const withImages = { ...family, entries: [{ ...qaEntry, images: [image], answerImages: [image] }] }
   const view = { thread: threadSummary, items: [decision, family, log] }
   expect(remoteResultSchemas.thread.parse(view)).toEqual(view)
   expect(remoteResultSchemas.thread.parse({ thread: null, items: [] })).toEqual({ thread: null, items: [] })
   expect(remoteResultSchemas.item.parse(decision)).toEqual(decision)
+  expect(remoteResultSchemas.item.parse(withImages)).toEqual(withImages)
   expect(remoteResultSchemas.item.parse(null)).toBeNull()
 })
 

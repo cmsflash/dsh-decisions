@@ -45,6 +45,7 @@ export interface QuestionInput {
     readonly askedAt?: Instant;
     readonly askedIn: GivenIn;
     readonly answer?: string;
+    readonly answerImages?: readonly AttachedImage[];
     readonly dispatchedTo?: string;
     /** Only for a new family. */
     readonly about?: string;
@@ -258,6 +259,7 @@ export declare class DecisionStore {
      */
     answerEntry(id: DecisionItemId, entryIndex: number, input: {
         answer?: string;
+        answerImages?: readonly AttachedImage[];
         dispatchedTo?: string;
     }): Promise<Conversation>;
     /**
