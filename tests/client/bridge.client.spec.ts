@@ -116,9 +116,13 @@ it('outlines one item at a time, keeps the outline across re-renders, and remove
   const style = document.head.querySelector<HTMLStyleElement>('style[data-plugin="@dsh-external/dsh-decisions/bridge"]')!
   const root = view('decisions', true)
   bridge.mark(ID)
-  expect(root.querySelector('article')!.hasAttribute('data-bridge-active')).toBe(true)
+  expect(root.querySelector('article')!.getAttribute('data-bridge-active')).toBe('active')
   bridge.mark(ID)
-  expect(root.querySelector('article')!.hasAttribute('data-bridge-active')).toBe(true)
+  expect(root.querySelector('article')!.getAttribute('data-bridge-active')).toBe('active')
+  bridge.mark(ID, 'quiet')
+  expect(root.querySelector('article')!.getAttribute('data-bridge-active')).toBe('quiet')
+  expect(style.textContent).toContain('[data-bridge-active="quiet"]::after { border-width: 1px; border-style: dashed; }')
+  bridge.mark(ID)
   root.innerHTML = `<article data-item-id="${ID}"></article><article data-item-id="other" data-bridge-active=""></article>`
   await Promise.resolve()
   expect([...root.querySelectorAll('[data-bridge-active]')].map(e => e.getAttribute('data-item-id'))).toEqual([ID])
@@ -128,4 +132,29 @@ it('outlines one item at a time, keeps the outline across re-renders, and remove
   dispose()
   expect(root.querySelector('[data-bridge-active]')).toBeNull()
   expect(style.isConnected).toBe(false)
+})
+
+it('stretches the box over wide tables that leave the item, and refits on resize', () => {
+  const { bridge, dispose } = setup()
+  const root = view('decisions', true)
+  const article = root.querySelector('article')!
+  article.innerHTML = '<div class="md-table-wide"></div><div class="md-table-wide"></div>'
+  const [wide, hidden] = [...article.querySelectorAll<HTMLElement>('.md-table-wide')]
+  const rect = (left: number, width: number) => ({ left, right: left + width, width, top: 0, bottom: 10, height: 10, x: left, y: 0, toJSON() {} })
+  let tableLeft = 100
+  article.getBoundingClientRect = () => rect(300, 700) as DOMRect
+  wide!.getBoundingClientRect = () => rect(tableLeft, 1200) as DOMRect
+  hidden!.getBoundingClientRect = () => rect(0, 0) as DOMRect
+  bridge.mark(ID)
+  expect(article.style.getPropertyValue('--mark-left')).toBe('-200px')
+  expect(article.style.getPropertyValue('--mark-right')).toBe('-300px')
+  bridge.mark(ID)
+  expect(article.style.getPropertyValue('--mark-left')).toBe('-200px')
+  tableLeft = 250
+  window.dispatchEvent(new Event('resize'))
+  expect(article.style.getPropertyValue('--mark-left')).toBe('-50px')
+  expect(article.style.getPropertyValue('--mark-right')).toBe('-450px')
+  bridge.mark(null)
+  window.dispatchEvent(new Event('resize'))
+  dispose()
 })

@@ -11,6 +11,9 @@ import type { AreaDeps, CatalogState, DecisionsActions, DecisionsViewId, ThreadB
 /** A text box of an item: the decision's own-answer box, or the follow-up box of a decision or question. */
 export type ItemBox = 'answer' | 'follow-up'
 
+/** How strongly the marked item is outlined. */
+export type MarkEmphasis = 'active' | 'quiet'
+
 /** What the bridge gives other plugins. */
 export interface DecisionsBridge {
   readonly catalog: ObservableSnapshot<CatalogState>
@@ -24,8 +27,11 @@ export interface DecisionsBridge {
   show(view: DecisionsViewId, itemId?: DecisionItemId, box?: ItemBox): Promise<boolean>
   /** Scroll an item into view when its view is already shown; nothing otherwise. */
   reveal(itemId: DecisionItemId): void
-  /** Outline one item wherever it is shown, or none. */
-  mark(itemId: DecisionItemId | null): void
+  /**
+   * Outline one item wherever it is shown, or none.
+   * @param emphasis - `active` (default) while the other plugin is in use; `quiet` once it has gone idle.
+   */
+  mark(itemId: DecisionItemId | null, emphasis?: MarkEmphasis): void
 }
 
 const WAIT_MS = 1500
@@ -53,14 +59,38 @@ function itemElement(itemId: DecisionItemId, root: ParentNode = document): HTMLE
 
 const MARK = 'data-bridge-active'
 
+/** Stretch the marked item's box sideways over any wide table that leaves the item's column. */
+function fitMark(element: HTMLElement): void {
+  const own = element.getBoundingClientRect()
+  let left = own.left
+  let right = own.right
+  for (const wide of element.querySelectorAll<HTMLElement>('.md-table-wide')) {
+    const rect = wide.getBoundingClientRect()
+    if (rect.width === 0) continue
+    left = Math.min(left, rect.left)
+    right = Math.max(right, rect.right)
+  }
+  const markLeft = `${Math.round(left - own.left)}px`
+  const markRight = `${Math.round(own.right - right)}px`
+  if (element.style.getPropertyValue('--mark-left') !== markLeft) element.style.setProperty('--mark-left', markLeft)
+  if (element.style.getPropertyValue('--mark-right') !== markRight) element.style.setProperty('--mark-right', markRight)
+}
+
 // The focus-ring variable is not defined everywhere these views render, and an undefined variable voids the whole
 // declaration, so the brand colour stands behind it.
+// Wide tables reach out of the item into the page gutters, and an outline on the item would cut through them, so the
+// box is a pseudo-element stretched by `--mark-left`/`--mark-right` to the widest descendant.
 const MARK_STYLE = `article[data-item-id] { scroll-margin-top: 16px; }
-article[${MARK}] {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #3d6bff));
-  outline-offset: 4px;
+article[${MARK}] { position: relative; }
+article[${MARK}]::after {
+  content: "";
+  position: absolute;
+  inset: -4px calc(var(--mark-right, 0px) - 4px) -4px calc(var(--mark-left, 0px) - 4px);
+  border: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #3d6bff));
   border-radius: 6px;
-}`
+  pointer-events: none;
+}
+article[${MARK}="quiet"]::after { border-width: 1px; border-style: dashed; }`
 
 /**
  * Create the bridge for one plugin lifetime.
@@ -75,13 +105,18 @@ export function createBridge(ctx: Context, deps: AreaDeps): { readonly bridge: D
   style.textContent = MARK_STYLE
   document.head.appendChild(style)
   let marked: DecisionItemId | null = null
+  let emphasis: MarkEmphasis = 'active'
   // The views re-render their items, so the attribute is put back on whichever element carries the id now.
   const applyMark = (): void => {
     for (const element of document.querySelectorAll(`[${MARK}]`)) {
       if (element.getAttribute('data-item-id') !== marked) element.removeAttribute(MARK)
     }
-    if (marked !== null) itemElement(marked)?.setAttribute(MARK, '')
+    const element = marked === null ? null : itemElement(marked)
+    if (element != null && element.getAttribute(MARK) !== emphasis) element.setAttribute(MARK, emphasis)
+    if (element != null) fitMark(element)
   }
+  const onResize = (): void => { if (marked !== null) applyMark() }
+  window.addEventListener('resize', onResize)
   const observer = new MutationObserver(applyMark)
   observer.observe(document.body, { childList: true, subtree: true })
   const bridge: DecisionsBridge = {
@@ -106,8 +141,9 @@ export function createBridge(ctx: Context, deps: AreaDeps): { readonly bridge: D
     reveal(itemId) {
       itemElement(itemId)?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     },
-    mark(itemId) {
+    mark(itemId, next = 'active') {
       marked = itemId
+      emphasis = next
       applyMark()
     },
   }
@@ -115,6 +151,7 @@ export function createBridge(ctx: Context, deps: AreaDeps): { readonly bridge: D
     bridge,
     dispose: () => {
       observer.disconnect()
+      window.removeEventListener('resize', onResize)
       marked = null
       applyMark()
       style.remove()

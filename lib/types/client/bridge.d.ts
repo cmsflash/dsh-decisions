@@ -9,6 +9,8 @@ import type { DecisionItemId } from '../host/types.ts';
 import type { AreaDeps, CatalogState, DecisionsActions, DecisionsViewId, ThreadBodiesState } from './contract.ts';
 /** A text box of an item: the decision's own-answer box, or the follow-up box of a decision or question. */
 export type ItemBox = 'answer' | 'follow-up';
+/** How strongly the marked item is outlined. */
+export type MarkEmphasis = 'active' | 'quiet';
 /** What the bridge gives other plugins. */
 export interface DecisionsBridge {
     readonly catalog: ObservableSnapshot<CatalogState>;
@@ -22,8 +24,11 @@ export interface DecisionsBridge {
     show(view: DecisionsViewId, itemId?: DecisionItemId, box?: ItemBox): Promise<boolean>;
     /** Scroll an item into view when its view is already shown; nothing otherwise. */
     reveal(itemId: DecisionItemId): void;
-    /** Outline one item wherever it is shown, or none. */
-    mark(itemId: DecisionItemId | null): void;
+    /**
+     * Outline one item wherever it is shown, or none.
+     * @param emphasis - `active` (default) while the other plugin is in use; `quiet` once it has gone idle.
+     */
+    mark(itemId: DecisionItemId | null, emphasis?: MarkEmphasis): void;
 }
 /**
  * Create the bridge for one plugin lifetime.
