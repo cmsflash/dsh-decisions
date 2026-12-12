@@ -121,7 +121,7 @@ it('outlines one item at a time, keeps the outline across re-renders, and remove
   expect(root.querySelector('article')!.getAttribute('data-bridge-active')).toBe('active')
   bridge.mark(ID, 'quiet')
   expect(root.querySelector('article')!.getAttribute('data-bridge-active')).toBe('quiet')
-  expect(style.textContent).toContain('[data-bridge-active="quiet"]::after { border-width: 1px; border-style: dashed; }')
+  expect(style.textContent).toMatch(/\[data-bridge-active="quiet"\]::after \{[^}]*background: color-mix\(in srgb, var\(--dsw-focus-ring-color[^}]*5%, transparent\)/)
   bridge.mark(ID)
   root.innerHTML = `<article data-item-id="${ID}"></article><article data-item-id="other" data-bridge-active=""></article>`
   await Promise.resolve()

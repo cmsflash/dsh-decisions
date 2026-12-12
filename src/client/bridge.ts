@@ -81,7 +81,7 @@ function fitMark(element: HTMLElement): void {
 // Wide tables reach out of the item into the page gutters, and an outline on the item would cut through them, so the
 // box is a pseudo-element stretched by `--mark-left`/`--mark-right` to the widest descendant.
 const MARK_STYLE = `article[data-item-id] { scroll-margin-top: 16px; }
-article[${MARK}] { position: relative; }
+article[${MARK}] { position: relative; isolation: isolate; }
 article[${MARK}]::after {
   content: "";
   position: absolute;
@@ -90,7 +90,11 @@ article[${MARK}]::after {
   border-radius: 6px;
   pointer-events: none;
 }
-article[${MARK}="quiet"]::after { border-width: 1px; border-style: dashed; }`
+article[${MARK}="quiet"]::after {
+  z-index: -1;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary, #3d6bff)) 5%, transparent);
+}`
 
 /**
  * Create the bridge for one plugin lifetime.

@@ -106,7 +106,7 @@
       "format": "esm"
     },
     "src/client/bridge.ts": {
-      "bytes": 7381,
+      "bytes": 7524,
       "imports": [],
       "format": "esm"
     },
@@ -1821,7 +1821,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 158697
+      "bytes": 158717
     },
     "lib/client.js": {
       "imports": [
@@ -2150,7 +2150,7 @@
           "bytesInOutput": 11221
         },
         "src/client/bridge.ts": {
-          "bytesInOutput": 4439
+          "bytesInOutput": 4582
         },
         "src/client/data/images.ts": {
           "bytesInOutput": 2360
@@ -2372,7 +2372,7 @@
           "bytesInOutput": 1329
         }
       },
-      "bytes": 304441
+      "bytes": 304584
     }
   }
 }
