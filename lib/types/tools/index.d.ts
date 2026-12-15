@@ -1,4 +1,4 @@
-/** Registers the nine tools and automatic skill loading for human-facing threads. */
+/** Registers the ten tools and automatic skill loading for human-facing threads. */
 import type { Context } from '@deepseek-ai/cordis';
 import type { ToolDeps } from './deps.ts';
 export type { ToolDeps } from './deps.ts';

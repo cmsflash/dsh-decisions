@@ -378,7 +378,7 @@ describe('Decisions browser suite', () => {
       '---', '',
       'Use `raise_decision` for a user-only decision with concrete options.',
     ].join('\n'))
-    const decisionTools = ['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision', 'update_decision']
+    const decisionTools = ['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'restore_question', 'revise_decision', 'update_decision']
     type RecordedRequest = (typeof fixture.model.requests)[number]
     const toolNamesOf = (request: RecordedRequest): string[] =>
       (request.body?.tools ?? []).map(tool => tool.function?.name ?? tool.name ?? '').sort()

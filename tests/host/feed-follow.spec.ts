@@ -165,14 +165,14 @@ it('follows, reads, enables and marks seen through the service', async () => {
 
 it('removes tool registrations on disable and restores them and a catalog stream on re-enable', async () => {
   const { decisions, plugin, ctx } = await service()
-  const names = () => ctx.tools.getAll().map(tool => tool.name).filter(name => ['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision', 'update_decision'].includes(name)).sort()
-  expect(names()).toHaveLength(9)
+  const names = () => ctx.tools.getAll().map(tool => tool.name).filter(name => ['answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'restore_question', 'revise_decision', 'update_decision'].includes(name)).sort()
+  expect(names()).toHaveLength(10)
   const first = decisions.follow(new AbortController().signal)[Symbol.asyncIterator]()
   expect((await first.next()).value).toMatchObject({ type: 'baseline', threads: [], items: [] })
   await plugin.dispose()
   expect(names()).toEqual([])
   const reopened = await ctx.plugin(DecisionsService)
-  expect(names()).toHaveLength(9)
+  expect(names()).toHaveLength(10)
   const second = ctx.decisions.follow(new AbortController().signal)[Symbol.asyncIterator]()
   expect((await second.next()).value).toMatchObject({ type: 'baseline', threads: [], items: [] })
   await reopened.dispose()

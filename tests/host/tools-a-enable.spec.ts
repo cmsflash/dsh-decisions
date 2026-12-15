@@ -62,7 +62,7 @@ function attachWorkspaces(
   return state
 }
 
-it('auto-loads decisions-md and declares all nine tools on step 1 for top-level threads, with no duplicate on later turns', async () => {
+it('auto-loads decisions-md and declares all ten tools on step 1 for top-level threads, with no duplicate on later turns', async () => {
   const f = await fixture()
   attachWorkspaces(f)
   const adapter = new MockAdapter([
@@ -76,7 +76,7 @@ it('auto-loads decisions-md and declares all nine tools on step 1 for top-level 
   expect(await declared(f, agent)).toEqual(TOOL_NAMES)
   await say(agent, 'Should I merge?')
   await say(agent, 'Any update?')
-  expect(adapter.requests.map(request => toolsOf(request).length)).toEqual([9, 9, 9, 9])
+  expect(adapter.requests.map(request => toolsOf(request).length)).toEqual([10, 10, 10, 10])
   expect(toolsOf(adapter.requests[0]!)).toEqual(TOOL_NAMES)
   expect(skillInjectionsOf(agent)).toHaveLength(1)
   expect(skillInjectionsOf(agent)[0]).toContain(`Keep items with the tools of ${SKILL}.`)
@@ -100,6 +100,7 @@ it('auto-loads decisions-md and declares all nine tools on step 1 for top-level 
       "read_decisions": 805,
       "record_answer": 878,
       "record_question": 1925,
+      "restore_question": 387,
       "revise_decision": 1428,
       "update_decision": 940,
     }
@@ -170,7 +171,7 @@ it('avoids duplicate injection when the user types /decisions-md directly, in ei
   expect(f.store.thread(agent.id)).toMatchObject({ enabled: true, enabledBy: 'skill' })
   expect(skillInjectionsOf(agent)).toHaveLength(1)
   await say(agent, 'What is open?')
-  expect(adapter.requests.map(request => toolsOf(request).length)).toEqual([9, 9])
+  expect(adapter.requests.map(request => toolsOf(request).length)).toEqual([10, 10])
   expect(skillInjectionsOf(agent)).toHaveLength(1)
 
   const agent2 = await f.harness.create(SessionId('typed-order'), modelSelection)

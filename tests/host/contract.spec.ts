@@ -1,4 +1,4 @@
-/** The service boots on real storage, registers its nine tools for its own lifetime, and exposes every Remote method. */
+/** The service boots on real storage, registers its ten tools for its own lifetime, and exposes every Remote method. */
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
@@ -17,7 +17,7 @@ import { liveCopy } from '../../src/host/archive.ts'
 import type { Instant } from '../../src/host/types.ts'
 
 const TOOLS = [
-  'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision',
+  'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'restore_question', 'revise_decision',
   'update_decision',
 ]
 const sessionId = SessionId('session-one')
@@ -55,7 +55,7 @@ async function boot(config?: Partial<Config>, behavior: { archived?: boolean; mi
   return { ctx, fiber, facility, names }
 }
 
-it('opens the decisions domain, registers nine tools, and removes both when the plugin is disposed', async () => {
+it('opens the decisions domain, registers ten tools, and removes both when the plugin is disposed', async () => {
   const { ctx, fiber, facility, names } = await boot()
   expect(facility.get('decisions')).toBeDefined()
   expect(names()).toEqual(TOOLS)
@@ -164,20 +164,20 @@ it('declares each tool with its name and parameters, keeps owner names out of mo
     update_decision: ['id', 'action', 'consequence', 'reason'],
     answer_question: ['id', 'answer', 'answer_images', 'dispatched_to'],
     record_question: ['words', 'asked_at', 'under', 'images', 'answer', 'answer_images', 'dispatched_to', 'about', 'origin'],
-    drop_items: ['ids', 'words', 'at'],
+    restore_question: ['id', 'words'], drop_items: ['ids', 'words', 'at'],
     log_call: ['kind', 'title', 'text', 'reason', 'at', 'replaces'],
     read_decisions: ['id', 'state', 'kind', 'scope', 'limit', 'cursor'],
   })
   expect(Object.fromEntries(tools.map(tool => [tool.name, (tool.parameters as { required?: string[] }).required ?? []]))).toEqual({
     raise_decision: ['title', 'context', 'options', 'recommendation'], revise_decision: ['id'], record_answer: ['id', 'words'],
     update_decision: ['id', 'action', 'consequence'], answer_question: ['id'], record_question: ['words', 'asked_at'],
-    drop_items: ['ids', 'words'], log_call: ['kind', 'title', 'text'], read_decisions: [],
+    restore_question: ['id', 'words'], drop_items: ['ids', 'words'], log_call: ['kind', 'title', 'text'], read_decisions: [],
   })
   const valid: Record<string, object> = {
     raise_decision: { title: 'T', context: 'C', options: [{ text: 'x' }, { text: 'y' }], recommendation: { option: 'A', reason: 'r' } },
     revise_decision: { id: 'D1' }, record_answer: { id: 'D1', words: 'A' }, update_decision: { id: 'D1', action: 'done', consequence: 'Posted.' },
     answer_question: { id: 'Q1', answer: 'Yes.' }, record_question: { words: 'Why?', asked_at: '2026-11-28T21:14:00-08:00' },
-    drop_items: { ids: ['Q3'], words: 'drop Q3' }, log_call: { kind: 'call', title: 'Rebased', text: 'Rebased on main.' }, read_decisions: {},
+    restore_question: { id: 'Q3', words: 'Restore Q3' }, drop_items: { ids: ['Q3'], words: 'drop Q3' }, log_call: { kind: 'call', title: 'Rebased', text: 'Rebased on main.' }, read_decisions: {},
   }
   for (const tool of tools) {
     expect(tool.description).not.toMatch(/OwnerExample/u)
@@ -186,7 +186,7 @@ it('declares each tool with its name and parameters, keeps owner names out of mo
   }
 })
 
-it('includes the nine tools in the unscoped registry, and declares none to a scope that is not an enabled top-level thread', async () => {
+it('includes the ten tools in the unscoped registry, and declares none to a scope that is not an enabled top-level thread', async () => {
   const { ctx } = await boot()
   expect(ctx.tools.getAll().map(tool => tool.name).filter(name => TOOLS.includes(name)).sort()).toEqual(TOOLS)
   expect(ctx.tools.getAll({ id: sessionId })).toEqual([])

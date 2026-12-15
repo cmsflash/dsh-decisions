@@ -22,6 +22,9 @@ export function archiveMutationSentence(label: string, reason: ArchiveReason): s
   if (reason === 'done' || reason === 'closed') {
     return `${label} is archived; call update_decision with action reopen first to change it.`
   }
+  if (label.startsWith('Q') || label.includes('.')) {
+    return `${label} ${reason === 'dropped' ? 'was dropped' : 'is archived'}. Use restore_question only on explicit user request.`
+  }
   return `${label} is archived: the user removed it. Only the user can restore it.`
 }
 

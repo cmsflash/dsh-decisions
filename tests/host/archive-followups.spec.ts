@@ -57,9 +57,9 @@ it('archives and restores decision and Q&A follow-ups, keeping parents live and 
 
   // answer_question refuses explicit archived follow-up, skips archived when using parent id
   await expect(f.run('answer_question', { id: 'D1.1', answer: 'No.' }, root))
-    .rejects.toThrow('D1.1 is archived: the user removed it. Only the user can restore it.')
+    .rejects.toThrow('D1.1 is archived. Use restore_question only on explicit user request.')
   await expect(f.store.answerEntry(decision.id, 1, { answer: 'Direct' }))
-    .rejects.toThrow('D1.1 is archived: the user removed it. Only the user can restore it.')
+    .rejects.toThrow('D1.1 is archived. Use restore_question only on explicit user request.')
   expect(await f.run('answer_question', { id: 'D1', answer: 'Supported.' }, root)).toBe('D1.2 answered.')
   expect(summaryOf(f.store.item(decision.id)!, thread).move).toBe('user')
 

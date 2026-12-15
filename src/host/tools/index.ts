@@ -1,4 +1,4 @@
-/** Registers the nine tools and automatic skill loading for human-facing threads. */
+/** Registers the ten tools and automatic skill loading for human-facing threads. */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-tools'
 import type { ToolDeps } from './deps.ts'
@@ -10,13 +10,14 @@ import { raiseDecisionTool } from './raise-decision.ts'
 import { readDecisionsTool } from './read-decisions.ts'
 import { recordAnswerTool } from './record-answer.ts'
 import { recordQuestionTool } from './record-question.ts'
+import { restoreQuestionTool } from './restore-question.ts'
 import { reviseDecisionTool } from './revise-decision.ts'
 import { updateDecisionTool } from './update-decision.ts'
 
 export type { ToolDeps } from './deps.ts'
 
 const TOOLS = [
-  raiseDecisionTool, reviseDecisionTool, recordAnswerTool, updateDecisionTool, answerQuestionTool, recordQuestionTool, dropItemsTool,
+  raiseDecisionTool, reviseDecisionTool, recordAnswerTool, updateDecisionTool, answerQuestionTool, recordQuestionTool, dropItemsTool, restoreQuestionTool,
   logCallTool, readDecisionsTool,
 ]
 

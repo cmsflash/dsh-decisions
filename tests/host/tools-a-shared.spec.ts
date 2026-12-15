@@ -10,7 +10,7 @@ const args: Record<string, object> = {
   raise_decision: { title: 'T', context: 'C', options: [{ text: 'x' }, { text: 'y' }], recommendation: { option: 'A', reason: 'r' } },
   revise_decision: { id: 'D1' }, record_answer: { id: 'D1', words: 'A' }, update_decision: { id: 'D1', action: 'done', consequence: 'Posted.' },
   answer_question: { id: 'Q1', answer: 'Yes.' }, record_question: { words: 'Why?', asked_at: '2026-11-28T21:14:00-08:00' },
-  drop_items: { ids: ['Q3'], words: 'drop Q3' }, log_call: { kind: 'call', title: 'Rebased', text: 'Rebased on main.' }, read_decisions: {},
+  restore_question: { id: 'Q3', words: 'Restore Q3' }, drop_items: { ids: ['Q3'], words: 'drop Q3' }, log_call: { kind: 'call', title: 'Rebased', text: 'Rebased on main.' }, read_decisions: {},
 }
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date(NOW) }) })

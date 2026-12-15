@@ -201,7 +201,7 @@ export function notQuestion(label: string): never {
  */
 export function requireLive(item: DecisionRecord | QaFamilyRecord, entryIndex: number | undefined, label: string, timeZone: string): void {
   if (isArchived(item)) {
-    throw new DecisionsError(archiveMutationSentence(label, item.archivedReason), 'DECISIONS_ARCHIVED')
+    throw new DecisionsError(archiveMutationSentence(item.archivedReason === 'closed' || item.archivedReason === 'done' ? label : label.split('.')[0]!, item.archivedReason), 'DECISIONS_ARCHIVED')
   }
   const entries = item.kind === 'decision' ? item.followUps : item.entries
   const target = entries.find(entry => entry.index === entryIndex)

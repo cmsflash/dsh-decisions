@@ -1,4 +1,4 @@
-/** Real agents, tools and skills with the nine tools registered over a store on a temporary root. */
+/** Real agents, tools and skills with the ten tools registered over a store on a temporary root. */
 import { Context } from '@deepseek-ai/cordis'
 import { onTestFinished } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -25,7 +25,7 @@ export const LATER = '2026-11-29T06:04:00.000Z'
 /** Nov 29, 12:00 AM PST: the wall clock of every spec, which ages and the current year are counted from. */
 export const NOW = '2026-11-29T08:00:00.000Z'
 export const TOOL_NAMES = [
-  'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'revise_decision',
+  'answer_question', 'drop_items', 'log_call', 'raise_decision', 'read_decisions', 'record_answer', 'record_question', 'restore_question', 'revise_decision',
   'update_decision',
 ]
 

@@ -390,6 +390,27 @@
     }
   },
   {
+    "name": "restore_question",
+    "description": "Unarchive a question or undo its drop only on explicit user request. Never restore just to answer it.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Question (Q3) or individual follow-up (Q3.1, D2.1)."
+        },
+        "words": {
+          "type": "string",
+          "description": "The user’s restore request verbatim."
+        }
+      },
+      "required": [
+        "id",
+        "words"
+      ]
+    }
+  },
+  {
     "name": "revise_decision",
     "description": "Rewrite a decision that is still open. A field you leave out keeps its value; the fields have the form raise_decision gives them.",
     "parameters": {

@@ -1,6 +1,6 @@
 # @dsh-external/dsh-decisions
 
-Decisions and Q&A for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The Host store holds each thread's decisions, question families and logged calls, automatically loads the `decisions-md` skill and declares nine tools for every human-facing top-level thread (un-nested threads and detached Reports) while leaving attached Reports opt-in, and delivers answers and questions to the owning thread. The Web client adds a Decisions sidebar entry, a global page, and Decisions and Q&A views beside each thread's Chat tab.
+Decisions and Q&A for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). The Host store holds each thread's decisions, question families and logged calls, automatically loads the `decisions-md` skill and declares ten tools for every human-facing top-level thread (un-nested threads and detached Reports) while leaving attached Reports opt-in, and delivers answers and questions to the owning thread. The Web client adds a Decisions sidebar entry, a global page, and Decisions and Q&A views beside each thread's Chat tab.
 
 ## Install
 
@@ -42,7 +42,7 @@ The option box and every follow-up box (under a decision and under a Q&A family)
 
 | Field | Default | Semantics |
 |---|---|---|
-| `skill` | `decisions-md` | Skill auto-loaded into every human-facing top-level thread (un-nested threads and detached Reports), and whose load enables the nine tools for an attached Report. |
+| `skill` | `decisions-md` | Skill auto-loaded into every human-facing top-level thread (un-nested threads and detached Reports), and whose load enables the ten tools for an attached Report. |
 | `historyRetentionDays` | `30` | Days a closed decision keeps every rewritten content body. |
 | `timeZone` | `America/Los_Angeles` in the bundle | IANA zone used in model-facing text and Markdown export; an unknown zone fails at load. |
 | `deliveryRetries` | `3` | Background retries after a recorded answer, question or retraction cannot be handed over; range 0–10. |
@@ -103,3 +103,5 @@ With `ui-conversation` composer modes available, the Q&A bottom input is the app
 On an upstream build without `composerModes`, the plugin detects the missing property and skips only that registration. A non-function register is skipped likewise; a register that throws produces one warning and no Q&A input without taking down the other views. Q&A still renders its list and per-family follow-up boxes, **with no Q&A-owned bottom input**. The ordinary chat composer remains in place and sends ordinary chat; no substitute input is drawn.
 
 The browser bundle inlines the hand-written Remote contribution and Host Markdown writer through `@dsh-external/dsh-decisions/remote`. `dsh.client` includes all ten in-tree inject entries. All other app-provided modules are resolved from the Web module table. The client graph must include no Host index, LLM, storage or Node-built-in import; `tests/client/client-build-assets.client.spec.ts` asserts that from the bundle metadata.
+
+Use `restore_question` only when the user explicitly asks to unarchive or undo a drop. Pass the exact question or follow-up ID and the request verbatim. Restoring a family preserves separately hidden follow-ups; restoring a follow-up never reopens its parent.
