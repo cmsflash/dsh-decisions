@@ -1,1 +1,1 @@
-{"version":3,"file":"mount.d.ts","sourceRoot":"","sources":["../../../../src/client/page/mount.ts"],"names":[],"mappings":"AAIA,OAAO,KAAK,EAAe,SAAS,EAAE,MAAM,gBAAgB,CAAA;AAS5D;;;;GAIG;AACH,eAAO,MAAM,aAAa,EAAE,SAsC3B,CAAA"}
+{"version":3,"file":"mount.d.ts","sourceRoot":"","sources":["../../../../src/client/page/mount.ts"],"names":[],"mappings":"AAIA,OAAO,KAAK,EAAe,SAAS,EAAE,MAAM,gBAAgB,CAAA;AAU5D;;;;GAIG;AACH,eAAO,MAAM,aAAa,EAAE,SA8C3B,CAAA"}

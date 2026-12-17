@@ -1881,6 +1881,49 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => page.locator('#decisions-page-qa-panel [data-page-item]').count()).toBe(1)
     expect(await page.getByRole('button', { name: 'Q18. Scrollable question 18?' }).count()).toBe(1)
   }, 90_000)
+
+  it('shows the count of decisions waiting on the user in the Decisions sidebar row and hides it at zero', async () => {
+    const first = await seeded({
+      decisions: [
+        importedDecision(1, 'Pick the first rollout target'),
+        importedDecision(2, 'Pick the second rollout target'),
+        importedDecision(3, 'Wait for Billing to finish', { waitingOn: 'Billing' }),
+      ],
+      questions: [importedQuestion(1, 'Unrelated Q&A?', 'Does not count.')],
+    })
+    const secondTitle = 'Sidebar count second'
+    const secondId = await fixture.newThread(secondTitle)
+    await fixture.import(secondId, {
+      decisions: [importedDecision(1, 'Approve the second thread change')],
+    })
+    await fixture.prompt(secondId, 'Initialize the second thread.')
+    await fixture.waitModel('Initialize the second thread.')
+    const page = fixture.page
+    const navRow = page.getByRole('button', { name: 'Decisions', exact: true })
+    const navCount = navRow.locator('[data-decisions-nav-count]')
+    const visibleCount = navCount.locator('[aria-hidden="true"]')
+
+    await expect.poll(() => visibleCount.textContent()).toBe('3')
+    expect(await navCount.textContent()).toContain('3 decisions waiting on you')
+
+    await fixture.openThread(secondTitle)
+    await fixture.openTab('Decisions')
+    await page.locator('[data-decision="D1"] [data-option="A"]').click()
+    await expect.poll(() => visibleCount.textContent()).toBe('2')
+
+    await fixture.openThread(first.title)
+    await fixture.openTab('Decisions')
+    await page.locator('[data-decision="D1"] [data-option="A"]').click()
+    await expect.poll(() => visibleCount.textContent()).toBe('1')
+
+    await clickGuard(page)
+    await page.locator('[data-decision="D2"] [data-option="A"]').click()
+    await expect.poll(() => navCount.count()).toBe(0)
+
+    await clickGuard(page)
+    await page.locator('[data-decision="D2"] [data-marker="answered"]').click()
+    await expect.poll(() => visibleCount.textContent()).toBe('1')
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

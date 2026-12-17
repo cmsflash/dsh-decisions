@@ -85,6 +85,23 @@ export function openTotals(state: CatalogState, archived: ReadonlySet<SessionId>
 }
 
 /**
+ * Count non-archived open decisions waiting on the user across every thread.
+ * @param state - the shared catalog.
+ * @param archived - archived thread ids.
+ * @returns individual decisions whose move is `user` outside archived threads.
+ */
+export function waitingOnUserCount(state: CatalogState, archived: ReadonlySet<SessionId>): number {
+  let count = 0
+  for (const [sessionId, items] of state.itemsBySession) {
+    if (archived.has(sessionId)) continue
+    for (const item of items) {
+      if (openDecision(item) && item.move === 'user') count += 1
+    }
+  }
+  return count
+}
+
+/**
  * Resolve one thread's display title without inventing a stored value.
  * @param sessions - session list snapshot.
  * @param sessionId - the thread.

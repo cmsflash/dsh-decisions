@@ -2,22 +2,24 @@
 /** Root panel, sidebar occupant, extension ownership, icon, and disposal of the page area. */
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { allowAllAccess, contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
+import { allowAllAccess, bindSnapshotSelector, contextMenuHook, responsiveHooks, themeHooks } from '@deepseek-ai/dsh-client-test-runtime'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { CatalogState, ThreadBodiesState } from '../../src/client/contract.ts'
 import { mountDecisionsArea } from '../../src/client/decisions/mount.ts'
 import type { DecisionsViewRuntimeInjected } from '../../src/client/decisions/DecisionsView.tsx'
 import { createViewExtensions } from '../../src/client/extensions.ts'
 import { DecisionsPage, type DecisionsPageInjected } from '../../src/client/page/DecisionsPage.tsx'
+import { DecisionsPanelCount, type DecisionsPanelCountInjected, type DecisionsPanelCountProps } from '../../src/client/page/DecisionsPanelCount.tsx'
 import { DecisionsPanelIcon } from '../../src/client/page/DecisionsPanelIcon.tsx'
 import { IncludeReports } from '../../src/client/page/IncludeReports.tsx'
 import { mountPageArea } from '../../src/client/page/mount.ts'
 import { ReportItems } from '../../src/client/page/ReportItems.tsx'
-import { OTHER, SID } from './view-read-fixtures.client.ts'
-import { t } from './global-page-fixtures.client.tsx'
+import { OTHER, SID, summary } from './view-read-fixtures.client.ts'
+import { EMPTY_WORKSPACES, t } from './global-page-fixtures.client.tsx'
 import { archiveDeps } from './archive-fixtures.client.ts'
 
 afterEach(cleanup)
@@ -29,6 +31,7 @@ async function mounted() {
   ctx.slots.register({ name: 'root', children: {
     main: { kind: 'keyed', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
+    'sidebar.panellist.trailing': { kind: 'list', scope: 'root', inline: true },
   } } as never, () => null)
   ctx.provide('sessions', { list: createSnapshotStore({ byId: {} }), binding: () => undefined } as never)
   const openResource = vi.fn()
@@ -62,12 +65,20 @@ it('registers the root panel, sidebar entry and extensions, and removes them on 
   expect(sidebar[0]?.component).toBe(DecisionsPanelIcon)
   expect(sidebar[0]?.options).toMatchObject({ id: 'decisions', order: 25 })
   expect(resolveSlotLabel(sidebar[0]?.options.label)).toBe('Decisions')
+  const trailing = b.ctx.slots.entries('sidebar.panellist.trailing')
+  expect(trailing).toHaveLength(1)
+  expect(trailing[0]?.component).toBe(DecisionsPanelCount)
+  expect(trailing[0]?.options).toMatchObject({ id: 'decisions' })
+  expect(trailing[0]?.locale).toBe('decisions')
+  const trailingFace = (trailing[0]?.inject as never as () => DecisionsPanelCountInjected)()
+  expect(trailingFace.hooks.catalog).toBe(b.catalogState)
   expect(b.deps.catalog.start).not.toHaveBeenCalled()
   expect(b.deps.extensions.toolbar.entries.getSnapshot()).toEqual([{ id: 'page-include-reports', order: 10, value: IncludeReports }])
   expect(b.deps.extensions.panels.entries.getSnapshot()).toEqual([{ id: 'page-report-items', order: 10, value: ReportItems }])
   await b.fiber.dispose()
   expect(b.ctx.slots.entries('main')).toEqual([])
   expect(b.ctx.slots.entries('sidebar.panellist')).toEqual([])
+  expect(b.ctx.slots.entries('sidebar.panellist.trailing')).toEqual([])
   expect(b.deps.extensions.toolbar.entries.getSnapshot()).toEqual([])
   expect(b.deps.extensions.panels.entries.getSnapshot()).toEqual([])
 })
@@ -156,4 +167,51 @@ it('renders the existing checklist icon at the requested size', () => {
     {...responsiveHooks()} {...themeHooks()} {...allowAllAccess} />)
   expect(document.querySelector('svg')?.getAttribute('width')).toBe('18')
   expect(document.querySelector('svg')?.getAttribute('height')).toBe('18')
+})
+
+it('renders the sidebar count for non-archived user-move decisions, capped at 99+ and hidden at zero', () => {
+  const catalog = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
+  const workspaces = createSnapshotStore<WorkspaceSnapshot>(EMPTY_WORKSPACES)
+  const baseProps = {
+    useCatalog: bindSnapshotSelector(catalog),
+    useWorkspaces: bindSnapshotSelector(workspaces),
+    wide: false,
+    active: false,
+    t,
+  }
+  const view = render(<DecisionsPanelCount {...baseProps as DecisionsPanelCountProps} />)
+  expect(view.container.textContent).toBe('')
+
+  act(() => {
+    catalog.set({
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([
+        [SID, [summary(1), summary(2, { move: 'report' }), summary(3, { move: 'thread' })]],
+        [OTHER, [summary(1, { sessionId: OTHER }), summary(2, { sessionId: OTHER, state: 'answered', move: 'thread' })]],
+      ]),
+    })
+  })
+  expect(view.container.querySelector('[aria-hidden="true"]')?.textContent).toBe('2')
+  expect(view.container.querySelector('[data-wide]')).toBeNull()
+  expect(screen.getByText('2 decisions waiting on you')).toBeTruthy()
+
+  act(() => { workspaces.set({ ...EMPTY_WORKSPACES, archivedSessionIds: [OTHER] }) })
+  expect(view.container.querySelector('[aria-hidden="true"]')?.textContent).toBe('1')
+  expect(screen.getByText('1 decisions waiting on you')).toBeTruthy()
+
+  act(() => {
+    catalog.set({
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([[SID, Array.from({ length: 105 }, (_, index) => summary(index + 1))]]),
+    })
+  })
+  view.rerender(<DecisionsPanelCount {...{ ...baseProps, wide: true } as DecisionsPanelCountProps} />)
+  expect(view.container.querySelector('[aria-hidden="true"]')?.textContent).toBe('99+')
+  expect(view.container.querySelector('[data-wide]')).not.toBeNull()
+  expect(screen.getByText('105 decisions waiting on you')).toBeTruthy()
+
+  act(() => { workspaces.set({ ...EMPTY_WORKSPACES, archivedSessionIds: [SID] }) })
+  expect(view.container.textContent).toBe('')
 })

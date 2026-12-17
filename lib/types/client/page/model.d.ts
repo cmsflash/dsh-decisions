@@ -40,6 +40,13 @@ export declare function seenWith(seen: ReadonlySet<string>, groups: readonly Dec
  */
 export declare function openTotals(state: CatalogState, archived: ReadonlySet<SessionId>): OpenTotals;
 /**
+ * Count non-archived open decisions waiting on the user across every thread.
+ * @param state - the shared catalog.
+ * @param archived - archived thread ids.
+ * @returns individual decisions whose move is `user` outside archived threads.
+ */
+export declare function waitingOnUserCount(state: CatalogState, archived: ReadonlySet<SessionId>): number;
+/**
  * Resolve one thread's display title without inventing a stored value.
  * @param sessions - session list snapshot.
  * @param sessionId - the thread.

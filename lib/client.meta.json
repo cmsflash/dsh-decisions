@@ -1098,7 +1098,7 @@
       "format": "esm"
     },
     "src/client/locales/page.ts": {
-      "bytes": 16212,
+      "bytes": 16754,
       "imports": [],
       "format": "esm"
     },
@@ -1149,11 +1149,11 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 6957,
+      "bytes": 7521,
       "imports": []
     },
     "src/client/page/model.ts": {
-      "bytes": 12659,
+      "bytes": 13247,
       "imports": [
         {
           "path": "src/client/data/catalog.ts",
@@ -1418,6 +1418,32 @@
       ],
       "format": "esm"
     },
+    "src/client/page/DecisionsPanelCount.tsx": {
+      "bytes": 1958,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/page/model.ts",
+          "kind": "import-statement",
+          "original": "./model.ts"
+        },
+        {
+          "path": "src/client/page/page.module.css",
+          "kind": "import-statement",
+          "original": "./page.module.css"
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/page/DecisionsPanelIcon.tsx": {
       "bytes": 612,
       "imports": [
@@ -1507,7 +1533,7 @@
       "format": "esm"
     },
     "src/client/page/mount.ts": {
-      "bytes": 2441,
+      "bytes": 2829,
       "imports": [
         {
           "path": "dsh:/packages/core/session/src/types.ts",
@@ -1523,6 +1549,11 @@
           "path": "src/client/page/DecisionsPage.tsx",
           "kind": "import-statement",
           "original": "./DecisionsPage.tsx"
+        },
+        {
+          "path": "src/client/page/DecisionsPanelCount.tsx",
+          "kind": "import-statement",
+          "original": "./DecisionsPanelCount.tsx"
         },
         {
           "path": "src/client/page/DecisionsPanelIcon.tsx",
@@ -1841,7 +1872,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 161464
+      "bytes": 162689
     },
     "lib/client.js": {
       "imports": [
@@ -2067,6 +2098,16 @@
         },
         {
           "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -2321,7 +2362,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/page.ts": {
-          "bytesInOutput": 20032
+          "bytesInOutput": 20727
         },
         "src/client/locales/qa.ts": {
           "bytesInOutput": 11566
@@ -2339,10 +2380,10 @@
           "bytesInOutput": 8936
         },
         "src/client/page/page.module.css": {
-          "bytesInOutput": 1174
+          "bytesInOutput": 1244
         },
         "src/client/page/model.ts": {
-          "bytesInOutput": 5920
+          "bytesInOutput": 6214
         },
         "src/client/page/shared.ts": {
           "bytesInOutput": 391
@@ -2352,6 +2393,9 @@
         },
         "src/client/qa/entry-actions.ts": {
           "bytesInOutput": 1309
+        },
+        "src/client/page/DecisionsPanelCount.tsx": {
+          "bytesInOutput": 942
         },
         "src/client/page/DecisionsPanelIcon.tsx": {
           "bytesInOutput": 287
@@ -2363,7 +2407,7 @@
           "bytesInOutput": 4598
         },
         "src/client/page/mount.ts": {
-          "bytesInOutput": 1706
+          "bytesInOutput": 1966
         },
         "src/client/qa/ask.ts": {
           "bytesInOutput": 471
@@ -2387,7 +2431,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 314892
+      "bytes": 317798
     }
   }
 }

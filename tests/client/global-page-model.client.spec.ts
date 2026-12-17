@@ -5,7 +5,7 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { CatalogState } from '../../src/client/contract.ts'
 import { urgencyRank } from '../../src/client/data/catalog.ts'
 import {
-  archivedGroups, archivedItemGroups, decisionGroups, nestedSessionIds, openAge, openTotals, qaMatches, qaSessionIds, qaTotals, reportGroups, seenWith,
+  archivedGroups, archivedItemGroups, decisionGroups, nestedSessionIds, openAge, openTotals, qaMatches, qaSessionIds, qaTotals, reportGroups, seenWith, waitingOnUserCount,
 } from '../../src/client/page/model.ts'
 import { archivedDecision } from './archive-fixtures.client.ts'
 import { OTHER, SID, summary } from './view-read-fixtures.client.ts'
@@ -46,6 +46,24 @@ it('counts all non-archived decisions independently of filters and ranks urgency
   )
   expect(openTotals(state, new Set([FOURTH]))).toEqual({ decisions: 3, threads: 2, reports: 1 })
   expect(urgencyRank('now')).toBeLessThan(urgencyRank(undefined))
+})
+
+it('counts only non-archived open decisions whose move is user', () => {
+  const state = catalog(
+    open(SID, 1),
+    open(SID, 2, { move: 'report' }),
+    open(SID, 3, { move: 'thread' }),
+    open(SID, 4, { state: 'answered', move: 'thread' }),
+    open(SID, 5, { state: 'closed', move: 'none' }),
+    open(SID, 6, { state: 'dropped', move: 'none' }),
+    open(OTHER, 1),
+    open(OTHER, 2),
+    liveQa(SID),
+    open(THIRD, 1, { kind: 'log', state: 'logged', label: 'S1', move: 'none' }),
+    open(FOURTH, 1),
+  )
+  expect(waitingOnUserCount(state, new Set([FOURTH]))).toBe(3)
+  expect(waitingOnUserCount(catalog(), new Set())).toBe(0)
 })
 
 it('groups by move, urgency then oldest age, and nests in sidebar order', () => {

@@ -2,6 +2,7 @@
 /** English page copy. */
 export declare const en: {
     'page.panel': string;
+    'page.navCountAria': string;
     'page.summary': string;
     'page.viewsLabel': string;
     'page.loading': string;

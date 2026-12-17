@@ -3,6 +3,7 @@
 /** English page copy. */
 export const en = {
   'page.panel': 'Decisions',
+  'page.navCountAria': '{count} decisions waiting on you',
   'page.summary': '{count} open in {threads} threads; {reports} waiting on a Report',
   'page.viewsLabel': 'Decision views',
   'page.loading': 'Loading decisions',
@@ -45,6 +46,7 @@ export type PageKey = keyof typeof en
 /** Chinese page copy. */
 export const zh: Record<PageKey, string> = {
   'page.panel': '决策',
+  'page.navCountAria': '{count} 项决策等待你处理',
   'page.summary': '{threads} 个线程中有 {count} 项待决策；{reports} 项等待 Report',
   'page.viewsLabel': '决策视图',
   'page.loading': '正在加载决策',
@@ -84,6 +86,7 @@ export const zh: Record<PageKey, string> = {
 /** Japanese page copy. */
 export const ja: Record<PageKey, string> = {
   'page.panel': '決定事項',
+  'page.navCountAria': 'あなたの回答を待っている決定 {count} 件',
   'page.summary': '{threads} スレッドに {count} 件の未決事項、{reports} 件が Report 待ち',
   'page.viewsLabel': '決定ビュー',
   'page.loading': '決定事項を読み込み中',
@@ -123,6 +126,7 @@ export const ja: Record<PageKey, string> = {
 /** Spanish page copy. */
 export const es: Record<PageKey, string> = {
   'page.panel': 'Decisiones',
+  'page.navCountAria': '{count} decisiones esperando por ti',
   'page.summary': '{count} abiertas en {threads} hilos; {reports} esperando un Report',
   'page.viewsLabel': 'Vistas de decisiones',
   'page.loading': 'Cargando decisiones',
@@ -162,6 +166,7 @@ export const es: Record<PageKey, string> = {
 /** French page copy. */
 export const fr: Record<PageKey, string> = {
   'page.panel': 'Décisions',
+  'page.navCountAria': '{count} décisions en attente de votre réponse',
   'page.summary': '{count} ouvertes dans {threads} fils ; {reports} en attente d’un Report',
   'page.viewsLabel': 'Vues des décisions',
   'page.loading': 'Chargement des décisions',
@@ -201,6 +206,7 @@ export const fr: Record<PageKey, string> = {
 /** German page copy. */
 export const de: Record<PageKey, string> = {
   'page.panel': 'Entscheidungen',
+  'page.navCountAria': '{count} Entscheidungen warten auf dich',
   'page.summary': '{count} offen in {threads} Threads; {reports} warten auf einen Report',
   'page.viewsLabel': 'Entscheidungsansichten',
   'page.loading': 'Entscheidungen werden geladen',
@@ -240,6 +246,7 @@ export const de: Record<PageKey, string> = {
 /** Russian page copy. */
 export const ru: Record<PageKey, string> = {
   'page.panel': 'Решения',
+  'page.navCountAria': 'Решений, ожидающих вас: {count}',
   'page.summary': '{count} открыто в {threads} тредах; {reports} ждут Report',
   'page.viewsLabel': 'Представления решений',
   'page.loading': 'Загрузка решений',
@@ -279,6 +286,7 @@ export const ru: Record<PageKey, string> = {
 /** Portuguese page copy. */
 export const pt: Record<PageKey, string> = {
   'page.panel': 'Decisões',
+  'page.navCountAria': '{count} decisões aguardando por você',
   'page.summary': '{count} abertas em {threads} threads; {reports} aguardando um Report',
   'page.viewsLabel': 'Visualizações de decisões',
   'page.loading': 'Carregando decisões',

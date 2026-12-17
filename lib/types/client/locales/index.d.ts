@@ -62,6 +62,7 @@ declare const en: {
     'qa.markdown.footnotes': string;
 } & {
     'page.panel': string;
+    'page.navCountAria': string;
     'page.summary': string;
     'page.viewsLabel': string;
     'page.loading': string;

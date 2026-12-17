@@ -5,6 +5,7 @@ import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ArchiveKind, AreaMount } from '../contract.ts'
 import { createOpenFile } from '../shared/openFile.ts'
 import { DecisionsPage, type DecisionsPageInjected } from './DecisionsPage.tsx'
+import { DecisionsPanelCount, type DecisionsPanelCountInjected } from './DecisionsPanelCount.tsx'
 import { DecisionsPanelIcon } from './DecisionsPanelIcon.tsx'
 import { IncludeReports } from './IncludeReports.tsx'
 import { ReportItems } from './ReportItems.tsx'
@@ -49,6 +50,14 @@ export const mountPageArea: AreaMount = (ctx, deps) => {
     locale: 'decisions',
     label: () => t('page.panel'),
   }, DecisionsPanelIcon))
+  ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
+    name: 'sidebar.panellist.trailing',
+    id: PANEL_ID,
+    locale: 'decisions',
+    inject: (): DecisionsPanelCountInjected => ({
+      hooks: { catalog: deps.catalog.state },
+    }),
+  }, DecisionsPanelCount))
   ctx.effect(() => {
     const toolbar = deps.extensions.toolbar.register('page-include-reports', 10, IncludeReports)
     const panel = deps.extensions.panels.register('page-report-items', 10, ReportItems)
