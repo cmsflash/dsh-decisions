@@ -244,3 +244,32 @@ it('explains a refusal only when the thread\'s model cannot read images', () => 
   expect(sendFailureText({ code: 'decisions/images-unreadable', details: { model: 'flash' } }, t)).toBe('images.unreadable{"model":"flash"}')
   expect(sendFailureText({ code: 'decisions/images-unreadable' }, t)).toBe('images.unreadable{"model":""}')
 })
+
+it('previews a stored image without navigating and keeps a separate original link', async () => {
+  render(<ImagesProvider support={support()} t={t}><ImageStrip sessionId={thread} images={[ref('a', 'shot')]} /></ImagesProvider>)
+  const thumbnail = await screen.findByAltText('shot')
+  const dialog = document.querySelector('dialog')!
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = () => { dialog.open = false; dialog.dispatchEvent(new Event('close')) }
+  expect(fireEvent.click(thumbnail, { ctrlKey: true })).toBe(true)
+  expect(dialog.open).toBe(false)
+  expect(fireEvent.click(thumbnail)).toBe(false)
+  expect(dialog.open).toBe(true)
+  expect(screen.getByRole('dialog').querySelector('a')?.href).toBe('blob:stored')
+  const full = dialog.querySelector('img')!
+  fireEvent.click(full)
+  expect(dialog.open).toBe(true)
+  fireEvent.click(screen.getByText('+'))
+  expect(screen.getByText('200%')).toBeTruthy()
+  fireEvent.click(screen.getByText('−'))
+  expect(screen.getByText('100%')).toBeTruthy()
+  fireEvent.click(screen.getByText('+'))
+  fireEvent.click(screen.getByText('200%'))
+  expect(screen.getByText('100%')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('images.close'))
+  expect(dialog.open).toBe(false)
+  expect(dialog.querySelector('img')).toBeNull()
+  expect(fireEvent.click(thumbnail)).toBe(false)
+  fireEvent.click(dialog)
+  expect(dialog.open).toBe(false)
+})

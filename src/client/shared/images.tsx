@@ -49,6 +49,9 @@ function StoredImage({ sessionId, image, context }: {
   readonly context: ImageContextValue
 }): ReactElement {
   const [url, setUrl] = useState<string | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [visible, setVisible] = useState(false)
+  const [zoom, setZoom] = useState(1)
   const [failed, setFailed] = useState(false)
   const { support, t } = context
   useEffect(() => {
@@ -63,10 +66,51 @@ function StoredImage({ sessionId, image, context }: {
   const name = displayName(image, t)
   if (failed) return <span className={css.tile} data-image-state="error" title={t('images.loadFailed', { name })}>{name}</span>
   if (url === null) return <span className={css.tile} data-image-state="loading" aria-label={name} />
+  const close = () => { dialog.current!.close() }
+  const backdropClose = (event: { readonly target: EventTarget; readonly currentTarget: EventTarget }) => {
+    if (event.target === event.currentTarget) close()
+  }
+  const baseWidth = `min(${image.width}px, 92vw, (100dvh - 110px) * ${image.width / image.height})`
   return (
-    <a className={css.tile} href={url} target="_blank" rel="noopener noreferrer" title={t('images.open', { name })} data-image-state="ready">
-      <img className={css.image} src={url} alt={name} />
-    </a>
+    <>
+      <a
+        className={css.tile}
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={t('images.open', { name })}
+        data-image-state="ready"
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          setVisible(true)
+          dialog.current!.showModal()
+        }}
+      >
+        <img className={css.image} src={url} alt={name} />
+      </a>
+      <dialog
+        ref={dialog}
+        className={css.preview}
+        aria-label={name}
+        onClose={() => { setVisible(false); setZoom(1) }}
+        onClick={backdropClose}
+      >
+        <div className={css.controls}>
+          <button type="button" className={css.controlButton} disabled={zoom === 1} onClick={() => setZoom(zoom - 1)}>−</button>
+          <button type="button" className={css.zoomReadout} disabled={zoom === 1} onClick={() => setZoom(1)}>{zoom * 100}%</button>
+          <button type="button" className={css.controlButton} disabled={zoom === 5} onClick={() => setZoom(zoom + 1)}>+</button>
+          <span className={css.divider} aria-hidden="true" />
+          <a className={css.openLink} href={url} target="_blank" rel="noopener noreferrer">{t('images.open', { name })} ↗</a>
+          <button type="button" className={css.controlButton} aria-label={t('images.close')} onClick={close}>×</button>
+        </div>
+        {visible && (
+          <div className={css.viewport} onClick={backdropClose}>
+            <img className={css.previewImage} src={url} alt={name} style={{ width: `calc(${baseWidth} * ${zoom})` }} />
+          </div>
+        )}
+      </dialog>
+    </>
   )
 }
 

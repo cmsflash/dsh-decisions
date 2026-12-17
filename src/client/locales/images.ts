@@ -4,6 +4,7 @@
 export const en = {
   'images.attach': 'Attach images',
   'images.image': 'Image',
+  'images.close': 'Close',
   'images.open': 'Open {name}',
   'images.remove': 'Remove {name}',
   'images.uploading': 'Uploading {name}…',
@@ -19,6 +20,7 @@ export type ImagesKey = keyof typeof en
 export const zh: Record<ImagesKey, string> = {
   'images.attach': '附加图片',
   'images.image': '图片',
+  'images.close': '关闭',
   'images.open': '打开 {name}',
   'images.remove': '移除 {name}',
   'images.uploading': '正在上传 {name}…',
@@ -31,6 +33,7 @@ export const zh: Record<ImagesKey, string> = {
 export const ja: Record<ImagesKey, string> = {
   'images.attach': '画像を添付',
   'images.image': '画像',
+  'images.close': '閉じる',
   'images.open': '{name}を開く',
   'images.remove': '{name}を削除',
   'images.uploading': '{name}をアップロード中…',
@@ -43,6 +46,7 @@ export const ja: Record<ImagesKey, string> = {
 export const es: Record<ImagesKey, string> = {
   'images.attach': 'Adjuntar imágenes',
   'images.image': 'Imagen',
+  'images.close': 'Cerrar',
   'images.open': 'Abrir {name}',
   'images.remove': 'Quitar {name}',
   'images.uploading': 'Subiendo {name}…',
@@ -55,6 +59,7 @@ export const es: Record<ImagesKey, string> = {
 export const fr: Record<ImagesKey, string> = {
   'images.attach': 'Joindre des images',
   'images.image': 'Image',
+  'images.close': 'Fermer',
   'images.open': 'Ouvrir {name}',
   'images.remove': 'Retirer {name}',
   'images.uploading': 'Envoi de {name}…',
@@ -67,6 +72,7 @@ export const fr: Record<ImagesKey, string> = {
 export const de: Record<ImagesKey, string> = {
   'images.attach': 'Bilder anhängen',
   'images.image': 'Bild',
+  'images.close': 'Schließen',
   'images.open': '{name} öffnen',
   'images.remove': '{name} entfernen',
   'images.uploading': '{name} wird hochgeladen…',
@@ -79,6 +85,7 @@ export const de: Record<ImagesKey, string> = {
 export const ru: Record<ImagesKey, string> = {
   'images.attach': 'Прикрепить изображения',
   'images.image': 'Изображение',
+  'images.close': 'Закрыть',
   'images.open': 'Открыть {name}',
   'images.remove': 'Удалить {name}',
   'images.uploading': 'Загрузка {name}…',
@@ -91,6 +98,7 @@ export const ru: Record<ImagesKey, string> = {
 export const pt: Record<ImagesKey, string> = {
   'images.attach': 'Anexar imagens',
   'images.image': 'Imagem',
+  'images.close': 'Fechar',
   'images.open': 'Abrir {name}',
   'images.remove': 'Remover {name}',
   'images.uploading': 'Enviando {name}…',

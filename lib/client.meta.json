@@ -273,11 +273,11 @@
       "format": "esm"
     },
     "src/client/shared/images.module.css": {
-      "bytes": 2201,
+      "bytes": 4839,
       "imports": []
     },
     "src/client/shared/images.tsx": {
-      "bytes": 15332,
+      "bytes": 17284,
       "imports": [
         {
           "path": "react",
@@ -1093,7 +1093,7 @@
       "format": "esm"
     },
     "src/client/locales/images.ts": {
-      "bytes": 4567,
+      "bytes": 4805,
       "imports": [],
       "format": "esm"
     },
@@ -1841,7 +1841,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 159605
+      "bytes": 161464
     },
     "lib/client.js": {
       "imports": [
@@ -2210,7 +2210,7 @@
           "bytesInOutput": 4343
         },
         "src/client/shared/images.tsx": {
-          "bytesInOutput": 11356
+          "bytesInOutput": 14202
         },
         "src/client/shared/drafts.ts": {
           "bytesInOutput": 843
@@ -2222,7 +2222,7 @@
           "bytesInOutput": 163
         },
         "src/client/shared/images.module.css": {
-          "bytesInOutput": 177
+          "bytesInOutput": 445
         },
         "src/client/archive/ArchivedItems.tsx": {
           "bytesInOutput": 11910
@@ -2318,7 +2318,7 @@
           "bytesInOutput": 20485
         },
         "src/client/locales/images.ts": {
-          "bytesInOutput": 5326
+          "bytesInOutput": 5609
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 20032
@@ -2387,7 +2387,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 308626
+      "bytes": 314892
     }
   }
 }

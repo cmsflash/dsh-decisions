@@ -3,6 +3,7 @@
 export declare const en: {
     'images.attach': string;
     'images.image': string;
+    'images.close': string;
     'images.open': string;
     'images.remove': string;
     'images.uploading': string;
