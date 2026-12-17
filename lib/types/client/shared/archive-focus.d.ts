@@ -3,9 +3,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types';
 /**
  * Focus the heading of one live item, making it programmatically focusable without adding a tab stop.
  * @param item - the item's article or global summary row.
+ * @param options - prevent focus scrolling when the caller positions the row.
  * @returns whether a heading existed and received focus.
  */
-export declare function focusItemHeading(item: HTMLElement): boolean;
+export declare function focusItemHeading(item: HTMLElement, options?: FocusOptions): boolean;
 /**
  * Focus a restored item only after its live row exists; archived rows deliberately use another attribute.
  * @param itemId - the restored record's stable id.

@@ -1,5 +1,6 @@
 /** The one-click archive control shown beside an open item's heading. */
-import { useRef, type ReactElement } from 'react'
+import { useLayoutEffect, useRef, type ReactElement } from 'react'
+import { holdTop } from './useHeldTop.ts'
 import { IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DecisionItemId } from '../../host/types.ts'
@@ -39,6 +40,10 @@ function nextControl(button: HTMLElement, root: HTMLElement, selector: string): 
  */
 export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
   const button = useRef<HTMLButtonElement>(null)
+  const afterRemoval = useRef<() => void>(undefined)
+  useLayoutEffect(() => () => {
+    if (afterRemoval.current) queueMicrotask(afterRemoval.current)
+  }, [])
   const isEntry = props.entryIndex !== undefined
   const click = async (): Promise<void> => {
     const control = button.current
@@ -47,6 +52,8 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
     const root = archiveRootOf(control)
     const scope = isEntry ? (control.closest<HTMLElement>('[data-follow-ups], [data-item-id], [data-page-item]') ?? root) : root
     const next = nextControl(control, scope, isEntry ? '[data-archive-entry-control]' : '[data-archive-control]')
+    const advance = !isEntry && root.hasAttribute('data-qa-view') && next !== undefined
+      && (control.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     const { left, right, top, bottom } = control.getBoundingClientRect()
     if (!await props.onArchive()) return
     swallowClicks(root, { left, right, top, bottom })
@@ -54,7 +61,16 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
       props.onEmpty()
       return
     }
-    if (isEntry) {
+    if (advance) {
+      const align = (): void => {
+        if (!next.isConnected) return
+        focusItemHeading(next.closest<HTMLElement>('[data-item-id]') ?? next, { preventScroll: true })
+        holdTop(next, top)
+      }
+      // The live update can remove the row before the archive request resolves, or React can commit it afterward.
+      if (control.isConnected) afterRemoval.current = align
+      else align()
+    } else if (isEntry) {
       focusEntryHeading(next.closest<HTMLElement>('[data-follow-up], [data-qa-entry]') ?? next)
     } else {
       focusItemHeading(next.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? next)

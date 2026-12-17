@@ -389,13 +389,24 @@
       ],
       "format": "esm"
     },
+    "src/client/shared/useHeldTop.ts": {
+      "bytes": 4837,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/shared/swallowClicks.ts": {
       "bytes": 1660,
       "imports": [],
       "format": "esm"
     },
     "src/client/shared/archive-focus.ts": {
-      "bytes": 4958,
+      "bytes": 5068,
       "imports": [
         {
           "path": "react",
@@ -410,12 +421,17 @@
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 3713,
+      "bytes": 4541,
       "imports": [
         {
           "path": "react",
           "kind": "import-statement",
           "external": true
+        },
+        {
+          "path": "src/client/shared/useHeldTop.ts",
+          "kind": "import-statement",
+          "original": "./useHeldTop.ts"
         },
         {
           "path": "@deepseek-ai/dsh-client-ui-primitives/client",
@@ -687,17 +703,6 @@
         },
         {
           "path": "react/jsx-runtime",
-          "kind": "import-statement",
-          "external": true
-        }
-      ],
-      "format": "esm"
-    },
-    "src/client/shared/useHeldTop.ts": {
-      "bytes": 4837,
-      "imports": [
-        {
-          "path": "react",
           "kind": "import-statement",
           "external": true
         }
@@ -1816,7 +1821,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 159479
+      "bytes": 159905
     },
     "lib/client.js": {
       "imports": [
@@ -1916,6 +1921,11 @@
           "external": true
         },
         {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "require-call",
           "external": true
@@ -1952,11 +1962,6 @@
         },
         {
           "path": "react/jsx-runtime",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
           "kind": "require-call",
           "external": true
         },
@@ -2221,13 +2226,16 @@
           "bytesInOutput": 2475
         },
         "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 2310
+          "bytesInOutput": 2969
+        },
+        "src/client/shared/useHeldTop.ts": {
+          "bytesInOutput": 2830
         },
         "src/client/shared/swallowClicks.ts": {
           "bytesInOutput": 692
         },
         "src/client/shared/archive-focus.ts": {
-          "bytesInOutput": 3099
+          "bytesInOutput": 3115
         },
         "src/client/shared/ArchiveButton.module.css": {
           "bytesInOutput": 68
@@ -2252,9 +2260,6 @@
         },
         "src/client/decisions/DecisionItem.tsx": {
           "bytesInOutput": 5859
-        },
-        "src/client/shared/useHeldTop.ts": {
-          "bytesInOutput": 2830
         },
         "src/client/decisions/OptionBox.tsx": {
           "bytesInOutput": 2028
@@ -2362,7 +2367,7 @@
           "bytesInOutput": 1329
         }
       },
-      "bytes": 307337
+      "bytes": 308052
     }
   }
 }

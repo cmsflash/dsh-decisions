@@ -1206,6 +1206,30 @@ describe('Decisions browser suite', () => {
     expect(decision(await fixture.thread(sessionId), 1).state).toBe('open')
   }, 90_000)
 
+  it('keeps the next Q&A archive button under a stationary pointer through the end of the list', async () => {
+    await seeded({ questions: [
+      importedQuestion(1, 'Earlier question?', 'Earlier text. '.repeat(300)),
+      importedQuestion(2, 'Long answer?', 'Long text. '.repeat(400)),
+      importedQuestion(3, 'Wrapping question? '.repeat(10), 'Short answer.'),
+      importedQuestion(4, 'Last question?', 'Done.'),
+    ] })
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    const archive = (number: number) => page.getByRole('button', { name: `Archive Q${number}`, exact: true })
+    await archive(2).evaluate(button => button.scrollIntoView({ block: 'center' }))
+    const first = await bbox(archive(2))
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
+    for (const number of [2, 3]) {
+      await page.mouse.down()
+      await page.mouse.up()
+      await archive(number).waitFor({ state: 'detached' })
+      await clickGuard(page)
+      const next = await bbox(archive(number + 1))
+      expect(next.x).toBe(first.x)
+      expect(Math.abs(next.y - first.y)).toBeLessThan(1)
+    }
+  })
+
   it('drops a question family, finds it in Q&A archive and restores it by number', async () => {
     const { sessionId } = await seeded({ questions: [importedQuestion(1, 'Drop this family?')] })
     const page = fixture.page
