@@ -10,6 +10,7 @@ import { ImagesProvider } from '../shared/images.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { liveQuestions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { qaMarkdownLabels } from './markdown.ts'
@@ -52,7 +53,7 @@ export function QaView(props: QaViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(identity)
   const archived = props.useWorkspaces(state => state.archivedSessionIds.includes(sessionId))
-  const archiveCount = props.useArchive?.(state => state?.total ?? 0) ?? 0
+  const hasArchives = props.useArchive?.(hasArchivedItems)
   const liveCount = props.useCatalog(state => liveQuestions(state, sessionId, archived).length)
   const stale = props.useCatalog(state => state.status === 'error')
   const title = props.useTitle(identity)
@@ -101,12 +102,12 @@ export function QaView(props: QaViewProps): ReactElement {
             <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests}
               onEmptyArchive={archiveFocus.focusArchive} threadArchived={archived} />
           ))}
-          {archiveCount > 0 && requests.archivedSupported && (
-          <ArchivedItems scope={{ kind: 'qa', sessionId }} supported useArchive={props.useArchive}
-            open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
-            t={t} letterFor={() => letter} openFile={(_id, path, options) => { props.openFile?.(path, options) }}
-            openExternalLink={props.openExternalLink} focusRestored={archiveFocus.focusRestored} />
-        )}
+          {hasArchives && (
+            <ArchivedItems scope={{ kind: 'qa', sessionId }} useArchive={props.useArchive}
+              open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
+              t={t} letterFor={() => letter} openFile={(_id, path, options) => { props.openFile?.(path, options) }}
+              openExternalLink={props.openExternalLink} focusRestored={archiveFocus.focusRestored} />
+          )}
         </ItemDocument>
       </>
     )

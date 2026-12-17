@@ -65,7 +65,7 @@ export function realReleasedActions(generation: 'released' | 'current', archived
   let current = generation
   let doneApplied = false
   const archivedResult: ArchiveListState = {
-    status: 'ready', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null,
+    supported: false, status: 'ready', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null,
     restoring: new Set(), restoreErrors: new Map(),
   }
   return {

@@ -6,6 +6,7 @@ import type { ViewExtensionProps, ViewExtensionRuntime } from '../contract.ts'
 import { ExpandedDecision } from './DecisionRows.tsx'
 import { ItemDocument } from '../shared/ItemMarkdown.tsx'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { pageThreadTitle, reportGroups, seenWith } from './model.ts'
 import css from './page.module.css'
@@ -25,11 +26,11 @@ function ReportArchive({ runtime, sessionId, letter, localFocus }: {
   readonly letter: string
   readonly localFocus: (itemId: DecisionItemId) => void
 }): ReactElement | null {
-  const hasArchives = runtime.archives(sessionId, state => (state?.total ?? 0) > 0)
-  if (!runtime.requests.archivedSupported || !hasArchives) return null
+  const hasArchives = runtime.archives(sessionId, hasArchivedItems)
+  if (!hasArchives) return null
   return (
     <div className={css.expanded}><ItemDocument>
-      <ArchivedItems scope={{ kind: 'decision', sessionId }} supported
+      <ArchivedItems scope={{ kind: 'decision', sessionId }}
         useArchive={selector => runtime.archives(sessionId, selector)}
         open={() => { runtime.openArchive(sessionId) }} close={() => { runtime.closeArchive(sessionId) }}
         more={() => { runtime.moreArchive(sessionId) }} restore={itemId => runtime.restoreArchive(sessionId, itemId)}

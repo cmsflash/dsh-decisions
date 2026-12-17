@@ -76,6 +76,7 @@ it.each(['archive', 'drop'])('restores a question after %s without replacing its
   expect(f.store.resolve(sessionId, 'Q1')!.item).toMatchObject({ id: q.id, state: 'live', entries: before.entries })
   expect(await restore('Q1')).toContain('already live')
   expect(await restore('Q1.1')).toBe('Undid the drop of Q1.1.')
+  expect(await restore('Q1.1')).toBe('Q1.1 is already live. Nothing changed.')
   expect(await f.run('answer_question', { id: 'Q1.1', answer: 'Like this.' }, root)).toContain('answered')
   const d = await seedDecision(f.store, sessionId)
   await expect(restore('D1')).rejects.toThrow('not a decision')

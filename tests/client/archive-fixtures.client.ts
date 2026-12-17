@@ -9,8 +9,9 @@ import { qaFamily } from './qa-view-fixtures.client.ts'
 
 /** One stable mocked archive source, with no request made by its `of` method. */
 export function archiveDeps() {
-  const state = createSnapshotStore<ArchiveListState>(EMPTY)
+  const state = createSnapshotStore(archiveState())
   const source: ArchiveSource = {
+    supported: true,
     of: vi.fn(() => state),
     open: vi.fn(), close: vi.fn(), more: vi.fn(), restore: vi.fn(), start: vi.fn(),
   }
@@ -19,7 +20,7 @@ export function archiveDeps() {
 
 /** Build a live source snapshot. */
 export function archiveState(overrides: Partial<ArchiveListState> = {}): ArchiveListState {
-  return { ...EMPTY, ...overrides }
+  return { ...EMPTY, supported: true, ...overrides }
 }
 
 /** Build an archived decision with all live fields retained. */

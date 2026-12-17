@@ -26,9 +26,7 @@ function bench(archiveSupported = false) {
   const item = vi.fn(async (): Promise<ItemResult> => ({ ok: true, value: null }))
   ctx.provide('remote', { decisions: { thread, item } })
   const state = createSnapshotStore<CatalogState>({ status: 'loading', threads: new Map(), itemsBySession: new Map() })
-  const actions = createActions(ctx)
-  Reflect.set(actions, 'archiveSupported', archiveSupported)
-  Reflect.set(actions, 'archivedSupported', archiveSupported)
+  const actions = createActions(ctx, { supported: archiveSupported })
   const bodies = createThreadBodies(ctx, { state, start: () => () => {} }, actions)
   const frame = (next: Parameters<typeof applyFrame>[1]): void => { state.set(applyFrame(state.getSnapshot(), next)) }
   const settle = async (index: number, result: Result): Promise<void> => {

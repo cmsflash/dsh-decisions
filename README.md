@@ -98,7 +98,9 @@ Open decisions and live Q&A families have an always-visible archive icon beside 
 
 In a thread's Q&A view, archiving a question family puts the next family's Archive button under the pointer, even near the bottom of the list. The 500 ms double-click guard still applies. Archiving the last family in reading order does not pull the first one into its place.
 
-Archive support is probed once per stream connection and again after a reconnect. A failed or unknown `archivedCount` response leaves the released interface unchanged, so mixed-version deployments do not draw archive controls or send opt-in archive requests. Live-page refreshes preserve every already loaded archive page. The `move` field describes responsibility, not archive eligibility: only an explicit archive count or an opt-in `decisions/item` response proves that a record is archived.
+The client waits for a successful `decisions/archivedCount` probe on each catalog connection before showing Archive or requesting archive metadata. An older Host without that method keeps the live interface without archive controls. A failed archive action leaves the item available for retry and does not hide other controls. The alert includes only recognized diagnostic codes, never the server's error text. A failed count refresh keeps the previous count until the next visit or catalog update unless the Host reports the method unavailable.
+
+Live-page refreshes preserve every already loaded archive page. The `move` field describes responsibility, not archive eligibility: only an explicit archive count or an opt-in `decisions/item` response proves that a record is archived.
 
 With `ui-conversation` composer modes available, the Q&A bottom input is the app's resident composer in the `decisions-qa` mode. Its accessible textbox name is `Ask a question…`; it keeps the model, permission and plan controls and the context meter, hides the chat-only attachment, command, reference and activity controls, and sends `QA: "…"` through `decisions/ask` before clearing. The text draft is separate from the chat draft, and the card matches the ordinary composer at desktop and phone widths.
 

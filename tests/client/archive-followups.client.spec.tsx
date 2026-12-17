@@ -30,7 +30,7 @@ const failed = (code: string) => ({ ok: false, error: { code, message: code } })
 
 function actions(supported = true) {
   return {
-    archiveSupported: supported, archivedSupported: supported,
+    archiveSupported: supported,
     archive: vi.fn(), archiveEntry: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
@@ -139,7 +139,7 @@ it('surfaces decision follow-up archive errors for both Remote failures and reje
   const base = decision(1, { followUps: [followUp(1, { question: 'Retry?' })] })
   render(<DecisionHarness record={base} requests={requests} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1.1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'D1.1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'D1.1', code: 'gateway/internal' })) })
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1.1' }))
   await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'D1.1' })) })
   cleanup()
@@ -187,7 +187,7 @@ it('archives and restores Q&A follow-ups in QaFamily and global QaResults, and h
 
   render(<div data-qa-view=""><QaFamily item={base} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={vi.fn()} /></div>)
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'Q1.1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'Q1.1', code: 'gateway/internal' })) })
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.1' }))
   await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'Q1.1' })) })
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.1' }))
@@ -209,7 +209,6 @@ it('archives and restores Q&A follow-ups in QaFamily and global QaResults, and h
   const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Root question?' })]]]) }
   const b = pageBench(state)
   b.actions.archiveSupported = true
-  b.actions.archivedSupported = false
   b.actions.archiveEntry = vi.fn()
     .mockResolvedValueOnce(failed('gateway/internal'))
     .mockResolvedValueOnce(ok(archivedOne))
@@ -219,7 +218,7 @@ it('archives and restores Q&A follow-ups in QaFamily and global QaResults, and h
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Q1. Root question?' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'Q1.1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'Q1.1', code: 'gateway/internal' })) })
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.1' }))
   await vi.waitFor(() => { expect(screen.getByRole('button', { name: 'Archived follow-ups (1)' })).toBeTruthy() })
   fireEvent.click(screen.getByRole('button', { name: 'Archived follow-ups (1)' }))
@@ -243,7 +242,7 @@ it('renders read-only archived follow-ups inside archived parents, archived thre
   const deps = archiveDeps()
   deps.state.set(archiveState({ total: 2, status: 'ready', items: [archivedWithFollowUps, archivedQaWithFollowUps] }))
   render(
-    <ArchivedItems scope={{ kind: 'decision', sessionId: SID }} supported useArchive={bindSnapshotSelector(deps.state)}
+    <ArchivedItems scope={{ kind: 'decision', sessionId: SID }} useArchive={bindSnapshotSelector(deps.state)}
       open={vi.fn()} close={vi.fn()} more={vi.fn()} restore={vi.fn(async () => true)}
       t={t} letterFor={() => 'D'} openExternalLink={vi.fn()} />,
   )

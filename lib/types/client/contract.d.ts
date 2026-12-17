@@ -57,6 +57,7 @@ export interface ArchiveScope {
 }
 /** Loaded archive rows and the request state of one disclosure. */
 export interface ArchiveListState {
+    readonly supported: boolean;
     readonly status: 'idle' | 'loading' | 'ready' | 'error';
     readonly total: number;
     readonly items: readonly ArchivedItemRecord[];
@@ -69,6 +70,8 @@ export interface ArchiveListState {
 }
 /** On-demand archive pages shared by the thread views and the global page. */
 export interface ArchiveSource {
+    /** Whether this catalog connection has confirmed archive support. */
+    readonly supported: boolean;
     /** Return one stable source without starting a request. */
     of(scope: ArchiveScope): ObservableSnapshot<ArchiveListState>;
     /** Open or reload the first page. */
@@ -79,16 +82,15 @@ export interface ArchiveSource {
     more(scope: ArchiveScope): void;
     /** Restore one row; its live counterpart arrives through the ordinary stream. */
     restore(scope: ArchiveScope, itemId: DecisionItemId): Promise<boolean>;
-    /** Watch archive counts only after a list has been opened. */
+    /** Probe support on connection and refresh watched counts on catalog changes. */
     start(): () => void;
 }
 /** One function per request; each returns the request's `RemoteResult`. */
 export interface DecisionsActions {
     /** Attaching and showing images; absent where the views run without the application's services. */
     readonly images?: ImageSupport | undefined;
-    /** Whether this Host implements the new archive requests. Older Hosts keep the old UI unchanged. */
+    /** Whether the current connection supports live archive controls and opt-in item reads. */
     readonly archiveSupported: boolean;
-    readonly archivedSupported: boolean;
     archive(request: ArchiveRequest): Promise<RemoteResult<ArchivedItemRecord>>;
     archiveEntry(request: ArchiveEntryRequest): Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>;
     archived(request: ArchiveListRequest): Promise<RemoteResult<ArchiveListView>>;

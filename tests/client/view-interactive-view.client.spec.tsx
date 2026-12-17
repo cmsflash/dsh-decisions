@@ -40,7 +40,6 @@ const afterSend = (): Promise<void> => act(async () => { await new Promise((reso
 type BenchRequest = { view: string; focus: ConversationFocus }
 interface MockActions {
   archiveSupported: boolean
-  archivedSupported: boolean
   archive: Mock<DecisionsActions['archive']>
   archiveEntry: Mock<DecisionsActions['archiveEntry']>
   archived: Mock<DecisionsActions['archived']>
@@ -62,7 +61,7 @@ function bench(initial: ThreadBodiesState, options: { hover?: boolean; viewReque
   const extensions = createViewExtensions()
   const store = createDecisionsViewStore().create()
   const requests: MockActions = {
-    archiveSupported: false, archivedSupported: false,
+    archiveSupported: false,
     archive: vi.fn<DecisionsActions['archive']>(), archiveEntry: vi.fn<DecisionsActions['archiveEntry']>(),
     archived: vi.fn<DecisionsActions['archived']>(),
     archivedCount: vi.fn<DecisionsActions['archivedCount']>(), restore: vi.fn<DecisionsActions['restore']>(),

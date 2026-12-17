@@ -90,6 +90,20 @@ async function mounted() {
 
 afterEach(cleanup)
 
+it('shows Archive in an empty archive scope when the reconnect probe finishes after the rows render', async () => {
+  const b = await mounted()
+  b.show('qa')
+  await screen.findByRole('textbox', { name: 'Follow up on Q1…' })
+  const probe = Promise.withResolvers<Awaited<ReturnType<typeof b.service.archivedCount>>>()
+  b.capabilityProbes.mockReturnValueOnce(probe.promise)
+  b.restart()
+  await vi.waitFor(() => { expect(b.capabilityProbes).toHaveBeenCalledTimes(2) })
+  expect(screen.queryByRole('button', { name: 'Archive Q1' })).toBeNull()
+  probe.resolve({ ok: true, value: { decision: 1, qa: 0, log: 0 } })
+  await screen.findByRole('button', { name: 'Archive Q1' })
+  expect(screen.queryByRole('button', { name: /^Archived/u })).toBeNull()
+})
+
 it('renders the released Host without archive controls or an object-form crash, then upgrades in place', async () => {
   const rejections: string[] = []
   const onRejection = (reason: unknown): void => { rejections.push(String(reason)) }

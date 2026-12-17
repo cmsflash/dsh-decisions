@@ -14,7 +14,6 @@ export interface ArchiveGroup {
 /** Props of one archive disclosure. */
 export interface ArchivedItemsProps {
     readonly scope: ArchiveScope;
-    readonly supported: boolean;
     readonly useArchive: SnapshotSelectorHook<ArchiveListState | undefined>;
     readonly open: () => void;
     readonly close: () => void;

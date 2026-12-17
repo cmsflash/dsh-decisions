@@ -1170,6 +1170,58 @@ describe('Decisions browser suite', () => {
     }
   }, 90_000)
 
+  it.each([false, true])('keeps Q&A archive controls usable after one failed request and retries without a reload (touch: %s)', async touch => {
+    const { sessionId } = await seeded({
+      touch,
+      questions: [
+        importedQuestion(1, 'Keep this question?', 'Yes.', [{ index: 1, question: 'And this follow-up?', answer: 'Yes.' }]),
+        importedQuestion(2, 'Another question?'),
+      ],
+    })
+    const page = fixture.page
+    const requests = fakemodelRequests(fixture)
+    // Tapping during the sidebar transition can scroll the conversation horizontally in Chromium.
+    if (touch) await page.waitForFunction(() => document.getAnimations().every(a => !(a instanceof CSSTransition) || a.transitionProperty !== 'transform'))
+    await fixture.openTab('Q&A', page, touch)
+    const archive = (label: string) => page.getByRole('button', { name: `Archive ${label}`, exact: true })
+    const click = (label: string) => touch ? archive(label).tap() : archive(label).click()
+    const release = Promise.withResolvers<void>()
+    await page.route('**/api/decisions/archive', async route => {
+      const { rpcId } = route.request().postDataJSON() as { rpcId: string }
+      await release.promise
+      await route.fulfill({ json: {
+        type: 'server-response', rpcId,
+        result: { ok: false, error: { code: 'gateway/bad-request', message: 'Private failure detail', details: {} } },
+      } })
+    }, { times: 1 })
+    try {
+      await click('Q1')
+      await expect.poll(() => archive('Q1').isDisabled()).toBe(true)
+      expect(await archive('Q2').isEnabled()).toBe(true)
+    } finally {
+      release.resolve()
+    }
+    const notice = page.locator('[data-qa="Q1"]').getByRole('alert')
+    await notice.waitFor()
+    expect(await archive('Q1').isEnabled()).toBe(true)
+    expect(await archive('Q1.1').isEnabled()).toBe(true)
+    expect(await notice.innerText()).toBe('Could not archive Q1 (gateway/bad-request). Try again.')
+    expect(await notice.evaluate(element => {
+      const { left, right } = element.getBoundingClientRect()
+      return left >= 0 && right <= innerWidth && element.scrollWidth <= element.clientWidth
+    })).toBe(true)
+    await click('Q2')
+    await page.getByRole('button', { name: 'Archived (1)', exact: true }).waitFor()
+    expect((await fixture.thread(sessionId)).items.map(item => item.number)).toEqual([1])
+    expect(await notice.isVisible()).toBe(true)
+    if (touch) await click('Q1')
+    else await archive('Q1').press('Enter')
+    await page.getByRole('button', { name: 'Archived (2)', exact: true }).waitFor()
+    expect((await fixture.thread(sessionId)).items).toEqual([])
+    expect(await notice.count()).toBe(0)
+    expect(fakemodelRequests(fixture)).toBe(requests)
+  })
+
   it('removes a done decision at once, lists only its archive after reload, and restores it live', async () => {
     const { sessionId } = await seeded({ decisions: [importedDecision(1, 'Publish the rollout'), importedDecision(2, 'Formatting reference')] })
     const page = fixture.page

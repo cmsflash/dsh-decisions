@@ -38,7 +38,6 @@ export interface ArchiveGroup {
 /** Props of one archive disclosure. */
 export interface ArchivedItemsProps {
   readonly scope: ArchiveScope
-  readonly supported: boolean
   readonly useArchive: SnapshotSelectorHook<ArchiveListState | undefined>
   readonly open: () => void
   readonly close: () => void
@@ -204,7 +203,7 @@ export function ArchivedItems(props: ArchivedItemsProps): ReactElement | null {
   const page = props.groups !== undefined
   const groups = props.groups?.(state.items) ?? []
   const exhaustedEmpty = state.status === 'ready' && state.items.length === 0 && state.nextCursor === undefined
-  if (!props.supported || (state.total === 0 && state.items.length === 0) || (exhaustedEmpty && opened.current)) return null
+  if (!state.supported || (state.total === 0 && state.items.length === 0) || (exhaustedEmpty && opened.current)) return null
   const toggle = (): void => {
     if (expanded) {
       setExpanded(false)

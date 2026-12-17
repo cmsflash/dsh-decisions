@@ -116,7 +116,7 @@
       "format": "esm"
     },
     "src/client/data/actions.ts": {
-      "bytes": 2102,
+      "bytes": 1537,
       "imports": [
         {
           "path": "src/client/data/images.ts",
@@ -138,17 +138,17 @@
       "format": "esm"
     },
     "src/client/archive/state.ts": {
-      "bytes": 312,
+      "bytes": 652,
       "imports": [],
       "format": "esm"
     },
     "src/client/shared/archive-failure.ts": {
-      "bytes": 1304,
+      "bytes": 1738,
       "imports": [],
       "format": "esm"
     },
     "src/client/data/archive.ts": {
-      "bytes": 11888,
+      "bytes": 12062,
       "imports": [
         {
           "path": "src/client/archive/state.ts",
@@ -169,7 +169,7 @@
       "format": "esm"
     },
     "src/client/contract.ts": {
-      "bytes": 8810,
+      "bytes": 8914,
       "imports": [],
       "format": "esm"
     },
@@ -603,7 +603,7 @@
       "format": "esm"
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 13598,
+      "bytes": 13568,
       "imports": [
         {
           "path": "react",
@@ -966,7 +966,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 10203,
+      "bytes": 10207,
       "imports": [
         {
           "path": "react",
@@ -997,6 +997,11 @@
           "path": "src/client/archive/ArchivedItems.tsx",
           "kind": "import-statement",
           "original": "../archive/ArchivedItems.tsx"
+        },
+        {
+          "path": "src/client/archive/state.ts",
+          "kind": "import-statement",
+          "original": "../archive/state.ts"
         },
         {
           "path": "src/client/shared/archive-focus.ts",
@@ -1078,7 +1083,7 @@
       "format": "esm"
     },
     "src/client/locales/archive.ts": {
-      "bytes": 11322,
+      "bytes": 12107,
       "imports": [],
       "format": "esm"
     },
@@ -1348,7 +1353,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 10580,
+      "bytes": 10528,
       "imports": [
         {
           "path": "react",
@@ -1384,6 +1389,11 @@
           "path": "src/client/archive/ArchivedItems.tsx",
           "kind": "import-statement",
           "original": "../archive/ArchivedItems.tsx"
+        },
+        {
+          "path": "src/client/archive/state.ts",
+          "kind": "import-statement",
+          "original": "../archive/state.ts"
         },
         {
           "path": "src/client/shared/archive-focus.ts",
@@ -1446,7 +1456,7 @@
       "format": "esm"
     },
     "src/client/page/ReportItems.tsx": {
-      "bytes": 4855,
+      "bytes": 4845,
       "imports": [
         {
           "path": "react",
@@ -1467,6 +1477,11 @@
           "path": "src/client/archive/ArchivedItems.tsx",
           "kind": "import-statement",
           "original": "../archive/ArchivedItems.tsx"
+        },
+        {
+          "path": "src/client/archive/state.ts",
+          "kind": "import-statement",
+          "original": "../archive/state.ts"
         },
         {
           "path": "src/client/shared/archive-focus.ts",
@@ -1647,7 +1662,7 @@
       "format": "esm"
     },
     "src/client/qa/QaView.tsx": {
-      "bytes": 6718,
+      "bytes": 6722,
       "imports": [
         {
           "path": "react",
@@ -1678,6 +1693,11 @@
           "path": "src/client/archive/ArchivedItems.tsx",
           "kind": "import-statement",
           "original": "../archive/ArchivedItems.tsx"
+        },
+        {
+          "path": "src/client/archive/state.ts",
+          "kind": "import-statement",
+          "original": "../archive/state.ts"
         },
         {
           "path": "src/client/shared/archive-focus.ts",
@@ -1739,7 +1759,7 @@
       "format": "esm"
     },
     "src/client/mount.ts": {
-      "bytes": 3387,
+      "bytes": 3388,
       "imports": [
         {
           "path": "src/client/bridge.ts",
@@ -1821,7 +1841,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 159905
+      "bytes": 159605
     },
     "lib/client.js": {
       "imports": [
@@ -2151,19 +2171,19 @@
           "bytesInOutput": 2360
         },
         "src/client/data/actions.ts": {
-          "bytesInOutput": 1572
+          "bytesInOutput": 801
         },
         "src/client/data/catalog.ts": {
           "bytesInOutput": 5232
         },
         "src/client/archive/state.ts": {
-          "bytesInOutput": 204
+          "bytesInOutput": 315
         },
         "src/client/shared/archive-failure.ts": {
-          "bytesInOutput": 586
+          "bytesInOutput": 1001
         },
         "src/client/data/archive.ts": {
-          "bytesInOutput": 10529
+          "bytesInOutput": 10647
         },
         "src/client/data/threads.ts": {
           "bytesInOutput": 5926
@@ -2184,7 +2204,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8402
+          "bytesInOutput": 8320
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4343
@@ -2292,7 +2312,7 @@
           "bytesInOutput": 1136
         },
         "src/client/locales/archive.ts": {
-          "bytesInOutput": 14087
+          "bytesInOutput": 15148
         },
         "src/client/locales/decisions.ts": {
           "bytesInOutput": 20485
@@ -2313,7 +2333,7 @@
           "bytesInOutput": 502
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 10131
+          "bytesInOutput": 10014
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 8936
@@ -2340,7 +2360,7 @@
           "bytesInOutput": 1091
         },
         "src/client/page/ReportItems.tsx": {
-          "bytesInOutput": 4678
+          "bytesInOutput": 4598
         },
         "src/client/page/mount.ts": {
           "bytesInOutput": 1706
@@ -2349,7 +2369,7 @@
           "bytesInOutput": 471
         },
         "src/client/qa/QaView.tsx": {
-          "bytesInOutput": 6714
+          "bytesInOutput": 6632
         },
         "src/client/qa/markdown.ts": {
           "bytesInOutput": 314
@@ -2364,10 +2384,10 @@
           "bytesInOutput": 2187
         },
         "src/client/mount.ts": {
-          "bytesInOutput": 1329
+          "bytesInOutput": 1330
         }
       },
-      "bytes": 308052
+      "bytes": 308626
     }
   }
 }

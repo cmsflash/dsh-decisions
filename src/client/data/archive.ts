@@ -3,8 +3,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '../../host/remote-contribution.ts'
-import type { ArchiveCountRequest, ArchivedItemRecord } from '../../host/types.ts'
-import type { ArchiveListState, ArchiveScope, ArchiveSource, CatalogSource, CatalogState, DecisionsActions } from '../contract.ts'
+import type { ArchivedItemRecord } from '../../host/types.ts'
+import type { ArchiveListState, ArchiveScope, ArchiveSource, CatalogSource, CatalogState } from '../contract.ts'
 import { EMPTY } from '../archive/state.ts'
 import { archiveFailureCode } from '../shared/archive-failure.ts'
 
@@ -13,17 +13,13 @@ interface Entry {
   state: ArchiveListState
   opened: boolean
   watchers: number
-  counting: boolean
+  countRequest: ArchiveScope | undefined
   signature: string | undefined
   readonly listeners: Set<() => void>
 }
 
 function keyOf(scope: ArchiveScope): string {
   return `${scope.kind}:${scope.sessionId ?? ''}`
-}
-
-function requestOf(scope: ArchiveScope): ArchiveCountRequest {
-  return scope
 }
 
 function liveSignature(state: CatalogState, scope: ArchiveScope): string {
@@ -41,7 +37,7 @@ function liveSignature(state: CatalogState, scope: ArchiveScope): string {
  * @param catalog - live changes that refresh mounted counts and any opened disclosure.
  * @returns one source per kind and optional thread id.
  */
-export function createArchiveSource(ctx: Context, catalog: CatalogSource, actions?: DecisionsActions): ArchiveSource {
+export function createArchiveSource(ctx: Context, catalog: CatalogSource): ArchiveSource {
   const entries = new Map<string, Entry>()
   const sources = new Map<string, ObservableSnapshot<ArchiveListState>>()
   let enabled = false
@@ -54,7 +50,10 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
     const key = keyOf(scope)
     let entry = entries.get(key)
     if (entry === undefined) {
-      entry = { scope, state: EMPTY, opened: false, watchers: 0, counting: false, signature: undefined, listeners: new Set() }
+      entry = {
+        scope, state: { ...EMPTY, supported: enabled }, opened: false, watchers: 0,
+        countRequest: undefined, signature: undefined, listeners: new Set(),
+      }
       entries.set(key, entry)
     }
     return entry
@@ -65,15 +64,12 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
   }
   const support = (supported: boolean): void => {
     enabled = supported
-    if (actions !== undefined) {
-      Reflect.set(actions, 'archiveSupported', supported)
-      Reflect.set(actions, 'archivedSupported', supported)
-    }
     for (const entry of entries.values()) {
       if (!supported) {
+        entry.countRequest = undefined
         entry.signature = undefined
-        publish(entry, { ...entry.state, status: 'ready', total: 0 })
-      } else publish(entry, entry.state)
+        publish(entry, { ...entry.state, supported, status: 'ready', total: 0 })
+      } else publish(entry, { ...entry.state, supported })
     }
   }
   const probe = (): void => {
@@ -102,28 +98,27 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
   }
   const loadCount = (scope: ArchiveScope): void => {
     const entry = entryOf(scope)
-    if (entry.counting || !enabled) return
-    entry.counting = true
-    entry.signature = liveSignature(catalog.state.getSnapshot(), scope)
-    const request = requestOf(scope)
-    const settle = (): void => {
-      entry.counting = false
-      const refresh = entry.watchers > 0 && entry.signature !== liveSignature(catalog.state.getSnapshot(), scope)
-      if (refresh) {
-        loadCount(scope)
-        if (entry.opened) load(scope)
-      }
-    }
-    void Promise.resolve().then(() => ctx.remote.decisions.archivedCount(request)).then((result) => {
-      if (result.ok) publish(entry, { ...entry.state, total: result.value[scope.kind] })
-      else {
-        support(false)
-      }
-      settle()
-    }).catch(() => {
-      support(false)
-      settle()
-    })
+    if (entry.countRequest !== undefined || !enabled) return
+    const request = { ...scope }
+    const signature = liveSignature(catalog.state.getSnapshot(), scope)
+    entry.countRequest = request
+    entry.signature = signature
+    void Promise.resolve().then(() => ctx.remote.decisions.archivedCount(request))
+      .catch((error: unknown) => ({ ok: false as const, error }))
+      .then((result) => {
+        if (entry.countRequest !== request) return
+        entry.countRequest = undefined
+        if (result.ok) publish(entry, { ...entry.state, total: result.value[scope.kind] })
+        else if (archiveFailureCode(result.error) === 'gateway/invocation-unavailable') {
+          support(false)
+          return
+        } else entry.signature = undefined
+        // A failed count is stale for the next visit, but only a newer catalog warrants another request now.
+        if (entry.watchers > 0 && signature !== liveSignature(catalog.state.getSnapshot(), scope)) {
+          loadCount(scope)
+          if (entry.opened) load(scope)
+        }
+      })
   }
   const load = (scope: ArchiveScope, cursor?: string): void => {
     const entry = entryOf(scope)
@@ -135,11 +130,11 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       ...entry.state, status: first ? 'loading' : entry.state.status, loadingMore: !first,
       loadError: null, errorPage: null,
     })
-    const base = requestOf(scope)
-    const request = cursor === undefined ? { ...base, ...entry.state.items.length === 0 ? {} : { limit } } : { ...base, cursor }
+    const request = cursor === undefined ? { ...scope, ...entry.state.items.length === 0 ? {} : { limit } } : { ...scope, cursor }
     void Promise.resolve().then(() => ctx.remote.decisions.archived(request)).then((result) => {
       if (!result.ok) {
         if (result.error.code === 'gateway/invocation-unavailable') {
+          entry.countRequest = undefined
           publish(entry, { ...entry.state, status: 'ready', total: 0, items: [], loadingMore: false })
           return
         }
@@ -186,7 +181,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
       let nextCursor: string | undefined
       do {
         const request = {
-          ...requestOf(scope), limit: Math.min(50, Math.max(20, wanted)),
+          ...scope, limit: Math.min(50, Math.max(20, wanted)),
           ...(cursor === undefined ? {} : { cursor }),
         }
         const result = await ctx.remote.decisions.archived(request)
@@ -230,6 +225,7 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource, action
     return stop
   }
   const source: ArchiveSource = {
+    get supported() { return enabled },
     of(scope) {
       const key = keyOf(scope)
       let source = sources.get(key)

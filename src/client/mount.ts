@@ -51,8 +51,8 @@ export async function mountDecisions(ctx: Context, contribution: TypertRemoteCon
 function registerUi(ctx: Context): void {
   ctx.effect(() => ctx.locale.register('decisions', dictionaries), 'decisions: locale')
   const catalog = createCatalogSource(ctx)
-  const actions = createActions(ctx)
-  const archives = createArchiveSource(ctx, catalog, actions)
+  const archives = createArchiveSource(ctx, catalog)
+  const actions = createActions(ctx, archives)
   const deps: AreaDeps = {
     catalog,
     archives,

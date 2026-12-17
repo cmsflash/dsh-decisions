@@ -18,6 +18,7 @@ export declare const en: {
     'archive.restoreShort': string;
     'archive.action': string;
     'archive.failed': string;
+    'archive.failedWithCode': string;
     'archive.restoreFailed': string;
     'archive.reason.done': string;
     'archive.reason.closed': string;

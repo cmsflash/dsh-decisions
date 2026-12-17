@@ -2,49 +2,24 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '../../host/remote-contribution.ts'
-import type { DecisionsActions } from '../contract.ts'
+import type { ArchiveSource, DecisionsActions } from '../contract.ts'
 import { createImageSupport } from './images.ts'
 
 /**
  * Bind the view actions to the `decisions` Remote.
  * @param ctx - a context in which `remote.decisions` is mounted.
+ * @param archives - the current connection's archive support, independent of individual request outcomes.
  * @returns the actions the views call; each resolves to the request's `RemoteResult` and never rejects for a Host failure.
  */
-export function createActions(ctx: Context): DecisionsActions {
+export function createActions(ctx: Context, archives: Pick<ArchiveSource, 'supported'>): DecisionsActions {
   const remote = ctx.remote.decisions
-  let archiveSupported = false
-  let archivedSupported = false
   return {
     images: createImageSupport(ctx),
-    get archiveSupported() { return archiveSupported },
-    set archiveSupported(value) { archiveSupported = value },
-    get archivedSupported() { return archivedSupported },
-    set archivedSupported(value) { archivedSupported = value },
-    archive: async (request) => {
-      const result = await remote.archive(request)
-      if (!result.ok) {
-        archiveSupported = false
-        archivedSupported = false
-      }
-      return result
-    },
+    get archiveSupported() { return archives.supported },
+    archive: request => remote.archive(request),
     archiveEntry: request => remote.archiveEntry(request),
-    archived: async (request) => {
-      const result = await remote.archived(request)
-      if (!result.ok) {
-        archiveSupported = false
-        archivedSupported = false
-      }
-      return result
-    },
-    archivedCount: async (request) => {
-      const result = await remote.archivedCount(request)
-      if (!result.ok) {
-        archiveSupported = false
-        archivedSupported = false
-      }
-      return result
-    },
+    archived: request => remote.archived(request),
+    archivedCount: request => remote.archivedCount(request),
     restore: request => remote.restore(request),
     answer: request => remote.answer(request),
     cancelAnswer: request => remote.cancelAnswer(request),

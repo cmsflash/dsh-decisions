@@ -28,7 +28,7 @@ const failed = (message: string) => ({ ok: false, error: { code: 'gateway/intern
 
 function actions(supported = true) {
   return {
-    archiveSupported: supported, archivedSupported: supported,
+    archiveSupported: supported,
     archive: vi.fn(), archiveEntry: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
@@ -89,7 +89,7 @@ it('keeps an open decision with the Host reason on either archive failure', asyn
     .mockRejectedValueOnce(new Error('offline'))
   render(<DecisionHarness record={decision(1)} requests={requests} onEmpty={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'D1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'D1', code: 'gateway/internal' })) })
   await vi.advanceTimersByTimeAsync(501)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
   await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'D1' })) })
@@ -138,7 +138,7 @@ it('uses the Q&A first line for the same action and keeps its failure line', asy
   failing.archive = vi.fn().mockResolvedValueOnce(failed('Cannot archive Q1'))
   render(<QaFamily item={qaFamily(1)} label="Q1" t={t} labels={labels} actions={failing} onEmptyArchive={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'Q1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'Q1', code: 'gateway/internal' })) })
   expect(document.querySelector('[data-qa="Q1"]')).toBeTruthy()
 })
 
@@ -195,7 +195,7 @@ it('keeps a collapsed global decision and shows an archive error instead of remo
   b.actions.archive = vi.fn().mockResolvedValueOnce(failed('Archive refused')).mockRejectedValueOnce(new Error('offline'))
   render(<DecisionSummaryRow summary={summary(1)} {...completeFace(b)} />)
   fireEvent.click(screen.getByRole('button', { name: 'Archive D1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'D1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'D1', code: 'gateway/internal' })) })
   expect(document.querySelector('[data-page-item="dui_1"]')).toBeTruthy()
   cleanup()
   const second = pageBench()
@@ -221,7 +221,6 @@ it('archives a global Q&A row collapsed and expanded, with Open in thread before
   const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Question?' } )]]]) }
   const b = pageBench(state)
   b.actions.archiveSupported = true
-  b.actions.archivedSupported = false
   b.actions.archive = vi.fn(async () => ok({ ...qaFamily(1), archivedAt: '2026-12-02T10:00:00.000Z', archivedReason: 'user' as const }))
   b.setBodies(SID, [qaFamily(1)])
   render(<DecisionsPage {...b.props} />)
@@ -239,13 +238,12 @@ it('keeps a global Q&A row on archive failure and when the request throws', asyn
   const state: CatalogState = { status: 'ready', threads: new Map(), itemsBySession: new Map([[SID, [summary(1, { kind: 'qa', state: 'live', label: 'Q1', title: 'Question?' })]]]) }
   const b = pageBench(state)
   b.actions.archiveSupported = true
-  b.actions.archivedSupported = false
   b.actions.archive = vi.fn().mockResolvedValueOnce(failed('Cannot archive')).mockRejectedValueOnce(new Error('offline'))
   b.setBodies(SID, [qaFamily(1)])
   render(<DecisionsPage {...b.props} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
-  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failed', { label: 'Q1' })) })
+  await vi.waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(t('archive.failedWithCode', { label: 'Q1', code: 'gateway/internal' })) })
   expect(document.querySelector('[data-page-item]')).toBeTruthy()
   cleanup()
   b.setBodies(SID, [qaFamily(1)])
@@ -308,7 +306,7 @@ it('archives and restores a nested Report decision through its own same-view dis
   const runtime = {
     ...b.runtime,
     requests: {
-      ...b.runtime.requests, archiveSupported: true, archivedSupported: true,
+      ...b.runtime.requests, archiveSupported: true,
       archive: vi.fn(async () => ok(archivedDecision(3, { sessionId: OTHER }))),
     },
   }

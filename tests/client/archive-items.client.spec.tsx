@@ -20,7 +20,7 @@ const scope: ArchiveScope = { kind: 'decision', sessionId: SID }
 
 const noArchiveSnapshot: SnapshotSelectorHook<ArchiveListState | undefined> = <S,>(_selector: (state: ArchiveListState | undefined) => S): S => undefined as S
 
-function bench(initial: ArchiveListState, options: { readonly supported?: boolean; readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean; readonly focusRestored?: ArchivedItemsProps['focusRestored'] } = {}) {
+function bench(initial: ArchiveListState, options: { readonly live?: boolean; readonly page?: boolean; readonly withoutOpeners?: boolean; readonly missingSource?: boolean; readonly focusRestored?: ArchivedItemsProps['focusRestored'] } = {}) {
   const state = createSnapshotStore(initial)
   const open = vi.fn()
   const close = vi.fn()
@@ -34,7 +34,7 @@ function bench(initial: ArchiveListState, options: { readonly supported?: boolea
     return [...byThread.values()].map((item, depth) => ({ sessionId: item.sessionId, title: `Thread ${item.sessionId}`, depth, items: [item] }))
   }
   const props: ArchivedItemsProps = {
-    scope, supported: options.supported ?? true, useArchive: options.missingSource === true ? noArchiveSnapshot : bindSnapshotSelector(state),
+    scope, useArchive: options.missingSource === true ? noArchiveSnapshot : bindSnapshotSelector(state),
     open, close, more, restore, focusRestored: options.focusRestored, t, letterFor: sessionId => sessionId === OTHER ? 'P' : 'D',
     ...(options.page === true ? { groups } : {}),
     openItem, openFile, openExternalLink,
@@ -52,7 +52,7 @@ afterEach(() => {
 })
 
 it('is absent when unsupported or empty, closed by default, and loads only after opening', () => {
-  const unsupported = bench(archiveState({ total: 1 }), { supported: false })
+  const unsupported = bench(archiveState({ total: 1, supported: false }))
   expect(unsupported.view.container.textContent).toBe('')
   expect(unsupported.open).not.toHaveBeenCalled()
   cleanup()
@@ -91,6 +91,8 @@ it('maps archive failures to their localized session, refusal, archive and read 
   expect(archiveFailureMessage(t, 'session/not-found', 'D1', 'load')).toBe(t('archive.sessionMissing'))
   expect(archiveFailureMessage(t, 'gateway/bad-request', 'D1', 'load')).toBe(t('archive.loadError'))
   expect(archiveFailureMessage(t, 'DECISIONS_ARCHIVED', 'D1', 'archive')).toBe(t('archive.refused'))
+  expect(archiveFailureMessage(t, 'gateway/internal', 'Q30', 'archive')).toBe('Could not archive Q30 (gateway/internal). Try again.')
+  expect(archiveFailureMessage(t, 'gateway/internal: private detail', 'Q30', 'archive')).toBe('Could not archive Q30. Try again.')
   expect(archiveFailureMessage(t, undefined, 'D1', 'archive')).toBe(t('archive.failed', { label: 'D1' }))
   expect(archiveFailureMessage(t, undefined, 'D1', 'restore')).toBe(t('archive.loadError'))
 })

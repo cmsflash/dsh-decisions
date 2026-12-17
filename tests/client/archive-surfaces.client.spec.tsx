@@ -38,7 +38,7 @@ function viewBench(kind: ArchiveKind) {
   archive.source.restore = vi.fn(async () => true)
   const scope = { kind, sessionId: SID } as const
   const requests = {
-    archiveSupported: false, archivedSupported: true,
+    archiveSupported: true,
     archive: vi.fn(), archiveEntry: vi.fn(), archived: vi.fn(), archivedCount: vi.fn(), restore: vi.fn<DecisionsActions['restore']>(),
     answer: vi.fn(), cancelAnswer: vi.fn(), followUp: vi.fn(), ask: vi.fn(), markSeen: vi.fn(), enable: vi.fn(),
   } as DecisionsActions
@@ -111,7 +111,7 @@ function globalBench(kind: ArchiveKind) {
   }
   const props = {
     ...b.props,
-    requests: { ...b.props.requests, archivedSupported: true },
+    requests: { ...b.props.requests, archiveSupported: true },
     useArchive,
     openArchive: vi.fn(kind => { archive.source.open({ kind }) }),
     closeArchive: vi.fn(kind => { archive.source.close({ kind }) }),
@@ -158,6 +158,48 @@ it('uses a next bare archive control itself when there is no item ancestor', asy
   expect(onEmpty).not.toHaveBeenCalled()
 })
 
+it.each(['before', 'after'] as const)('advances only on successful retry when Q1 leaves %s the response', async order => {
+  const retry = Promise.withResolvers<boolean>()
+  const onArchive = vi.fn().mockResolvedValueOnce(false).mockReturnValueOnce(retry.promise)
+  const onEmpty = vi.fn()
+  const rows = (first: boolean) => <div data-qa-view="">
+    {first && <ArchiveButton itemId={qaFamily(1).id} label="Q1" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} />}
+    <article data-item-id={qaFamily(2).id}>
+      <h2>Q2</h2>
+      <ArchiveButton itemId={qaFamily(2).id} label="Q2" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} />
+    </article>
+  </div>
+  const view = render(rows(true))
+  const first = screen.getByRole('button', { name: 'Archive Q1' })
+  const next = screen.getByRole('heading', { name: 'Q2' })
+  first.focus()
+  await act(async () => { fireEvent.click(first) })
+  expect(document.activeElement).toBe(first)
+  fireEvent.click(first)
+  if (order === 'before') view.rerender(rows(false))
+  await act(async () => { retry.resolve(true) })
+  if (order === 'after') view.rerender(rows(false))
+  await vi.waitFor(() => { expect(document.activeElement).toBe(next) })
+  expect(onArchive).toHaveBeenCalledTimes(2)
+  expect(onEmpty).not.toHaveBeenCalled()
+})
+
+it.each([true, false])('keeps focus outside an archived row when the next control has no heading (still mounted: %s)', async mounted => {
+  const pending = Promise.withResolvers<boolean>()
+  const onEmpty = vi.fn()
+  const rows = (first: boolean) => <div data-qa-view="">
+    {first && <ArchiveButton itemId={qaFamily(1).id} label="Q1" t={t} pending={false} onArchive={() => pending.promise} onEmpty={onEmpty} />}
+    <ArchiveButton itemId={qaFamily(2).id} label="Q2" t={t} pending={false} onArchive={vi.fn()} onEmpty={onEmpty} />
+  </div>
+  const view = render(rows(true))
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1' }))
+  if (mounted) view.rerender(rows(false))
+  else view.unmount()
+  await act(async () => { pending.resolve(true) })
+  expect(document.activeElement).toBe(document.body)
+  expect(onEmpty).not.toHaveBeenCalled()
+})
+
 it.each(['decision', 'qa'] as const)('omits archive content for unsupported or absent hooks in the %s view and global page', kind => {
   const b = viewBench(kind)
   const props = { ...b.props, useArchive: undefined }
@@ -189,13 +231,12 @@ it('keeps Reports closed when archive controls are unsupported', () => {
   })
   b.setBodies(OTHER, [decision(1, { sessionId: OTHER })])
   b.archive.state.set({ ...b.archive.state.getSnapshot(), total: 1, items: [archivedDecision(1, { sessionId: OTHER })] })
-  const runtime = { ...b.runtime, requests: { ...b.runtime.requests, archivedSupported: false }, archives: noSnapshot }
-  render(<ReportItems sessionId={SID} view="decisions" runtime={runtime} />)
+  render(<ReportItems sessionId={SID} view="decisions" runtime={{ ...b.runtime, archives: noSnapshot }} />)
   expect(screen.queryByRole('button', { name: 'Archived (1)' })).toBeNull()
   cleanup()
   const owner = vi.fn()
   render(<ReportItems sessionId={SID} view="decisions" runtime={{
-    ...runtime, archives: b.runtime.archives, requests: { ...runtime.requests, archivedSupported: true }, focusRestored: owner,
+    ...b.runtime, focusRestored: owner,
   }} />)
   expect(screen.getByRole('button', { name: 'Archived (1)' })).toBeTruthy()
 })

@@ -16,6 +16,7 @@ import css from './page.module.css'
 import { QaResults } from './QaResults.tsx'
 import type { PageItemFace } from './shared.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { ImagesProvider } from '../shared/images.tsx'
@@ -87,9 +88,9 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
     focusArchive: archiveFocus.focusArchive,
   }
   const archiveFor = (kind: ArchiveKind): ReactElement | null => {
-    const hasArchives = props.useArchive?.(kind, state => (state?.total ?? 0) > 0) ?? false
-    if (!props.requests.archivedSupported || !hasArchives) return null
-    return <div className={css.summaryRow}><ArchivedItems scope={{ kind }} supported={props.requests.archivedSupported} useArchive={selector => props.useArchive(kind, selector)}
+    const hasArchives = props.useArchive?.(kind, hasArchivedItems)
+    if (!hasArchives) return null
+    return <div className={css.summaryRow}><ArchivedItems scope={{ kind }} useArchive={selector => props.useArchive(kind, selector)}
       open={() => { props.openArchive(kind) }} close={() => { props.closeArchive(kind) }} more={() => { props.moreArchive(kind) }}
       restore={itemId => props.restoreArchive(kind, itemId)} t={t}
       letterFor={sessionId => catalog.threads.get(sessionId)?.letters[kind] ?? (kind === 'decision' ? 'D' : 'Q')}

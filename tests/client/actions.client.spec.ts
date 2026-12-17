@@ -5,6 +5,7 @@ import { expect, it, onTestFinished, vi } from 'vitest'
 import { createActions } from '../../src/client/data/actions.ts'
 import { createArchiveSource } from '../../src/client/data/archive.ts'
 import { createCatalogSource } from '../../src/client/data/catalog.ts'
+import { itemId } from './view-read-fixtures.client.ts'
 
 it('sends each request to its Remote method and returns the result as given', async () => {
   const ctx = new Context()
@@ -12,19 +13,17 @@ it('sends each request to its Remote method and returns the result as given', as
   const methods = ['archive', 'archiveEntry', 'archived', 'archivedCount', 'restore', 'answer', 'cancelAnswer', 'followUp', 'ask', 'markSeen', 'enable']
   const remote = Object.fromEntries(methods.map(name => [name, vi.fn(async () => ({ ok: true, value: name }))]))
   ctx.provide('remote', { decisions: remote })
-  const actions = createActions(ctx)
+  const archives = createArchiveSource(ctx, createCatalogSource(ctx))
+  const actions = createActions(ctx, archives)
   const call = async (name: string, request: object): Promise<unknown> => {
     const action: unknown = Reflect.get(actions, name)
     if (typeof action !== 'function') throw new Error(`no action ${name}`)
     return await Reflect.apply(action, actions, [request])
   }
-  expect(Object.keys(actions)).toEqual(['images', 'archiveSupported', 'archivedSupported', ...methods])
+  expect(Object.keys(actions)).toEqual(['images', 'archiveSupported', ...methods])
   expect(actions.archiveSupported).toBe(false)
-  expect(actions.archivedSupported).toBe(false)
-  const stop = createArchiveSource(ctx, createCatalogSource(ctx), actions).start()
-  onTestFinished(stop)
+  onTestFinished(archives.start())
   await vi.waitFor(() => { expect(actions.archiveSupported).toBe(true) })
-  expect(actions.archivedSupported).toBe(true)
   for (const name of methods) {
     const request = { request: name }
     expect(await call(name, request)).toEqual({ ok: true, value: name })
@@ -34,30 +33,42 @@ it('sends each request to its Remote method and returns the result as given', as
   expect(await call('answer', {})).toEqual({ ok: false, error: { code: 'gateway/internal' } })
 })
 
-it('marks archive controls unsupported when an older Host lacks either new method', () => {
+it('keeps previously confirmed archive support after an item, list or count request fails', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  ctx.provide('remote', { decisions: { archivedCount: vi.fn() } })
-  const actions = createActions(ctx)
-  expect(actions.archiveSupported).toBe(false)
-  expect(actions.archivedSupported).toBe(false)
+  const failure = { ok: false, error: { code: 'gateway/internal', message: 'Request failed' } }
+  const remote = {
+    archive: vi.fn().mockResolvedValue(failure),
+    archived: vi.fn().mockResolvedValue(failure),
+    archivedCount: vi.fn().mockResolvedValueOnce({ ok: true, value: { decision: 0, qa: 0, log: 0 } }).mockResolvedValue(failure),
+  }
+  ctx.provide('remote', { decisions: remote })
+  const archives = createArchiveSource(ctx, createCatalogSource(ctx))
+  const actions = createActions(ctx, archives)
+  onTestFinished(archives.start())
+  await vi.waitFor(() => { expect(actions.archiveSupported).toBe(true) })
+  expect(await actions.archive({ itemId: itemId('dui_qa_1') })).toBe(failure)
+  expect(actions.archiveSupported).toBe(true)
+  expect(await actions.archived({ kind: 'qa' })).toBe(failure)
+  expect(await actions.archivedCount({ kind: 'qa' })).toBe(failure)
+  expect(actions.archiveSupported).toBe(true)
+  expect(archives.of({ kind: 'qa' }).getSnapshot().supported).toBe(true)
+  expect(remote.archive).toHaveBeenCalledOnce()
 })
 
-it('turns archive support off after an unknown-method response instead of showing broken controls', async () => {
+it('keeps archive controls hidden when an older Host rejects the support probe', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   const failure = { ok: false, error: { code: 'gateway/invocation-unavailable', message: 'unknown method' } }
-  ctx.provide('remote', { decisions: {
-    archive: vi.fn(async () => failure), archived: vi.fn(async () => failure), archivedCount: vi.fn(async () => failure),
-  } as never })
-  const actions = createActions(ctx)
+  const archivedCount = vi.fn(async () => failure)
+  ctx.provide('remote', { decisions: { archivedCount } })
+  const archives = createArchiveSource(ctx, createCatalogSource(ctx))
+  const actions = createActions(ctx, archives)
+  onTestFinished(archives.start())
+  const list = archives.of({ kind: 'qa' })
+  onTestFinished(list.subscribe(vi.fn()))
+  await vi.waitFor(() => { expect(list.getSnapshot().status).toBe('ready') })
+  expect(archivedCount).toHaveBeenCalledOnce()
   expect(actions.archiveSupported).toBe(false)
-  expect(actions.archivedSupported).toBe(false)
-  await actions.archivedCount({ kind: 'decision' })
-  expect(actions.archiveSupported).toBe(false)
-  expect(actions.archivedSupported).toBe(false)
-  await actions.archive({ itemId: 'dui_1' as never })
-  await actions.archived({ kind: 'decision' })
-  expect(actions.archiveSupported).toBe(false)
-  expect(actions.archivedSupported).toBe(false)
+  expect(list.getSnapshot().supported).toBe(false)
 })

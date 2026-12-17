@@ -13,6 +13,7 @@ import { ImagesProvider } from '../shared/images.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { listedOpenDecisions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
+import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { DecisionItem } from './DecisionItem.tsx'
@@ -78,7 +79,7 @@ export type DecisionsViewProps = ConvViewProps & InjectFace<DecisionsViewRuntime
 export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(state => state)
-  const archiveCount = props.useArchive?.(state => state?.total ?? 0) ?? 0
+  const hasArchives = props.useArchive?.(hasArchivedItems)
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
   const stale = props.useCatalog(state => state.status === 'error')
   const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
@@ -139,12 +140,12 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
               ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests}
               onEmptyArchive={archiveFocus.focusArchive} threadArchived={threadArchived} />
           ))}
-          {archiveCount > 0 && requests.archivedSupported && (
-          <ArchivedItems scope={{ kind: 'decision', sessionId }} supported useArchive={props.useArchive}
-            open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
-            t={t} letterFor={() => letter} openFile={props.openFileThread} openExternalLink={props.openExternalLink}
-            focusRestored={archiveFocus.focusRestored} />
-        )}
+          {hasArchives && (
+            <ArchivedItems scope={{ kind: 'decision', sessionId }} useArchive={props.useArchive}
+              open={props.openArchive} close={props.closeArchive} more={props.moreArchive} restore={props.restoreArchive}
+              t={t} letterFor={() => letter} openFile={props.openFileThread} openExternalLink={props.openExternalLink}
+              focusRestored={archiveFocus.focusRestored} />
+          )}
         </ItemDocument>
       </>
     )
