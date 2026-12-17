@@ -1713,6 +1713,73 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => page.getByRole('button', { name: 'Archived follow-ups (1)', exact: true }).count()).toBe(0)
     expect(fakemodelRequests(fixture)).toBe(beforeRequests)
   }, 90_000)
+
+  it.each([false, true])('keeps the global page heading, count, view switcher, and Q&A search pinned while scrolling (touch: %s)', async (touch) => {
+    const decisions = Array.from({ length: 18 }, (_, index) => importedDecision(index + 1, `Scrollable decision ${index + 1}`))
+    const questions = Array.from({ length: 18 }, (_, index) => importedQuestion(index + 1, `Scrollable question ${index + 1}?`,
+      index === 17 ? 'Needle answer sixty-four.' : `Answer ${index + 1}.`))
+    await seeded({ decisions, questions, touch })
+    const page = fixture.page
+    await fixture.openGlobal(page, touch)
+    const header = page.locator('[data-decisions-page] [data-page-header]')
+    const headerInner = page.locator('[data-decisions-page] .page_pageHeaderInner')
+    const scroller = page.locator('[data-decisions-page] .page_pageScroll')
+    const content = page.locator('[data-decisions-page] .page_pageContent')
+    const filters = page.getByRole('group', { name: 'Decision filter' })
+    await expect.poll(() => page.getByText('18 open in 1 threads; 0 waiting on a Report').count()).toBe(1)
+    await headerInner.evaluate(async (element) => {
+      let left = Number.NaN
+      let stable = 0
+      for (let frames = 0; frames < 120 && stable < 4; frames += 1) {
+        const next = element.getBoundingClientRect().left
+        stable = next === left ? stable + 1 : 0
+        left = next
+        await new Promise(requestAnimationFrame)
+      }
+    })
+
+    const innerBefore = await bbox(headerInner)
+    const contentBefore = await bbox(content)
+    const headerBefore = await bbox(header)
+    const filtersBefore = await bbox(filters)
+    console.log(`[sticky header alignment] ${JSON.stringify({ touch, headerInner: innerBefore, content: contentBefore, leftDelta: innerBefore.x - contentBefore.x, rightDelta: (innerBefore.x + innerBefore.width) - (contentBefore.x + contentBefore.width) })}`)
+    expect(Math.abs(innerBefore.x - contentBefore.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs((innerBefore.x + innerBefore.width) - (contentBefore.x + contentBefore.width))).toBeLessThanOrEqual(1)
+
+    const scrolled = await scroller.evaluate((el) => { el.scrollTop = 420; return el.scrollTop })
+    expect(scrolled).toBeGreaterThan(200)
+    const headerAfter = await bbox(header)
+    const filtersAfter = await bbox(filters)
+    expect(Math.abs(headerAfter.y - headerBefore.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(headerAfter.height - headerBefore.height)).toBeLessThanOrEqual(1)
+    expect(filtersAfter.y).toBeLessThan(filtersBefore.y - 150)
+    expect(filtersAfter.y + filtersAfter.height).toBeLessThanOrEqual(headerAfter.y + headerAfter.height + 1)
+
+    const tablistBefore = await bbox(page.locator('[data-page-header] [role="tablist"]'))
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    const qaSearch = page.getByRole('searchbox', { name: 'Search questions and answers' })
+    await qaSearch.waitFor({ timeout: 15_000 })
+    await expect.poll(() => page.locator('#decisions-page-qa-panel [data-page-item]').count()).toBe(18)
+    expect(await scroller.evaluate(el => el.scrollTop)).toBe(0)
+    const tablistAfter = await bbox(page.locator('[data-page-header] [role="tablist"]'))
+    expect(Math.abs(tablistAfter.x - tablistBefore.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(tablistAfter.y - tablistBefore.y)).toBeLessThanOrEqual(1)
+    const searchBefore = await bbox(qaSearch)
+    if (!touch) {
+      const headingBox = await bbox(page.getByRole('heading', { name: 'Decisions' }))
+      const tabBox = await bbox(page.getByRole('tab', { name: 'Q&A', exact: true }))
+      expect(Math.abs((headingBox.y + headingBox.height / 2) - (tabBox.y + tabBox.height / 2))).toBeLessThanOrEqual(4)
+      expect(Math.abs((tabBox.y + tabBox.height / 2) - (searchBefore.y + searchBefore.height / 2))).toBeLessThanOrEqual(4)
+      expect(searchBefore.x + searchBefore.width).toBeLessThan(tablistAfter.x)
+    }
+    const qaScrolled = await scroller.evaluate((el) => { el.scrollTop = 420; return el.scrollTop })
+    expect(qaScrolled).toBeGreaterThan(200)
+    const searchAfter = await bbox(qaSearch)
+    expect(Math.abs(searchAfter.y - searchBefore.y)).toBeLessThanOrEqual(1)
+    await qaSearch.fill('sixty-four')
+    await expect.poll(() => page.locator('#decisions-page-qa-panel [data-page-item]').count()).toBe(1)
+    expect(await page.getByRole('button', { name: 'Q18. Scrollable question 18?' }).count()).toBe(1)
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

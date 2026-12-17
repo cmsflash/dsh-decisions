@@ -10,9 +10,39 @@
   background: var(--dsw-alias-bg-base);
   font-size: 14px;
   line-height: 1.6;
+  --dsh-scrollbar-width: 9px;
+  --dsh-scrollbar-thumb-border: 2px;
+  --decisions-table-edge: clamp(16px, 4vw, 48px);
 }
 
-/* The one scroller is a flex child of the page, so it fills exactly the panel below the shell's reserved
+.pageHeader {
+  flex: none;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 0.5px solid var(--dsw-alias-border-l4);
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .pageHeader {
+    padding-right: var(--dsh-scrollbar-width);
+  }
+}
+
+.pageHeaderInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 28px var(--decisions-table-edge) 14px;
+}
+
+:global([data-platform='darwin']) .pageHeaderInner {
+  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
+}
+
+/* The one scroller is a flex child of the page, so it fills the panel below the fixed header and shell's reserved
    top inset (the frame floats the phone's Back control over that inset) instead of relying on a
    percentage-height chain. */
 .pageScroll {
@@ -22,9 +52,6 @@
   overflow-y: auto;
   container-type: inline-size;
   scrollbar-gutter: stable;
-  --dsh-scrollbar-width: 9px;
-  --dsh-scrollbar-thumb-border: 2px;
-  --decisions-table-edge: clamp(16px, 4vw, 48px);
   --decisions-table-column: 960px;
   --decisions-table-right-inset: 0px;
 }
@@ -32,15 +59,11 @@
 .pageContent {
   max-width: 960px;
   margin: 0 auto;
-  padding: 28px var(--decisions-table-edge) 48px;
+  padding: 16px var(--decisions-table-edge) 48px;
 }
 
 .pageScroll .summaryRow [data-item-document] {
   --decisions-table-right-inset: 20px;
-}
-
-:global([data-platform='darwin']) .pageContent {
-  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
 }
 
 .pageHeading {
@@ -48,7 +71,18 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 6px 16px;
-  margin-bottom: 20px;
+  min-width: 0;
+}
+
+.pageControls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-left: auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pageHeading h1 {
@@ -58,17 +92,22 @@
   font-weight: 500;
 }
 
-.pageHeading p {
+.pageHeading p,
+.qaSummary {
   margin: 0;
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;
+}
+
+.qaSummary {
+  margin-bottom: 12px;
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 16px 0;
+  margin: 0 0 16px;
 }
 
 .filter,
@@ -265,7 +304,20 @@
 }
 
 .searchField {
-  margin: 16px 0;
+  flex: none;
+  width: 220px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.searchField > * {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.searchField input {
+  width: 100%;
   min-width: 0;
 }
 
@@ -295,12 +347,24 @@
 }
 
 @media (max-width: 480px) {
-  .pageScroll {
+  .page {
     --decisions-table-edge: 12px;
   }
 
+  .pageHeaderInner,
   .pageContent {
     padding-inline: 12px;
+  }
+
+  .pageControls {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .searchField {
+    order: 1;
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .threadGroup {

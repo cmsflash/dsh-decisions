@@ -69,7 +69,7 @@ it('emits CSS Modules selectors, including the macOS page clearance, with no wra
   const bundle = await readFile(new URL('../../lib/client.js', import.meta.url), 'utf8')
   expect(bundle).not.toContain(':global(')
   expect(bundle).not.toContain(':local(')
-  expect(bundle).toContain(JSON.stringify(`[data-platform=darwin] .page_pageContent {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}`).slice(1, -1))
+  expect(bundle).toContain(JSON.stringify(`[data-platform=darwin] .page_pageHeaderInner {\n  padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));\n}`).slice(1, -1))
 })
 
 it('gives repeated class names within each file distinct names between files', async () => {

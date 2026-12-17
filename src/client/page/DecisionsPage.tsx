@@ -1,6 +1,6 @@
 /** The page of open decisions and live Q&A across every thread. */
-import { useMemo, useState, type ReactElement } from 'react'
-import { SegmentedControl, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useMemo, useRef, useState, type ReactElement } from 'react'
+import { IconSearchOutlineRegular, Input, SegmentedControl, StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -17,6 +17,7 @@ import { QaResults } from './QaResults.tsx'
 import type { PageItemFace } from './shared.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
+import { usePersistedDraft } from '../shared/drafts.ts'
 import { ImagesProvider } from '../shared/images.tsx'
 
 /** What the page area injects into its root panel. */
@@ -62,6 +63,12 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const workspaces = props.useWorkspaces(state => state)
   const [view, setView] = useState<'decisions' | 'qa'>('decisions')
   const [filter, setFilter] = useState<DecisionFilter>('waiting')
+  const [qaQuery, setQaQuery] = usePersistedDraft('page.qa.query')
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const selectView = (next: 'decisions' | 'qa'): void => {
+    setView(next)
+    scrollRef.current!.scrollTop = 0
+  }
   const archived = useMemo(() => new Set(workspaces.archivedSessionIds), [workspaces.archivedSessionIds])
   const totals = useMemo(() => openTotals(catalog, archived), [catalog, archived])
   const [seen, setSeen] = useState<Readonly<Record<DecisionFilter | 'archived', ReadonlySet<string>>>>(
@@ -94,14 +101,26 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   return (
     <ImagesProvider support={props.requests.images} t={t}>
       <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
-        <div className={css.pageScroll}>
-          <div className={css.pageContent}>
+        <header className={css.pageHeader} data-page-header="">
+          <div className={css.pageHeaderInner}>
             <div className={css.pageHeading}>
               <h1>{t('page.panel')}</h1>
               <p>{t('page.summary', { count: totals.decisions, threads: totals.threads, reports: totals.reports })}</p>
             </div>
-            <SegmentedControl id="decisions-page" value={view} onChange={setView} label={t('page.viewsLabel')}
-              options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
+            <div className={css.pageControls}>
+              {view === 'qa' && (
+                <div className={css.searchField}>
+                  <Input type="search" size={1} icon={<IconSearchOutlineRegular />} aria-label={t('page.qaSearchLabel')}
+                    placeholder={t('page.qaSearchPlaceholder')} value={qaQuery} onChange={(event) => { setQaQuery(event.target.value) }} />
+                </div>
+              )}
+              <SegmentedControl id="decisions-page" value={view} onChange={selectView} label={t('page.viewsLabel')}
+                options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
+            </div>
+          </div>
+        </header>
+        <div ref={scrollRef} className={css.pageScroll}>
+          <div className={css.pageContent}>
             {catalog.status === 'loading' && <div className={css.loading} role="status" aria-label={t('page.loading')}><StateDot state="ongoing" /></div>}
             {catalog.status === 'error' && <div className={css.notice} role="status">{t('page.stale')}</div>}
             {view === 'decisions' ? (
@@ -144,8 +163,8 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
               </div>
             ) : (
               <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
-                <div className={css.pageHeading}><p>{t('page.qaSummary', { ...liveQa })}</p></div>
-                <QaResults sessionIds={qaIds} titleOf={titleOf} face={face} />
+                <p className={css.qaSummary}>{t('page.qaSummary', { ...liveQa })}</p>
+                <QaResults sessionIds={qaIds} query={qaQuery} titleOf={titleOf} face={face} />
                 {archiveFor('qa')}
               </div>
             )}

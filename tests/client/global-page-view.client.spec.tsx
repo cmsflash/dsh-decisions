@@ -420,3 +420,22 @@ it('preserves the global Q&A search query across tab switches and page remounts'
   fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
   expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search questions and answers' }).value).toBe('sixty-four')
 })
+
+it('pins the page heading, view switcher, and Q&A search in the fixed header while leaving decision filters in the scroller', () => {
+  const b = pageBench(catalog(open(SID, 1), { ...open(SID, 2), kind: 'qa', state: 'live', label: 'Q2', title: 'Question 2' }))
+  b.setBodies(SID, [decision(1), family(SID, 2)])
+  render(<DecisionsPage {...b.props} />)
+  const page = document.querySelector<HTMLElement>('[data-decisions-page]')!
+  const header = page.querySelector<HTMLElement>('[data-page-header]')!
+  const scroller = header.nextElementSibling as HTMLElement
+  expect(header.contains(screen.getByRole('heading', { name: 'Decisions' }))).toBe(true)
+  expect(header.contains(screen.getByText('1 open in 1 threads; 0 waiting on a Report'))).toBe(true)
+  expect(header.contains(screen.getByRole('tab', { name: 'Q&A' }))).toBe(true)
+  expect(header.contains(screen.getByRole('group', { name: 'Decision filter' }))).toBe(false)
+  expect(scroller.contains(screen.getByRole('group', { name: 'Decision filter' }))).toBe(true)
+  scroller.scrollTop = 240
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(scroller.scrollTop).toBe(0)
+  expect(header.contains(screen.getByRole('searchbox', { name: 'Search questions and answers' }))).toBe(true)
+  expect(scroller.contains(screen.getByText('Live questions: 1; threads: 1; with new answers: 0'))).toBe(true)
+})

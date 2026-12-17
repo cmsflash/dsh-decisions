@@ -1,12 +1,10 @@
 /** Searchable Q&A bodies loaded twenty threads at a time on the global page. */
 import { useMemo, useState, type ReactElement } from 'react'
-import { IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
-import { usePersistedDraft } from '../shared/drafts.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { useQaFollowUpArchive } from '../qa/entry-actions.ts'
 import { QaEntries } from '../qa/QaEntries.tsx'
@@ -113,25 +111,21 @@ function QaThread({ sessionId, title, query, face }: {
 /** Q&A browser props. */
 export interface QaResultsProps {
   readonly sessionIds: readonly SessionId[]
+  readonly query: string
   readonly titleOf: (sessionId: SessionId) => string
   readonly face: PageItemFace
 }
 
 /**
  * Render every live Q&A family matching a text query, fetching bodies in batches of twenty threads.
- * @param props - live threads, their titles and the shared item face.
- * @returns the search controls, families and loading/error states.
+ * @param props - live threads, the active search query, their titles and the shared item face.
+ * @returns the families and loading/error states.
  */
-export function QaResults({ sessionIds, titleOf, face }: QaResultsProps): ReactElement {
-  const [query, setQuery] = usePersistedDraft('page.qa.query')
+export function QaResults({ sessionIds, query, titleOf, face }: QaResultsProps): ReactElement {
   const [limit, setLimit] = useState(BATCH_SIZE)
   const shown = sessionIds.slice(0, limit)
   return (
     <div>
-      <div className={css.searchField}>
-        <Input type="search" icon={<IconSearchOutlineRegular />} aria-label={face.t('page.qaSearchLabel')}
-          placeholder={face.t('page.qaSearchPlaceholder')} value={query} onChange={(event) => { setQuery(event.target.value) }} />
-      </div>
       {sessionIds.length === 0 && <div className={css.empty} role="status">{face.t('page.qaEmpty')}</div>}
       {shown.length > 0 && <div className={css.loadingNote} role="status">{face.t('page.qaLoadingCount', { count: shown.length })}</div>}
       {shown.map(sessionId => <QaThread key={sessionId} sessionId={sessionId} title={titleOf(sessionId)} query={query} face={face} />)}
