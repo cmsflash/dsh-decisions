@@ -138,6 +138,16 @@
   box-sizing: border-box;
 }
 
+.optionsHeading {
+  margin: 16px 0;
+  font: var(--dsw-font-markdown-base);
+}
+
+.optionsLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 500;
+}
+
 .followUp,
 .followUpWithControl {
   position: relative;

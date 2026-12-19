@@ -6,11 +6,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import { formatTime } from '../../src/client/decisions/format.ts'
 import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
+import { revealRow } from '../../src/client/page/DecisionRows.tsx'
 import { IncludeReports } from '../../src/client/page/IncludeReports.tsx'
 import { ReportItems } from '../../src/client/page/ReportItems.tsx'
 import type { CatalogState } from '../../src/client/contract.ts'
 import { OTHER, SID, decision, summary } from './view-read-fixtures.client.ts'
-import { answer, ANSWERED_AT, delivery, ok } from './view-interactive-fixtures.client.ts'
+import { answer, ANSWERED_AT, delivery, FAILED, ok } from './view-interactive-fixtures.client.ts'
 import { EMPTY_CATALOG, EMPTY_WORKSPACES, NO_PARENTS_WORKSPACES, extensionBench, family, pageBench, sessionList } from './global-page-fixtures.client.tsx'
 import { assertLocalImage, IMAGE_MARKDOWN } from './markdown-images.fixture.ts'
 import { diagramCount, MERMAID_FENCE, startMermaidObserver } from './mermaid-observer.fixture.ts'
@@ -438,4 +439,149 @@ it('pins the page heading, view switcher, and Q&A search in the fixed header whi
   expect(scroller.scrollTop).toBe(0)
   expect(header.contains(screen.getByRole('searchbox', { name: 'Search questions and answers' }))).toBe(true)
   expect(scroller.contains(screen.getByText('Live questions: 1; threads: 1; with new answers: 0'))).toBe(true)
+})
+
+it('revealRow brings a row back into view across scroller bounds and respects scroll-margin-top', () => {
+  const lone = document.createElement('article')
+  document.body.append(lone)
+  revealRow(lone)
+  lone.remove()
+
+  const scroller = document.createElement('div')
+  scroller.style.overflowY = 'auto'
+  const inner = document.createElement('div')
+  const row = document.createElement('article')
+  inner.append(row)
+  scroller.append(inner)
+  document.body.append(scroller)
+  let scrollTop = 1000
+  Object.defineProperty(scroller, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 600 } as DOMRect)
+  let box = { top: -300, bottom: -276 }
+  vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => box as DOMRect)
+
+  // Without scroll-margin-top, jumps to scroller top (100).
+  revealRow(row)
+  expect(scrollTop).toBe(600)
+
+  // With scroll-margin-top: 16px, jumps to scroller top + 16 (116).
+  scrollTop = 1000
+  row.style.scrollMarginTop = '16px'
+  revealRow(row)
+  expect(scrollTop).toBe(584)
+
+  // Already inside the viewport: does not scroll.
+  scrollTop = 584
+  box = { top: 200, bottom: 224 }
+  revealRow(row)
+  expect(scrollTop).toBe(584)
+
+  // With alignTop, aligns to the top edge even when already inside the viewport.
+  revealRow(row, true)
+  expect(scrollTop).toBe(584 + (200 - 116))
+
+  // Below the viewport bottom: jumps so row top aligns with scroller top + margin.
+  scrollTop = 584
+  box = { top: 590, bottom: 620 }
+  revealRow(row)
+  expect(scrollTop).toBe(584 + (590 - 116))
+
+  // Also matches overflow-y: scroll.
+  scroller.style.overflowY = 'scroll'
+  scrollTop = 1000
+  box = { top: -100, bottom: -76 }
+  revealRow(row)
+  expect(scrollTop).toBe(1000 + (-100 - 116))
+  scroller.remove()
+})
+
+it('jumps back to the collapsed decision on the global page after resolving by option or text, across frame orders, without jumping on failed or remote answers', async () => {
+  const b = pageBench(catalog(open(SID, 1), open(SID, 2), open(SID, 3), open(SID, 4), open(SID, 5)))
+  b.setBodies(SID, [decision(1), decision(2), decision(3), decision(4), decision(5)])
+  render(<DecisionsPage {...b.props} />)
+  const scroller = document.querySelector<HTMLElement>('[data-decisions-page] > div')!
+  scroller.style.overflowY = 'auto'
+  let scrollTop = 1200
+  Object.defineProperty(scroller, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value: number) => { scrollTop = value } })
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 600 } as DOMRect)
+  const itemTops: Record<string, number> = { dui_1: 200, dui_2: 400, dui_3: 600, dui_4: 800, dui_5: 1000 }
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this === scroller) return { top: 0, bottom: 600 } as DOMRect
+    const id = this.getAttribute('data-page-item')
+    if (id !== null && id in itemTops) {
+      const top = itemTops[id]! - scrollTop
+      return { top, bottom: top + 24 } as DOMRect
+    }
+    return { top: 0, bottom: 0 } as DOMRect
+  })
+
+  // 1. Option click when actions.answer resolves before catalog updates.
+  b.actions.answer.mockResolvedValueOnce(ok({ outcome: 'recorded', answerId: 'dua_1' as never, item: sent(1) }))
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  scrollTop = 1200
+  fireEvent.click(document.querySelector('[data-page-item="dui_1"] [data-option="A"]')!)
+  await screen.findByRole('button', { name: 'Retract the answer A to D1' })
+  expect(scrollTop).toBe(200)
+
+  // 2. Option click when catalog marks settled BEFORE bodies updates (AnsweredDecisionRow mounts first).
+  let resolveAnswer!: (value: ReturnType<typeof ok<{ outcome: 'recorded'; answerId: never; item: ReturnType<typeof sent> }>>) => void
+  b.actions.answer.mockImplementationOnce(() => new Promise((resolve) => { resolveAnswer = resolve }))
+  fireEvent.click(screen.getByRole('button', { name: 'D2. Decision 2' }))
+  scrollTop = 1400
+  fireEvent.click(document.querySelector('[data-page-item="dui_2"] [data-option="A"]')!)
+  act(() => {
+    b.catalog.set(catalog(
+      open(SID, 1, { state: 'answered', move: 'none' }),
+      open(SID, 2, { state: 'answered', move: 'none' }),
+      open(SID, 3), open(SID, 4), open(SID, 5),
+    ))
+  })
+  expect(scrollTop, 'waits until the body actually collapses to the marker').toBe(1400)
+  act(() => { b.setBodies(SID, [sent(1), sent(2), decision(3), decision(4), decision(5)]) })
+  expect(scrollTop).toBe(400)
+  await act(async () => {
+    resolveAnswer(ok({ outcome: 'recorded', answerId: 'dua_2' as never, item: sent(2) }))
+  })
+
+  // 3. Failed option and text answers cancel reveal so a later background answer does not jump.
+  b.actions.answer.mockResolvedValueOnce(FAILED)
+  fireEvent.click(screen.getByRole('button', { name: 'D3. Decision 3' }))
+  scrollTop = 1500
+  fireEvent.click(document.querySelector('[data-page-item="dui_3"] [data-option="A"]')!)
+  await screen.findByRole('alert')
+  await afterSend()
+  b.actions.answer.mockResolvedValueOnce(FAILED)
+  const box3 = document.querySelector<HTMLTextAreaElement>('[data-page-item="dui_3"] textarea[placeholder="Say something else…"]')!
+  fireEvent.change(box3, { target: { value: 'Try custom' } })
+  fireEvent.submit(box3.form!)
+  await vi.waitFor(() => { expect(box3.readOnly).toBe(false) })
+  // A subsequent background answer does NOT jump because both failed attempts cancelled reveal.
+  act(() => {
+    b.catalog.set(catalog(
+      open(SID, 1, { state: 'answered', move: 'none' }),
+      open(SID, 2, { state: 'answered', move: 'none' }),
+      open(SID, 3, { state: 'answered', move: 'none' }),
+      open(SID, 4), open(SID, 5),
+    ))
+    b.setBodies(SID, [sent(1), sent(2), sent(3), decision(4), decision(5)])
+  })
+  expect(scrollTop).toBe(1500)
+
+  // 4. Successful text answer jumps back to D4.
+  b.actions.answer.mockResolvedValueOnce(ok({ outcome: 'recorded', answerId: 'dua_4' as never, item: sent(4) }))
+  fireEvent.click(screen.getByRole('button', { name: 'D4. Decision 4' }))
+  scrollTop = 1800
+  const box4 = document.querySelector<HTMLTextAreaElement>('[data-page-item="dui_4"] textarea[placeholder="Say something else…"]')!
+  fireEvent.change(box4, { target: { value: 'Ship it' } })
+  fireEvent.submit(box4.form!)
+  await screen.findByRole('button', { name: 'Retract the answer A to D4' })
+  expect(scrollTop).toBe(800)
+
+  // 5. Answering a decision whose top is already in view leaves scrollTop untouched.
+  b.actions.answer.mockResolvedValueOnce(ok({ outcome: 'recorded', answerId: 'dua_5' as never, item: sent(5) }))
+  fireEvent.click(screen.getByRole('button', { name: 'D5. Decision 5' }))
+  scrollTop = 900
+  fireEvent.click(document.querySelector('[data-page-item="dui_5"] [data-option="A"]')!)
+  await screen.findByRole('button', { name: 'Retract the answer A to D5' })
+  expect(scrollTop).toBe(900)
 })

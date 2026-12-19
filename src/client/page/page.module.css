@@ -46,6 +46,7 @@
    top inset (the frame floats the phone's Back control over that inset) instead of relying on a
    percentage-height chain. */
 .pageScroll {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-x: clip;
@@ -152,6 +153,11 @@
   padding: 8px;
   margin: 16px 0 32px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l4);
+  scroll-margin-top: 16px;
+}
+
+:global([data-platform='darwin']) .summaryRow {
+  scroll-margin-top: calc(16px + var(--dsh-frame-top-clearance, 0px));
 }
 
 .summaryHeading {
@@ -237,6 +243,44 @@
 
 .settled [data-item-document] {
   padding: 0;
+}
+
+.pageScroll .threadGroup,
+.pageScroll .summaryRow,
+.pageScroll .archiveSection,
+.pageScroll [data-marker-part],
+.pageScroll [data-marker] > svg {
+  position: relative;
+}
+
+.summaryRow[data-collapse-animating] [data-marker] {
+  position: relative;
+  z-index: 2;
+}
+
+.pageScroll > [data-collapse-overlay] {
+  position: absolute;
+  inset-inline: 0;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pageScroll > [data-collapse-overlay='scroll'],
+.pageScroll [data-collapse-overlay] > .summaryRow {
+  background: var(--dsw-alias-bg-base);
+}
+
+.pageScroll [data-collapse-overlay] > .summaryRow {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.pageScroll [data-collapse-overlay] > span {
+  position: absolute;
+  white-space: nowrap;
 }
 
 /* On a narrow screen the expanded item takes back the row's inset, so its text is as wide as the file viewer's. */

@@ -16,7 +16,8 @@ export interface ItemActionDeps {
 }
 /** The operations of one decision. Each settles once the item's view state says what happened. */
 export interface ItemOperations {
-    answerOption(letter: string): Promise<void>;
+    /** @returns whether the answer was recorded. */
+    answerOption(letter: string): Promise<boolean>;
     /** @returns whether the answer was recorded, so the box may be cleared. */
     answerText(text: string, images: readonly AttachedImage[]): Promise<boolean>;
     /** @returns whether the question was recorded. */

@@ -5,6 +5,15 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { DecisionRecord } from '../../host/types.ts';
 import type { DecisionsActions } from '../contract.ts';
 import type { ItemUi } from './view-store.ts';
+import type { CollapseTrigger } from '../page/collapse-motion.ts';
+/** Callbacks an owning global row passes so it can scroll back to the collapsed marker after an answer. */
+export interface CollapseReveal {
+    readonly start: (element: HTMLElement, trigger: CollapseTrigger) => void;
+    readonly cancel: () => void;
+    readonly shown: (element: HTMLElement) => void;
+    readonly reopened: () => void;
+    readonly settled: () => void;
+}
 /** Props of one decision. The item reads nothing else from where it is mounted. */
 export interface DecisionItemProps {
     readonly item: DecisionRecord;
@@ -24,6 +33,8 @@ export interface DecisionItemProps {
     readonly onEmptyArchive: () => void;
     /** Remove an owning global summary row when the archive request succeeds. */
     readonly onRemoved?: (() => void) | undefined;
+    /** Coordinate jumping back to a collapsed global row once the user's answer shrinks it. */
+    readonly collapseReveal?: CollapseReveal | undefined;
     readonly threadArchived?: boolean;
 }
 /**

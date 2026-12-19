@@ -7,6 +7,7 @@ import type { DecisionRecord, ImportedDecision, ImportedQuestion, ThreadView } f
 import type { ModelReply, SessionListValue } from './harness.ts'
 import type { Locator, Page } from 'playwright'
 import { writeFixtureImage } from './image.fixture.ts'
+import { COLLAPSE_DURATION_MS } from '../../src/client/page/collapse-motion.ts'
 
 interface SeedOptions {
   readonly decisions?: ImportedDecision[]
@@ -104,6 +105,46 @@ async function bbox(locator: Locator) {
   const box = await locator.boundingBox()
   if (box === null) throw new Error('Expected the row or marker to be visible for geometry measurement')
   return box
+}
+
+async function expectStableLanding(page: Page, row: Locator, answer: () => Promise<void>): Promise<void> {
+  const pane = page.locator('[data-decisions-page] > div')
+  const clip = await pane.evaluate(el => {
+    const { x, y } = el.getBoundingClientRect()
+    return { x, y, width: el.clientWidth, height: el.clientHeight }
+  })
+  // Pause on insertion so a slow screenshot cannot accidentally compare two already-settled frames.
+  const landing = await row.evaluateHandle((item, duration) => {
+    const host = item.closest('[data-decisions-page]')!
+    const held: Animation[] = []
+    const observer = new MutationObserver(() => {
+      if (!item.hasAttribute('data-collapse-animating')) return
+      observer.disconnect()
+      for (const animation of host.getAnimations({ subtree: true })) {
+        if (animation.effect?.getTiming().duration !== duration) continue
+        animation.pause()
+        animation.currentTime = duration - 10
+        held.push(animation)
+      }
+    })
+    observer.observe(item, { attributes: true, attributeFilter: ['data-collapse-animating'] })
+    return { held, observer }
+  }, COLLAPSE_DURATION_MS)
+  try {
+    await answer()
+    await page.waitForFunction(({ held }) => held.length > 0 && held.every(a => a.playState === 'paused'), landing)
+    await pane.locator('[data-collapse-overlay]').waitFor({ state: 'detached' })
+    await expect.poll(() => row.evaluate(el => el.getAnimations({ subtree: true })
+      .some(animation => animation.playState === 'running'))).toBe(false)
+    const before = await page.screenshot({ clip })
+    await landing.evaluate(({ held }) => { for (const animation of held) animation.finish() })
+    await expect.poll(() => row.getAttribute('data-collapse-animating')).toBeNull()
+    const after = await page.screenshot({ clip })
+    expect(before.equals(after), 'the last animation frame and the settled list must look identical').toBe(true)
+  } finally {
+    await landing.evaluate(({ observer }) => observer.disconnect())
+    await landing.dispose()
+  }
 }
 
 async function touchDiagnostics(page: Page, stage: string): Promise<void> {
@@ -1923,6 +1964,79 @@ describe('Decisions browser suite', () => {
     await clickGuard(page)
     await page.locator('[data-decision="D2"] [data-marker="answered"]').click()
     await expect.poll(() => visibleCount.textContent()).toBe('1')
+  }, 90_000)
+
+  it.each([false, true])('global page jumps back to a long collapsed decision instead of landing decisions below (touch: %s)', async (touch) => {
+    const longContext = Array.from({ length: 40 }, (_, index) =>
+      `Paragraph ${index + 1}: detailed evidence and rollout measurements that push the options far below the heading.`,
+    ).join('\n\n')
+    const longFollowUps = Array.from({ length: 12 }, (_, index) => ({
+      index: index + 1,
+      question: `Follow-up question ${index + 1} that sits below the options?`,
+      answer: `Follow-up answer ${index + 1} with enough detail to keep later decisions out of the viewport when answering.`,
+    }))
+    const { sessionId } = await seeded({
+      touch,
+      decisions: Array.from({ length: 16 }, (_, index) => importedDecision(
+        index + 1,
+        `Scrollback decision ${index + 1}`,
+        index === 2 ? { context: longContext, followUps: longFollowUps } : index === 4 ? { context: longContext } : {},
+      )),
+    })
+    const page = fixture.page
+    await fixture.openGlobal(page, touch)
+    const view = await fixture.thread(sessionId)
+    const thirdId = decision(view, 3).id
+    const fourthId = decision(view, 4).id
+    const fifthId = decision(view, 5).id
+    const hit = async (locator: Locator): Promise<void> => { if (touch) await locator.tap(); else await locator.click() }
+    const geometry = async (itemId: string) => page.evaluate((id) => {
+      const scroller = document.querySelector<HTMLElement>('[data-decisions-page] > div')
+      const row = document.querySelector<HTMLElement>(`[data-page-item="${id}"]`)
+      if (!scroller || !row) throw new Error(`Missing scroller or row ${id}`)
+      const sr = scroller.getBoundingClientRect()
+      const rr = row.getBoundingClientRect()
+      return { scrollTop: scroller.scrollTop, scrollerTop: sr.top, scrollerBottom: sr.bottom, rowTop: rr.top, rowBottom: rr.bottom }
+    }, itemId)
+
+    // Resolve a long expanded decision by option click after scrolling down past its top.
+    const third = page.locator(`[data-page-item="${thirdId}"]`)
+    await hit(third.getByRole('button', { name: 'D3. Scrollback decision 3', exact: true }))
+    const thirdOption = third.locator('[data-option="A"]')
+    await thirdOption.waitFor({ timeout: 30_000 })
+    await thirdOption.scrollIntoViewIfNeeded()
+    const beforeThird = await geometry(thirdId)
+    expect(beforeThird.rowTop, 'the expanded decision top is well above the viewport').toBeLessThan(beforeThird.scrollerTop - 200)
+    await expectStableLanding(page, third, () => hit(thirdOption))
+    await third.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    await expect.poll(async () => {
+      const g = await geometry(thirdId)
+      return g.rowTop >= g.scrollerTop && g.rowTop <= g.scrollerTop + 24
+    }).toBe(true)
+    const afterThird = await geometry(thirdId)
+    const afterFourth = await geometry(fourthId)
+    expect(afterThird.rowBottom).toBeLessThanOrEqual(afterThird.scrollerBottom)
+    expect(afterFourth.rowTop, 'the next decision is visible right below the collapsed one').toBeGreaterThan(afterThird.rowBottom)
+    expect(afterFourth.rowTop).toBeLessThan(afterThird.scrollerBottom)
+    expect(await page.locator('[data-decisions-page] [data-held-space]').count()).toBe(0)
+
+    // Resolve another long expanded decision by submitting text in "Say something else…".
+    const fifth = page.locator(`[data-page-item="${fifthId}"]`)
+    await fifth.scrollIntoViewIfNeeded()
+    await hit(fifth.getByRole('button', { name: 'D5. Scrollback decision 5', exact: true }))
+    const fifthInput = fifth.locator('textarea[placeholder="Say something else…"]')
+    await fifthInput.waitFor({ timeout: 30_000 })
+    await fifthInput.scrollIntoViewIfNeeded()
+    const beforeFifth = await geometry(fifthId)
+    expect(beforeFifth.rowTop).toBeLessThan(beforeFifth.scrollerTop - 200)
+    await fifthInput.fill('Wait for the West Coast window before starting')
+    await expectStableLanding(page, fifth, () => fifthInput.press('Enter'))
+    await fifth.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    await expect.poll(async () => {
+      const g = await geometry(fifthId)
+      return g.rowTop >= g.scrollerTop && g.rowTop <= g.scrollerTop + 24
+    }).toBe(true)
+    expect(await page.locator('[data-decisions-page] [data-held-space]').count()).toBe(0)
   }, 90_000)
 })
 

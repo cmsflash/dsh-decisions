@@ -53,7 +53,7 @@ export function OptionList(props: OptionListProps): ReactElement {
           <li key={option.letter} className={css.optionRow}>
             <div role="button" tabIndex={0} className={css.option} data-option={option.letter} aria-disabled={busy}
               aria-busy={props.pending === `option:${option.letter}`} onClick={onClick} onKeyDown={onKeyDown}>
-              <span className={css.letter}>{`(${option.letter})`}</span>
+              <span className={css.letter}>(<span data-option-char="">{option.letter}</span>)</span>
               <div className={css.optionText}><ItemMarkdown text={/^[ \t]{0,3}(?:`{3}|~{3})/mu.test(option.text) ? verbatim(option.text) : withoutHeadings(option.text)} labels={props.labels} /></div>
             </div>
           </li>

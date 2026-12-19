@@ -349,7 +349,7 @@
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 6988,
+      "bytes": 7148,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -369,7 +369,7 @@
       "format": "esm"
     },
     "src/client/decisions/AnswerMarker.tsx": {
-      "bytes": 2326,
+      "bytes": 2758,
       "imports": [
         {
           "path": "src/client/decisions/decisions.module.css",
@@ -812,7 +812,7 @@
       "format": "esm"
     },
     "src/client/decisions/item-actions.ts": {
-      "bytes": 5936,
+      "bytes": 5972,
       "imports": [
         {
           "path": "src/client/shared/timeZone.ts",
@@ -833,7 +833,7 @@
       "format": "esm"
     },
     "src/client/decisions/OptionList.tsx": {
-      "bytes": 3349,
+      "bytes": 3377,
       "imports": [
         {
           "path": "src/host/markdown.ts",
@@ -864,7 +864,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 7751,
+      "bytes": 9279,
       "imports": [
         {
           "path": "react",
@@ -1149,7 +1149,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 7521,
+      "bytes": 8465,
       "imports": []
     },
     "src/client/page/model.ts": {
@@ -1179,8 +1179,13 @@
       ],
       "format": "esm"
     },
+    "src/client/page/collapse-motion.ts": {
+      "bytes": 10632,
+      "imports": [],
+      "format": "esm"
+    },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 9592,
+      "bytes": 13540,
       "imports": [
         {
           "path": "react",
@@ -1261,6 +1266,11 @@
           "path": "src/client/shared/archive-failure.ts",
           "kind": "import-statement",
           "original": "../shared/archive-failure.ts"
+        },
+        {
+          "path": "src/client/page/collapse-motion.ts",
+          "kind": "import-statement",
+          "original": "./collapse-motion.ts"
         },
         {
           "path": "react/jsx-runtime",
@@ -1872,7 +1882,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 162689
+      "bytes": 171474
     },
     "lib/client.js": {
       "imports": [
@@ -2224,10 +2234,10 @@
           "bytesInOutput": 1001
         },
         "src/client/data/archive.ts": {
-          "bytesInOutput": 10647
+          "bytesInOutput": 10653
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 5926
+          "bytesInOutput": 5932
         },
         "src/client/contract.ts": {
           "bytesInOutput": 42
@@ -2275,13 +2285,13 @@
           "bytesInOutput": 1089
         },
         "src/client/decisions/decisions.module.css": {
-          "bytesInOutput": 678
+          "bytesInOutput": 766
         },
         "src/client/decisions/UndoIcon.tsx": {
           "bytesInOutput": 866
         },
         "src/client/decisions/AnswerMarker.tsx": {
-          "bytesInOutput": 1284
+          "bytesInOutput": 1798
         },
         "src/client/qa/QaEntries.tsx": {
           "bytesInOutput": 2475
@@ -2320,7 +2330,7 @@
           "bytesInOutput": 272
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 5859
+          "bytesInOutput": 7037
         },
         "src/client/decisions/OptionBox.tsx": {
           "bytesInOutput": 2028
@@ -2338,10 +2348,10 @@
           "bytesInOutput": 94
         },
         "src/client/decisions/item-actions.ts": {
-          "bytesInOutput": 3660
+          "bytesInOutput": 3633
         },
         "src/client/decisions/OptionList.tsx": {
-          "bytesInOutput": 2257
+          "bytesInOutput": 2412
         },
         "src/client/decisions/view-store.ts": {
           "bytesInOutput": 585
@@ -2350,7 +2360,7 @@
           "bytesInOutput": 2689
         },
         "src/client/extensions.ts": {
-          "bytesInOutput": 1136
+          "bytesInOutput": 1139
         },
         "src/client/locales/archive.ts": {
           "bytesInOutput": 15148
@@ -2377,7 +2387,7 @@
           "bytesInOutput": 10014
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 8936
+          "bytesInOutput": 12305
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1244
@@ -2387,6 +2397,9 @@
         },
         "src/client/page/shared.ts": {
           "bytesInOutput": 391
+        },
+        "src/client/page/collapse-motion.ts": {
+          "bytesInOutput": 7415
         },
         "src/client/page/QaResults.tsx": {
           "bytesInOutput": 6644
@@ -2431,7 +2444,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 317798
+      "bytes": 331776
     }
   }
 }

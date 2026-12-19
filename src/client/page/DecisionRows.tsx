@@ -1,9 +1,9 @@
 /** Decision rows and their expanded, interactive bodies on the global page and in Manager panels. */
-import { useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement } from 'react'
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DecisionRecord, ItemSummary } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
-import { DecisionItem } from '../decisions/DecisionItem.tsx'
+import { DecisionItem, type CollapseReveal } from '../decisions/DecisionItem.tsx'
 import { formatTime } from '../decisions/format.ts'
 import { markerOf } from '../decisions/marker-state.ts'
 import { IDLE_ITEM, latestRecord, type ItemUi } from '../decisions/view-store.ts'
@@ -17,12 +17,42 @@ import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
+import { captureCollapseOrigin, playCollapseMotion, type CollapseMotionOrigin } from './collapse-motion.ts'
 
 /** Props of one expanded decision body. */
 export interface ExpandedDecisionProps extends PageItemFace {
   readonly summary: ItemSummary
   readonly archived?: boolean
   readonly onRemoved?: (() => void) | undefined
+  readonly collapseReveal?: CollapseReveal | undefined
+}
+
+function verticalScroller(row: HTMLElement): HTMLElement | null {
+  let scroller: HTMLElement | null = row.parentElement
+  while (scroller !== null) {
+    const overflow = getComputedStyle(scroller).overflowY
+    if (overflow === 'auto' || overflow === 'scroll') return scroller
+    scroller = scroller.parentElement
+  }
+  return null
+}
+
+function rowTopMargin(row: HTMLElement): number {
+  return Number.parseFloat(getComputedStyle(row).scrollMarginTop) || 0
+}
+
+/**
+ * Scroll the nearest vertical scroll container so a collapsed global row sits back in view.
+ * @param row - the collapsed decision row element.
+ * @param alignTop - align the row to the top edge even when scroll anchoring left it lower in the viewport.
+ */
+export function revealRow(row: HTMLElement, alignTop = false): void {
+  const scroller = verticalScroller(row)
+  if (scroller === null) return
+  const view = scroller.getBoundingClientRect()
+  const box = row.getBoundingClientRect()
+  const top = view.top + rowTopMargin(row)
+  if (alignTop || box.top < top || box.bottom > view.bottom) scroller.scrollTop += box.top - top
 }
 
 function threadBodies(state: ThreadBodiesState | undefined): ThreadBodiesState {
@@ -42,6 +72,11 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
   const { summary, archived = false } = props
   const bodies = props.bodies(summary.sessionId, threadBodies)
   const [ui, setUi] = useState<ItemUi>(IDLE_ITEM)
+  const [lastState, setLastState] = useState(summary.state)
+  if (lastState !== summary.state) {
+    setLastState(summary.state)
+    if (summary.state === 'open') setUi(IDLE_ITEM)
+  }
   const labels = useMemo(() => pageMarkdownLabels(props.t), [props.t])
   const words = useMemo(() => decisionWords(props.t), [props.t])
   const fetched = decisionBody(bodies, summary)
@@ -90,7 +125,7 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
     content = (
       <DecisionItem item={record} label={summary.label} t={props.t} labels={labels} from="page" ui={ui}
         onUi={(patch) => { setUi(current => ({ ...current, ...patch })) }} requests={props.requests}
-        onEmptyArchive={props.focusArchive} onRemoved={props.onRemoved} />
+        onEmptyArchive={props.focusArchive} onRemoved={props.onRemoved} collapseReveal={props.collapseReveal} />
     )
   }
   const openFile = props.openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
@@ -131,11 +166,57 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
   const [archivePending, setArchivePending] = useState(false)
   const [archiveError, setArchiveError] = useState<string | null | undefined>(null)
   const [removed, setRemoved] = useState(false)
+  const [locallyAnswered, setLocallyAnswered] = useState(false)
+  const [carriedOut, setCarriedOut] = useState(false)
+  const [animating, setAnimating] = useState(false)
   const age = openAge(summary.raisedAt, Date.now())
   const settled = props.archived !== true && summary.state !== 'open'
-  const row = useRef<HTMLElement>(null)
-  if (removed) return null
-  if (settled) return <AnsweredDecisionRow {...props} />
+  const pendingReveal = useRef<{ readonly alignTop: boolean; readonly motion: CollapseMotionOrigin | undefined; row?: HTMLElement } | null>(null)
+  const cancelMotion = useRef<(() => void) | undefined>(undefined)
+  useEffect(() => () => { cancelMotion.current?.() }, [])
+  const runReveal = (row: HTMLElement, pending: { readonly alignTop: boolean; readonly motion: CollapseMotionOrigin | undefined }): void => {
+    pendingReveal.current = null
+    cancelMotion.current?.()
+    revealRow(row, pending.alignTop)
+    if (pending.motion === undefined) return
+    cancelMotion.current = playCollapseMotion(row, pending.motion, pending.alignTop, (active) => {
+      if (!active) cancelMotion.current = undefined
+      setAnimating(active)
+    })
+  }
+  useLayoutEffect(() => {
+    const pending = pendingReveal.current
+    if (locallyAnswered && pending?.row !== undefined) runReveal(pending.row, pending)
+  }, [locallyAnswered])
+  const collapseReveal = useMemo<CollapseReveal>(() => ({
+    start: (element, trigger) => {
+      const row = element.closest<HTMLElement>('[data-page-item]') as HTMLElement
+      const scroller = verticalScroller(row)
+      const alignTop = scroller !== null
+        && row.getBoundingClientRect().top < scroller.getBoundingClientRect().top + rowTopMargin(row)
+      const motion = scroller === null ? undefined : captureCollapseOrigin(row, element, scroller, alignTop, trigger)
+      pendingReveal.current = { alignTop, motion }
+    },
+    cancel: () => { pendingReveal.current = null },
+    shown: (element) => {
+      setCarriedOut(false)
+      setLocallyAnswered(true)
+      const pending = pendingReveal.current
+      if (pending === null) return
+      pending.row = element.closest<HTMLElement>('[data-page-item]') as HTMLElement
+    },
+    reopened: () => {
+      cancelMotion.current?.()
+      setCarriedOut(false)
+      setLocallyAnswered(false)
+    },
+    settled: () => {
+      cancelMotion.current?.()
+      setCarriedOut(true)
+    },
+  }), [])
+  if (removed || carriedOut) return null
+  if (settled && !expanded) return <AnsweredDecisionRow {...props} />
   const archive = async (): Promise<boolean> => {
     setArchiveError(null)
     setArchivePending(true)
@@ -155,30 +236,35 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
     return true
   }
   return (
-    <article ref={row} className={css.summaryRow} data-page-item={summary.id}>
-      <div className={css.summaryHeading}>
-        <button type="button" className={css.summaryToggle} aria-label={`${summary.label}. ${summary.title}`} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
-          <span className={css.itemLabel}>{summary.label}</span>
-          {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
-        </button>
-        <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
-          {props.t('page.openThread')}
-        </button>
-        {!expanded && props.archived !== true && props.requests.archiveSupported && (
-          <ArchiveButton itemId={summary.id} label={summary.label} t={props.t} pending={archivePending}
-            onArchive={archive} onEmpty={props.focusArchive} />
-        )}
-      </div>
-      <div className={css.summaryMeta}>
-        <span>
-          {summary.importedAt === undefined
-            ? props.t(`page.age.${age.unit}`, { count: age.count })
-            : props.t('page.imported', { date: formatTime(summary.importedAt) })}
-        </span>
-        <span>{props.t(`page.move.${summary.move}`)}</span>
-      </div>
+    <article className={locallyAnswered ? `${css.summaryRow} ${css.settled}` : css.summaryRow} data-page-item={summary.id}
+      data-collapse-animating={animating ? '' : undefined}>
+      {!locallyAnswered && (
+        <div className={css.summaryHeading}>
+          <button type="button" className={css.summaryToggle} aria-label={`${summary.label}. ${summary.title}`} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
+            <span className={css.itemLabel} data-page-label="">{summary.label}</span>
+            {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
+          </button>
+          <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
+            {props.t('page.openThread')}
+          </button>
+          {!expanded && props.archived !== true && props.requests.archiveSupported && (
+            <ArchiveButton itemId={summary.id} label={summary.label} t={props.t} pending={archivePending}
+              onArchive={archive} onEmpty={props.focusArchive} />
+          )}
+        </div>
+      )}
+      {!locallyAnswered && (
+        <div className={css.summaryMeta}>
+          <span>
+            {summary.importedAt === undefined
+              ? props.t(`page.age.${age.unit}`, { count: age.count })
+              : props.t('page.imported', { date: formatTime(summary.importedAt) })}
+          </span>
+          <span>{props.t(`page.move.${summary.move}`)}</span>
+        </div>
+      )}
       {archiveError !== null && <div className={css.notice} role="alert">{archiveFailureMessage(props.t, archiveError, summary.label, 'archive')}</div>}
-      {expanded && <ExpandedDecision {...props} onRemoved={() => { setRemoved(true) }} />}
+      {expanded && <ExpandedDecision {...props} collapseReveal={collapseReveal} onRemoved={() => { setRemoved(true) }} />}
     </article>
   )
 }

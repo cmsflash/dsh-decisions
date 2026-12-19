@@ -1,13 +1,21 @@
 /** Decision rows and their expanded, interactive bodies on the global page and in Manager panels. */
 import { type CSSProperties, type ReactElement } from 'react';
 import type { ItemSummary } from '../../host/types.ts';
+import { type CollapseReveal } from '../decisions/DecisionItem.tsx';
 import { type PageItemFace } from './shared.ts';
 /** Props of one expanded decision body. */
 export interface ExpandedDecisionProps extends PageItemFace {
     readonly summary: ItemSummary;
     readonly archived?: boolean;
     readonly onRemoved?: (() => void) | undefined;
+    readonly collapseReveal?: CollapseReveal | undefined;
 }
+/**
+ * Scroll the nearest vertical scroll container so a collapsed global row sits back in view.
+ * @param row - the collapsed decision row element.
+ * @param alignTop - align the row to the top edge even when scroll anchoring left it lower in the viewport.
+ */
+export declare function revealRow(row: HTMLElement, alignTop?: boolean): void;
 /**
  * Mount one full decision body on demand, using the same component as the per-thread view.
  * @param props - summary, per-thread body hooks, actions and Markdown link handlers.

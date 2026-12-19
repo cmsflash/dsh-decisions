@@ -21,7 +21,8 @@ export interface ItemActionDeps {
 
 /** The operations of one decision. Each settles once the item's view state says what happened. */
 export interface ItemOperations {
-  answerOption(letter: string): Promise<void>
+  /** @returns whether the answer was recorded. */
+  answerOption(letter: string): Promise<boolean>
   /** @returns whether the answer was recorded, so the box may be cleared. */
   answerText(text: string, images: readonly AttachedImage[]): Promise<boolean>
   /** @returns whether the question was recorded. */
@@ -56,7 +57,7 @@ export function itemOperations(item: DecisionRecord, deps: ItemActionDeps): Item
     return outcome === 'recorded'
   }
   return {
-    answerOption: async (letter) => { await answer(`option:${letter}`, { option: letter }) },
+    answerOption: letter => answer(`option:${letter}`, { option: letter }),
     answerText: (text, images) => answer('text', { text, ...images.length === 0 ? {} : { images } }),
     followUp: async (text, images) => {
       onUi({ pending: 'followUp', notice: null, noticeText: undefined })

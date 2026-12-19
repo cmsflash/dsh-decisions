@@ -1,5 +1,5 @@
 /** One decision: the full item while it is open, one line while its answer can be retracted, then nothing. */
-import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.ts'
@@ -20,12 +20,22 @@ import { itemOperations } from './item-actions.ts'
 import { markerOf } from './marker-state.ts'
 import { OptionList } from './OptionList.tsx'
 import type { ItemNotice, ItemUi } from './view-store.ts'
+import type { CollapseTrigger } from '../page/collapse-motion.ts'
 
 const NOTICE_KEY = {
   stale: 'decisions.notice.stale',
   archived: 'decisions.notice.archived',
   failed: 'decisions.notice.failed',
 } as const satisfies Record<Exclude<ItemNotice, 'archive-failed'>, string>
+
+/** Callbacks an owning global row passes so it can scroll back to the collapsed marker after an answer. */
+export interface CollapseReveal {
+  readonly start: (element: HTMLElement, trigger: CollapseTrigger) => void
+  readonly cancel: () => void
+  readonly shown: (element: HTMLElement) => void
+  readonly reopened: () => void
+  readonly settled: () => void
+}
 
 /** Props of one decision. The item reads nothing else from where it is mounted. */
 export interface DecisionItemProps {
@@ -46,6 +56,8 @@ export interface DecisionItemProps {
   readonly onEmptyArchive: () => void
   /** Remove an owning global summary row when the archive request succeeds. */
   readonly onRemoved?: (() => void) | undefined
+  /** Coordinate jumping back to a collapsed global row once the user's answer shrinks it. */
+  readonly collapseReveal?: CollapseReveal | undefined
   readonly threadArchived?: boolean
 }
 
@@ -57,7 +69,7 @@ export interface DecisionItemProps {
  * longer be retracted.
  */
 export function DecisionItem(props: DecisionItemProps): ReactElement | null {
-  const { item, label, t, ui, labels } = props
+  const { item, label, t, ui, labels, collapseReveal } = props
   const [optionDraft, setOptionDraft] = usePersistedDraft(`decision.option.${item.id}`)
   const [followDraft, setFollowDraft] = usePersistedDraft(`decision.followUp.${item.id}`)
   const [archived, setArchived] = useState(false)
@@ -70,6 +82,11 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   const article = useRef<HTMLElement>(null)
   const shownPlace = useRef(place)
   useHeldTop(article, props.from === 'view' ? place : 'page')
+  useLayoutEffect(() => {
+    if (marker.kind === 'answered') collapseReveal?.shown(article.current as HTMLElement)
+    else if (marker.kind === 'settled') collapseReveal?.settled()
+    else collapseReveal?.reopened()
+  }, [marker.kind, collapseReveal])
   const acted = useRef(false)
   useEffect(() => {
     const swapped = shownPlace.current !== place
@@ -99,7 +116,8 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   if (marker.kind === 'answered') {
     return shell('answered', (
       <>
-        <AnswerMarker answer={marker.answer} label={label} t={t} busy={busy} onRetract={(answer) => { void operations.retract(answer.id) }} />
+        <AnswerMarker answer={marker.answer} label={label} t={t} busy={busy} separateParts={collapseReveal !== undefined}
+          onRetract={(answer) => { void operations.retract(answer.id) }} />
         <ImageStrip sessionId={item.sessionId} images={marker.answer.images} />
       </>
     ))
@@ -121,17 +139,32 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
             return archived
           }} onEmpty={props.onEmptyArchive} />
       )}
-      <ItemMarkdown text={joined([markdown.heading, markdown.comment, labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)), `**${words.options}**`])} labels={labels} headed />
+      <ItemMarkdown text={joined([
+        markdown.heading,
+        markdown.comment,
+        labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)),
+        collapseReveal === undefined ? `**${words.options}**` : undefined,
+      ])} labels={labels} headed />
+      {collapseReveal !== undefined && (
+        <p className={css.optionsHeading}>
+          <span className={css.optionsLabel} data-options-label="">{label}</span>
+          {' '}
+          <strong>{words.options}</strong>
+        </p>
+      )}
       <OptionList item={item} t={t} labels={labels} pending={ui.pending} draft={optionDraft} onDraft={setOptionDraft}
         imagesKey={`decision.option.${item.id}.images`}
         onOption={(letter) => {
           sent()
-          void operations.answerOption(letter)
+          collapseReveal?.start(article.current as HTMLElement, { kind: 'option', letter })
+          void operations.answerOption(letter).then((recorded) => { if (!recorded) collapseReveal?.cancel() })
         }}
         onText={async (text, images) => {
           sent()
+          collapseReveal?.start(article.current as HTMLElement, { kind: 'text' })
           const recorded = await operations.answerText(text, images)
           if (recorded) setOptionDraft('')
+          else collapseReveal?.cancel()
           return recorded
         }} />
       {markdown.drafts !== undefined && <ItemMarkdown text={markdown.drafts} labels={labels} />}

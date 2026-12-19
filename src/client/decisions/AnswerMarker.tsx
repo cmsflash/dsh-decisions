@@ -34,6 +34,8 @@ export interface AnswerMarkerProps {
   readonly t: TranslateNS<'decisions'>
   /** A request of the item is in flight. */
   readonly busy: boolean
+  /** Keep the moving label and answer in the button when the global page animates them. */
+  readonly separateParts: boolean
   readonly onRetract: (answer: DecisionAnswer) => void
 }
 
@@ -43,13 +45,21 @@ export interface AnswerMarkerProps {
  * @returns one line: a button led by the undo arrow that retracts the answer.
  */
 export function AnswerMarker(props: AnswerMarkerProps): ReactElement {
-  const { answer, t } = props
+  const { answer, label, t } = props
+  const value = shownAnswer(answer, t)
   return (
-    <button type="button" className={css.markerButton} data-marker="answered" aria-busy={props.busy} disabled={props.busy}
-      aria-label={t('decisions.marker.retract', { label: props.label, answer: shownAnswer(answer, t) })}
+    <button type="button" className={css.markerButton} data-marker="answered"
+      aria-busy={props.busy} disabled={props.busy}
+      aria-label={t('decisions.marker.retract', { label, answer: value })}
       onClick={() => { props.onRetract(answer) }}>
       <UndoIcon />
-      {markerText(answer, props.label, t)}
+      {props.separateParts ? (
+        <span>
+          <span data-marker-part="label">{label}</span>
+          <span data-marker-part="separator">{t('decisions.marker.answered', { label: '', answer: '' })}</span>
+          <span data-marker-part="answer">{value}</span>
+        </span>
+      ) : markerText(answer, label, t)}
     </button>
   )
 }

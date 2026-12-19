@@ -18,6 +18,8 @@ export interface AnswerMarkerProps {
     readonly t: TranslateNS<'decisions'>;
     /** A request of the item is in flight. */
     readonly busy: boolean;
+    /** Keep the moving label and answer in the button when the global page animates them. */
+    readonly separateParts: boolean;
     readonly onRetract: (answer: DecisionAnswer) => void;
 }
 /**
