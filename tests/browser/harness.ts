@@ -551,8 +551,8 @@ export async function plainParagraph(page: Page, countSelector: string, bodySele
 }
 
 export async function clickGuard(page: Page): Promise<void> {
-  // The item surface intentionally ignores pointer clicks for 500 ms after answering to catch clicks aimed at its old layout.
-  await page.waitForTimeout(510)
+  // The item surface intentionally ignores pointer clicks for 150 ms after answering or archiving to catch clicks aimed at its old layout.
+  await page.waitForTimeout(160)
 }
 
 export async function markerGeometry(item: Locator): Promise<{ marker: Geometry; chain: (Geometry & { tag: string; data: string | null; class: string | null })[] }> {

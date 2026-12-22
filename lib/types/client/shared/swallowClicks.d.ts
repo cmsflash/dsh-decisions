@@ -1,6 +1,6 @@
 /** Guard against a click that lands on whatever moved under the pointer after an answer was sent. */
 /** How long clicks are ignored after a send: the list jumps when an item shrinks to its marker. */
-export declare const SWALLOW_MS = 500;
+export declare const SWALLOW_MS = 150;
 /**
  * Ignore clicks on the answered item's own document container while its options shrink to a marker, so a second click
  * or a click under way cannot act on the marker or a neighbouring option. Tabs, sidebar, composer and page chrome are
