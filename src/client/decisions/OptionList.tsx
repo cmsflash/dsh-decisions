@@ -3,12 +3,11 @@
  * box for an answer in the user's own words.
  */
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
-import { StateDot, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { verbatim, withoutHeadings } from '../../host/markdown.ts'
 import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
 import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
-import { useDelayedPending } from '../shared/WaitingStatus.tsx'
 import css from './decisions.module.css'
 import { OptionBox } from './OptionBox.tsx'
 
@@ -37,7 +36,6 @@ export interface OptionListProps {
 export function OptionList(props: OptionListProps): ReactElement {
   const { item, t } = props
   const busy = props.pending !== null
-  const showSpinner = useDelayedPending(props.pending?.startsWith('option:') === true)
   return (
     <ul className={css.options}>
       {item.options.map((option) => {
@@ -58,7 +56,6 @@ export function OptionList(props: OptionListProps): ReactElement {
               aria-busy={selected} data-dimmed={busy && !selected ? 'true' : undefined} onClick={onClick} onKeyDown={onKeyDown}>
               <span className={css.letter}>(<span data-option-char="">{option.letter}</span>)</span>
               <div className={css.optionText}><ItemMarkdown text={/^[ \t]{0,3}(?:`{3}|~{3})/mu.test(option.text) ? verbatim(option.text) : withoutHeadings(option.text)} labels={props.labels} /></div>
-              {selected && showSpinner && <span className={css.optionSpinner} data-pending-spinner=""><StateDot state="ongoing" size={14} /></span>}
             </div>
           </li>
         )

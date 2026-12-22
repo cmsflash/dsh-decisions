@@ -212,14 +212,6 @@
   opacity: 0.45;
 }
 
-.optionSpinner {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-}
-
 .letter {
   flex: none;
   font: var(--dsw-font-markdown-base);

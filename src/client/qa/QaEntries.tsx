@@ -67,8 +67,8 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
             <EntryText question={entry.question} images={source.images} answerImages={source.answerImages}
               sessionId={props.item.sessionId} labels={props.labels}
               answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
-            {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
-              <WaitingStatus stage={source.delivery?.stage} running={running} t={props.t} />
+            {shouldShowWaitingStatus(hasAnswer, running, props.threadArchived === true) && (
+              <WaitingStatus t={props.t} />
             )}
           </section>
         )

@@ -3,7 +3,7 @@
  * box for an answer in the user's own words.
  */
 import type { ReactElement } from 'react';
-import { type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
+import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { AttachedImage, DecisionRecord } from '../../host/types.ts';
 /** Props of the option list. */

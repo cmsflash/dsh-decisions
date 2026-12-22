@@ -196,14 +196,15 @@ it('gives a piece the margins its blocks have in the middle of a document', () =
   expect(declared('decisions.module.css', '.optionText > div'), 'an option\'s text is its row\'s own line').toMatch(/margin:\s*0/)
 })
 
-it('writes the marker and the inline box in the Markdown body type, with no border or background of their own', () => {
+it('writes the marker, inline box, and answering line in the Markdown body type, with no border or background of their own', () => {
   const plain: [string, string][] = [
-    ['decisions.module.css', '.markerButton'], ['InlineInput.module.css', '.area'],
+    ['decisions.module.css', '.markerButton'], ['InlineInput.module.css', '.area'], ['WaitingStatus.module.css', '.waitRow'],
   ]
   for (const [file, selector] of plain) {
     expect(declared(file, selector), `${file} ${selector}`).toMatch(/font:\s*var\(--dsw-font-markdown-base\)/)
     expect(declared(file, selector), `${file} ${selector}`).not.toMatch(/border(-radius)?:\s*[^0\s]|background:\s*[^n\s]/)
   }
+  expect(declared('WaitingStatus.module.css', '.waitRow')).toMatch(/color:\s*var\(--dsw-alias-label-tertiary\)/)
   for (const file of ['decisions.module.css', 'qa.module.css']) {
     expect(declared(file, '.item'), file).not.toMatch(/border|padding|background/)
     expect(declared(file, '.column'), file).not.toMatch(/display|gap/)

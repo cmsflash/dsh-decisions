@@ -1,9 +1,5 @@
-/* Quiet muted status line sitting directly under an unanswered question. */
 .waitRow {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: -8px 0 16px;
+  margin: 16px 0;
   color: var(--dsw-alias-label-tertiary);
-  font: var(--dsw-font-xs-13);
+  font: var(--dsw-font-markdown-base);
 }

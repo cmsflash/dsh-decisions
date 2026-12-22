@@ -2053,7 +2053,7 @@ describe('Decisions browser suite', () => {
     })
     const { page } = fixture
 
-    // 1. Slow decisions/answer RPC: lock + sibling dim at 0ms, StateDot spinner after 150ms, visible non-white busy fill.
+    // 1. Slow decisions/answer RPC: lock + sibling dim at 0ms, visible non-white busy fill, no spinner.
     let releaseAnswerRpc!: () => void
     const answerRpcHeld = new Promise<void>((resolve) => { releaseAnswerRpc = resolve })
     await page.route('**/api/decisions/answer', async (route) => {
@@ -2069,7 +2069,8 @@ describe('Decisions browser suite', () => {
     await optA.click()
     await expect.poll(() => optA.getAttribute('aria-busy')).toBe('true')
     expect(await optB.getAttribute('data-dimmed')).toBe('true')
-    await optA.locator('[data-pending-spinner]').waitFor({ timeout: 5_000 })
+    await page.waitForTimeout(250)
+    expect(await optA.locator('[data-pending-spinner], [data-state]').count()).toBe(0)
     const bg = await optA.evaluate(el => ({ row: getComputedStyle(el).backgroundColor, page: getComputedStyle(document.body).backgroundColor }))
     expect(bg.row).not.toBe('rgba(0, 0, 0, 0)')
     expect(bg.row).not.toBe(bg.page)
@@ -2081,7 +2082,7 @@ describe('Decisions browser suite', () => {
       return list.items.every(item => !item.running)
     }).toBe(true)
 
-    // 2. Slow decisions/followUp RPC + quiet WaitingStatus while thread runs, cleared once answered.
+    // 2. Slow decisions/followUp RPC (no spinner) + plain gray normal-font "Answering" while thread runs, cleared once answered.
     let releaseFollowRpc!: () => void
     const followRpcHeld = new Promise<void>((resolve) => { releaseFollowRpc = resolve })
     await page.route('**/api/decisions/followUp', async (route) => {
@@ -2096,9 +2097,31 @@ describe('Decisions browser suite', () => {
     await followBox.locator('textarea').fill('Does this also affect ARM64 pools?')
     await followBox.locator('textarea').press('Enter')
     await expect.poll(() => followBox.getAttribute('data-sending')).toBe('true')
-    await followBox.locator('[data-pending-spinner]').waitFor({ timeout: 5_000 })
+    await page.waitForTimeout(250)
+    expect(await followBox.locator('[data-pending-spinner], [data-state]').count()).toBe(0)
     releaseFollowRpc()
-    await q1.locator('[data-waiting-status="active"]').waitFor({ timeout: 30_000 })
+    const followStatus = q1.locator('[data-waiting-status="active"]')
+    await followStatus.waitFor({ timeout: 30_000 })
+    expect(await followStatus.innerText()).toBe('Answering')
+    const followStyle = await followStatus.evaluate((el) => {
+      const statusStyle = getComputedStyle(el)
+      const paragraph = el.closest('[data-qa-entry]')!.querySelector('p')!
+      const bodyStyle = getComputedStyle(paragraph)
+      return {
+        children: el.childElementCount,
+        fontSize: statusStyle.fontSize,
+        bodyFontSize: bodyStyle.fontSize,
+        fontWeight: statusStyle.fontWeight,
+        color: statusStyle.color,
+        bodyColor: bodyStyle.color,
+        animationName: statusStyle.animationName,
+      }
+    })
+    expect(followStyle.children).toBe(0)
+    expect(followStyle.fontSize).toBe(followStyle.bodyFontSize)
+    expect(followStyle.fontWeight).toBe('400')
+    expect(followStyle.color).not.toBe(followStyle.bodyColor)
+    expect(followStyle.animationName).toBe('none')
     followGate.gate.release()
     await expect.poll(() => q1.innerText()).toContain('ARM64 shares the same pull queue.')
     expect(await q1.locator('[data-waiting-status]').count()).toBe(0)
@@ -2107,7 +2130,7 @@ describe('Decisions browser suite', () => {
       return list.items.every(item => !item.running)
     }).toBe(true)
 
-    // 3. Bottom-composer Q&A ask shows inline muted Q (time). + WaitingStatus until record_question lands.
+    // 3. Bottom-composer Q&A ask shows inline muted Q (time). + plain "Answering" until record_question lands.
     fixture.model.script = [askGate, textReply('Recorded Q2.')]
     const composer = page.locator('[data-composer-card] [contenteditable="true"]').first()
     await composer.click()
@@ -2116,7 +2139,9 @@ describe('Decisions browser suite', () => {
     const pendingAsk = page.locator('[data-pending-ask]')
     await pendingAsk.waitFor({ timeout: 30_000 })
     expect(await pendingAsk.innerText()).toContain('Why did Run 6 retry twice?')
-    await pendingAsk.locator('[data-waiting-status="active"]').waitFor({ timeout: 30_000 })
+    const pendingStatus = pendingAsk.locator('[data-waiting-status="active"]')
+    await pendingStatus.waitFor({ timeout: 30_000 })
+    expect(await pendingStatus.innerText()).toBe('Answering')
     askGate.gate.release()
     await page.locator('[data-qa="Q2"]').waitFor({ timeout: 30_000 })
     expect(await page.locator('[data-pending-ask]').count()).toBe(0)

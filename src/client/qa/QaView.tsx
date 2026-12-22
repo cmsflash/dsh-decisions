@@ -118,7 +118,7 @@ export function QaView(props: QaViewProps): ReactElement {
           {pendingAsks.map(ask => (
             <article key={ask.id} className={css.pendingAsk} data-pending-ask={ask.id}>
               <ItemMarkdown text={`**${t('decisions.followUp.question', { time: formatTime(ask.askedAt) })}** ${verbatim(ask.text)}`} labels={labels} />
-              <WaitingStatus stage="sent" running={threadRunning} t={t} />
+              {threadRunning && <WaitingStatus t={t} />}
             </article>
           ))}
           {hasArchives && (

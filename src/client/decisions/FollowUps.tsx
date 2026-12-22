@@ -75,8 +75,8 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
             <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
               images={source.images} answerImages={source.answerImages}
               answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
-            {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
-              <WaitingStatus stage={source.delivery?.stage} running={running} t={t} />
+            {shouldShowWaitingStatus(hasAnswer, running, props.threadArchived === true) && (
+              <WaitingStatus t={t} />
             )}
           </div>
         )

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Phase 1 delayed RPC spinners/locks, Phase 2 waiting statuses, pending bottom-composer Q&A asks, and global collapse scroll guard. */
+/** Pending RPC lock states, plain answering line, pending bottom-composer Q&A asks, and global collapse scroll guard. */
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -18,7 +18,7 @@ import { DecisionsPage } from '../../src/client/page/DecisionsPage.tsx'
 import { mountQaArea } from '../../src/client/qa/mount.ts'
 import { createPendingAsksStore, maxLiveQaNumber, type PendingAsk } from '../../src/client/qa/pending-asks.ts'
 import { QaView, type QaViewInjected, type QaViewProps } from '../../src/client/qa/QaView.tsx'
-import { SPINNER_DELAY_MS, shouldShowWaitingStatus } from '../../src/client/shared/WaitingStatus.tsx'
+import { shouldShowWaitingStatus } from '../../src/client/shared/WaitingStatus.tsx'
 import type { ItemRecord } from '../../src/host/types.ts'
 import { archiveDeps } from './archive-fixtures.client.ts'
 import { EMPTY_CATALOG, EMPTY_WORKSPACES, pageBench } from './global-page-fixtures.client.tsx'
@@ -103,7 +103,7 @@ function qaBench(initial: ThreadBodiesState, options: { running?: boolean; pendi
   }
 }
 
-it('locks and dims option siblings immediately, then surfaces the delayed spinner on slow option, text, follow-up, and retract RPCs', async () => {
+it('locks and dims controls during slow option, text, follow-up, and retract RPCs without rendering loading spinners', async () => {
   vi.useFakeTimers()
   const b = decisionsBench(ready(decision(7)))
   let resolveAnswer!: (value: Awaited<ReturnType<DecisionsActions['answer']>>) => void
@@ -120,12 +120,8 @@ it('locks and dims option siblings immediately, then surfaces the delayed spinne
   expect(optB.getAttribute('data-dimmed')).toBe('true')
   expect(answerBox.getAttribute('data-dimmed')).toBe('true')
   expect(followUpBox.getAttribute('data-dimmed')).toBe('true')
-  expect(optA.querySelector('[data-pending-spinner]')).toBeNull()
-
-  act(() => { vi.advanceTimersByTime(SPINNER_DELAY_MS - 1) })
-  expect(optA.querySelector('[data-pending-spinner]')).toBeNull()
-  act(() => { vi.advanceTimersByTime(1) })
-  expect(optA.querySelector('[data-pending-spinner]')).toBeTruthy()
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(optA.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 
   resolveAnswer(ok({
     outcome: 'recorded', answerId: 'dua_1' as never,
@@ -133,21 +129,18 @@ it('locks and dims option siblings immediately, then surfaces the delayed spinne
   }))
   await settle()
 
-  // Slow retract swaps undo icon for spinner after 150ms.
   act(() => { vi.advanceTimersByTime(600) })
   let resolveCancel!: (value: Awaited<ReturnType<DecisionsActions['cancelAnswer']>>) => void
   b.requests.cancelAnswer.mockReturnValueOnce(new Promise((done) => { resolveCancel = done }))
   const marker = document.querySelector<HTMLButtonElement>('[data-marker="answered"]')!
   fireEvent.click(marker)
   expect(marker.getAttribute('data-retracting')).toBe('true')
-  expect(marker.querySelector('[data-pending-spinner]')).toBeNull()
-  act(() => { vi.advanceTimersByTime(SPINNER_DELAY_MS) })
-  expect(marker.querySelector('[data-pending-spinner]')).toBeTruthy()
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(marker.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 
   resolveCancel(ok({ outcome: 'undone', item: decision(7, { updatedAt: '2026-11-28T13:00:00.000Z' }) }))
   await settle()
 
-  // Wait past click-swallow window, then test custom answer box sending state & spinner.
   act(() => { vi.advanceTimersByTime(600) })
   let resolveText!: (value: Awaited<ReturnType<DecisionsActions['answer']>>) => void
   b.requests.answer.mockReturnValueOnce(new Promise((done) => { resolveText = done }))
@@ -158,14 +151,12 @@ it('locks and dims option siblings immediately, then surfaces the delayed spinne
   expect(textForm.getAttribute('data-sending')).toBe('true')
   expect(textForm.getAttribute('data-dimmed')).toBeNull()
   expect(document.querySelector('[data-option="A"]')?.getAttribute('data-dimmed')).toBe('true')
-  expect(textForm.querySelector('[data-pending-spinner]')).toBeNull()
-  act(() => { vi.advanceTimersByTime(SPINNER_DELAY_MS) })
-  expect(textForm.querySelector('[data-pending-spinner]')).toBeTruthy()
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(textForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
   resolveText(ok({ outcome: 'stale', item: decision(7, { updatedAt: '2026-11-28T13:01:00.000Z' }) }))
   await settle()
   expect(textForm.getAttribute('data-sending')).toBeNull()
 
-  // Fast resolve before SPINNER_DELAY_MS never shows a spinner.
   act(() => { vi.advanceTimersByTime(600) })
   let resolveFollow!: (value: Awaited<ReturnType<DecisionsActions['followUp']>>) => void
   b.requests.followUp.mockReturnValueOnce(new Promise((done) => { resolveFollow = done }))
@@ -174,17 +165,17 @@ it('locks and dims option siblings immediately, then surfaces the delayed spinne
   fireEvent.keyDown(followArea, { key: 'Enter' })
   const followForm = document.querySelector<HTMLElement>('[data-box="follow-up"]')!
   expect(followForm.getAttribute('data-sending')).toBe('true')
-  act(() => { vi.advanceTimersByTime(50) })
-  expect(followForm.querySelector('[data-pending-spinner]')).toBeNull()
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(followForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
   resolveFollow(ok({
     outcome: 'recorded', label: 'D7.1',
     item: decision(7, { followUps: [followUp(1, { question: 'Why 3?', delivery: delivery('recorded') })], updatedAt: '2026-11-28T13:02:00.000Z' }),
   }))
   await settle()
-  expect(followForm.querySelector('[data-pending-spinner]')).toBeNull()
+  expect(followForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 })
 
-it('shows delayed spinner on Q&A InlineInput and quiet waiting status across delivery stages and idle threads', async () => {
+it('shows plain "Answering" text on Q&A follow-ups only while the thread runs, with no spinners or shimmer', async () => {
   vi.useFakeTimers()
   const b = qaBench(ready(qaFamily(1, { entries: [qaEntry(0, { answer: 'Yes.', answeredAt: ANSWERED_AT })] })), { running: true })
   let resolveFollow!: (value: Awaited<ReturnType<DecisionsActions['followUp']>>) => void
@@ -195,11 +186,9 @@ it('shows delayed spinner on Q&A InlineInput and quiet waiting status across del
   fireEvent.keyDown(input, { key: 'Enter' })
   const box = document.querySelector<HTMLElement>('[data-box="follow-up"]')!
   expect(box.getAttribute('data-sending')).toBe('true')
-  expect(box.querySelector('[data-pending-spinner]')).toBeNull()
-  act(() => { vi.advanceTimersByTime(SPINNER_DELAY_MS) })
-  expect(box.querySelector('[data-pending-spinner]')).toBeTruthy()
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect(box.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 
-  // Recorded with stage='sent' while thread runs -> Queued for thread…
   const sentEntry = qaEntry(1, { question: 'And ARM64?', delivery: delivery('sent', { sentAt: ANSWERED_AT }) })
   resolveFollow(ok({
     outcome: 'recorded', label: 'Q1.1',
@@ -207,23 +196,22 @@ it('shows delayed spinner on Q&A InlineInput and quiet waiting status across del
   }))
   await settle()
   expect(box.getAttribute('data-sending')).toBeNull()
-  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toContain('Queued for thread…')
+  const statusRow = document.querySelector<HTMLElement>('[data-waiting-status="active"]')!
+  expect(statusRow.textContent).toBe('Answering')
+  expect(statusRow.childElementCount).toBe(0)
 
-  // Advances to stage='read' while thread runs -> Answering…
   const readEntry = qaEntry(1, { question: 'And ARM64?', delivery: delivery('read', { sentAt: ANSWERED_AT, readAt: ANSWERED_AT }) })
   act(() => {
     b.bodies.set(ready(qaFamily(1, { entries: [qaEntry(0, { answer: 'Yes.', answeredAt: ANSWERED_AT }), readEntry], updatedAt: '2026-11-28T12:02:00.000Z' })))
   })
-  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toContain('Answering…')
+  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toBe('Answering')
 
-  // Thread stops -> static muted Waiting for thread (no spinner/shimmer)
   b.setRunning(false)
-  const idleRow = document.querySelector('[data-waiting-status="idle"]')!
-  expect(idleRow.textContent).toBe('Waiting for thread')
-  expect(idleRow.querySelector('[data-state="ongoing"]')).toBeNull()
-  expect(idleRow.querySelector('[data-state="idle"]')).toBeTruthy()
+  expect(document.querySelector('[data-waiting-status]')).toBeNull()
 
-  // Answered -> waiting status disappears.
+  b.setRunning(true)
+  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toBe('Answering')
+
   const answeredEntry = qaEntry(1, { question: 'And ARM64?', answer: 'Yes, same queue.', answeredAt: ANSWERED_AT, delivery: delivery('read') })
   act(() => {
     b.bodies.set(ready(qaFamily(1, { entries: [qaEntry(0, { answer: 'Yes.', answeredAt: ANSWERED_AT }), answeredEntry], updatedAt: '2026-11-28T12:03:00.000Z' })))
@@ -231,7 +219,7 @@ it('shows delayed spinner on Q&A InlineInput and quiet waiting status across del
   expect(document.querySelector('[data-waiting-status]')).toBeNull()
 })
 
-it('shows waiting status under unanswered decision follow-ups and hides it when the thread is archived', () => {
+it('shows plain "Answering" under unanswered decision follow-ups while running and hides it when stopped or archived', () => {
   const b = decisionsBench(ready(decision(3, {
     followUps: [
       followUp(1, { question: 'Still checking?', delivery: delivery('recorded') }),
@@ -239,20 +227,19 @@ it('shows waiting status under unanswered decision follow-ups and hides it when 
     ],
   })), true)
   const rows = [...document.querySelectorAll('[data-waiting-status="active"]')]
-  expect(rows.map(row => row.textContent)).toEqual([
-    expect.stringContaining('Queued for thread…'),
-    expect.stringContaining('Answering…'),
-  ])
+  expect(rows.map(row => row.textContent)).toEqual(['Answering', 'Answering'])
+  expect(rows.every(row => row.childElementCount === 0)).toBe(true)
 
   b.setRunning(false)
-  // Entry 1 has view delivery -> shows static idle line; Entry 2 has no delivery -> hidden when idle.
-  expect([...document.querySelectorAll('[data-waiting-status]')].map(row => [row.getAttribute('data-waiting-status'), row.textContent]))
-    .toEqual([['idle', 'Waiting for thread']])
+  expect(document.querySelector('[data-waiting-status]')).toBeNull()
 
+  b.setRunning(true)
   b.setArchived(true)
   expect(document.querySelector('[data-waiting-status]')).toBeNull()
-  expect(shouldShowWaitingStatus(false, delivery('sent'), true, false)).toBe(true)
-  expect(shouldShowWaitingStatus(true, delivery('sent'), true, false)).toBe(false)
+  expect(shouldShowWaitingStatus(false, true, false)).toBe(true)
+  expect(shouldShowWaitingStatus(false, true)).toBe(true)
+  expect(shouldShowWaitingStatus(true, true, false)).toBe(false)
+  expect(shouldShowWaitingStatus(false, false, false)).toBe(false)
 })
 
 it('renders inline muted Q (time). entries for bottom-composer asks and reconciles them when the thread records a new family', async () => {
@@ -264,7 +251,15 @@ it('renders inline muted Q (time). entries for bottom-composer asks and reconcil
   expect(screen.queryByText('None.')).toBeNull()
   const pending = document.querySelector<HTMLElement>('[data-pending-ask="pending-ask:1"]')!
   expect(pending.querySelector('p')?.textContent).toBe(`Q (${formatTime(askedAt)}). Why did Run 6 retry twice?`)
-  expect(within(pending).getByRole('status').textContent).toContain('Queued for thread…')
+  const status = within(pending).getByRole('status')
+  expect(status.textContent).toBe('Answering')
+  expect(status.childElementCount).toBe(0)
+
+  b.setRunning(false)
+  expect(within(pending).queryByRole('status')).toBeNull()
+
+  b.setRunning(true)
+  expect(within(pending).getByRole('status').textContent).toBe('Answering')
 
   // When Q1 arrives, the pending ask with baselineMaxNumber=0 is replaced by Q1.
   act(() => {

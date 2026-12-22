@@ -311,7 +311,7 @@ it('sends a click on an option at once, with no wait', () => {
   fireEvent.click(option('D7', 'A'), { detail: 1 })
   expect(b.requests.answer, 'in the click itself: no timer has run').toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ option: 'A' }))
   expect(option('D7', 'A').getAttribute('aria-busy')).toBe('true')
-  expect(vi.getTimerCount(), 'only the click-swallow window and the delayed spinner timer').toBe(2)
+  expect(vi.getTimerCount(), 'only the half second in which further clicks are ignored').toBe(1)
 })
 
 it('sends exactly one answer on a double-click, and its second click presses nothing else', () => {

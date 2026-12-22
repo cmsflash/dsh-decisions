@@ -1,9 +1,7 @@
 /** The one line that stands in an answered decision's place while the answer can be retracted. */
 import type { ReactElement } from 'react'
-import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DecisionAnswer } from '../../host/types.ts'
-import { useDelayedPending } from '../shared/WaitingStatus.tsx'
 import css from './decisions.module.css'
 import { UndoIcon } from './UndoIcon.tsx'
 
@@ -49,13 +47,12 @@ export interface AnswerMarkerProps {
 export function AnswerMarker(props: AnswerMarkerProps): ReactElement {
   const { answer, label, t } = props
   const value = shownAnswer(answer, t)
-  const showSpinner = useDelayedPending(props.busy)
   return (
     <button type="button" className={css.markerButton} data-marker="answered"
       aria-busy={props.busy} disabled={props.busy} data-retracting={props.busy ? 'true' : undefined}
       aria-label={t('decisions.marker.retract', { label, answer: value })}
       onClick={() => { props.onRetract(answer) }}>
-      {showSpinner ? <span className={css.undo} data-pending-spinner=""><StateDot state="ongoing" size={14} /></span> : <UndoIcon />}
+      <UndoIcon />
       {props.separateParts ? (
         <span>
           <span data-marker-part="label">{label}</span>

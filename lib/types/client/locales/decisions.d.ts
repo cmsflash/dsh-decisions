@@ -37,9 +37,7 @@ export declare const en: {
     'decisions.markdown.wrap': string;
     'decisions.markdown.unwrap': string;
     'decisions.markdown.footnotes': string;
-    'waiting.queued': string;
     'waiting.answering': string;
-    'waiting.idle': string;
 };
 /** Keys shared by every dictionary of the area. */
 export type DecisionsAreaKey = keyof typeof en;
