@@ -175,7 +175,7 @@ it('locks and dims controls during slow option, text, follow-up, and retract RPC
   expect(followForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 })
 
-it('shows plain "Answering" text on Q&A follow-ups only while the thread runs, with no spinners or shimmer', async () => {
+it('shows plain waiting text across queued, answering, and idle states on Q&A follow-ups, with no spinners or shimmer', async () => {
   vi.useFakeTimers()
   const b = qaBench(ready(qaFamily(1, { entries: [qaEntry(0, { answer: 'Yes.', answeredAt: ANSWERED_AT })] })), { running: true })
   let resolveFollow!: (value: Awaited<ReturnType<DecisionsActions['followUp']>>) => void
@@ -196,21 +196,22 @@ it('shows plain "Answering" text on Q&A follow-ups only while the thread runs, w
   }))
   await settle()
   expect(box.getAttribute('data-sending')).toBeNull()
-  const statusRow = document.querySelector<HTMLElement>('[data-waiting-status="active"]')!
-  expect(statusRow.textContent).toBe('Answering')
-  expect(statusRow.childElementCount).toBe(0)
+  const queuedRow = document.querySelector<HTMLElement>('[data-waiting-status="active"]')!
+  expect(queuedRow.textContent).toBe('Queued for thread')
+  expect(queuedRow.childElementCount).toBe(0)
 
   const readEntry = qaEntry(1, { question: 'And ARM64?', delivery: delivery('read', { sentAt: ANSWERED_AT, readAt: ANSWERED_AT }) })
   act(() => {
     b.bodies.set(ready(qaFamily(1, { entries: [qaEntry(0, { answer: 'Yes.', answeredAt: ANSWERED_AT }), readEntry], updatedAt: '2026-11-28T12:02:00.000Z' })))
   })
-  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toBe('Answering')
+  const activeRow = document.querySelector<HTMLElement>('[data-waiting-status="active"]')!
+  expect(activeRow.textContent).toBe('Answering')
+  expect(activeRow.childElementCount).toBe(0)
 
   b.setRunning(false)
-  expect(document.querySelector('[data-waiting-status]')).toBeNull()
-
-  b.setRunning(true)
-  expect(document.querySelector('[data-waiting-status="active"]')?.textContent).toBe('Answering')
+  const idleRow = document.querySelector<HTMLElement>('[data-waiting-status="idle"]')!
+  expect(idleRow.textContent).toBe('Waiting for thread')
+  expect(idleRow.childElementCount).toBe(0)
 
   const answeredEntry = qaEntry(1, { question: 'And ARM64?', answer: 'Yes, same queue.', answeredAt: ANSWERED_AT, delivery: delivery('read') })
   act(() => {
@@ -219,7 +220,7 @@ it('shows plain "Answering" text on Q&A follow-ups only while the thread runs, w
   expect(document.querySelector('[data-waiting-status]')).toBeNull()
 })
 
-it('shows plain "Answering" under unanswered decision follow-ups while running and hides it when stopped or archived', () => {
+it('shows plain waiting statuses under unanswered decision follow-ups and hides them when archived', () => {
   const b = decisionsBench(ready(decision(3, {
     followUps: [
       followUp(1, { question: 'Still checking?', delivery: delivery('recorded') }),
@@ -227,19 +228,18 @@ it('shows plain "Answering" under unanswered decision follow-ups while running a
     ],
   })), true)
   const rows = [...document.querySelectorAll('[data-waiting-status="active"]')]
-  expect(rows.map(row => row.textContent)).toEqual(['Answering', 'Answering'])
+  expect(rows.map(row => row.textContent)).toEqual(['Queued for thread', 'Answering'])
   expect(rows.every(row => row.childElementCount === 0)).toBe(true)
 
   b.setRunning(false)
-  expect(document.querySelector('[data-waiting-status]')).toBeNull()
+  expect([...document.querySelectorAll('[data-waiting-status]')].map(row => [row.getAttribute('data-waiting-status'), row.textContent]))
+    .toEqual([['idle', 'Waiting for thread']])
 
-  b.setRunning(true)
   b.setArchived(true)
   expect(document.querySelector('[data-waiting-status]')).toBeNull()
-  expect(shouldShowWaitingStatus(false, true, false)).toBe(true)
-  expect(shouldShowWaitingStatus(false, true)).toBe(true)
-  expect(shouldShowWaitingStatus(true, true, false)).toBe(false)
-  expect(shouldShowWaitingStatus(false, false, false)).toBe(false)
+  expect(shouldShowWaitingStatus(false, delivery('sent'), true, false)).toBe(true)
+  expect(shouldShowWaitingStatus(false, delivery('sent'), true)).toBe(true)
+  expect(shouldShowWaitingStatus(true, delivery('sent'), true, false)).toBe(false)
 })
 
 it('renders inline muted Q (time). entries for bottom-composer asks and reconciles them when the thread records a new family', async () => {
@@ -252,14 +252,14 @@ it('renders inline muted Q (time). entries for bottom-composer asks and reconcil
   const pending = document.querySelector<HTMLElement>('[data-pending-ask="pending-ask:1"]')!
   expect(pending.querySelector('p')?.textContent).toBe(`Q (${formatTime(askedAt)}). Why did Run 6 retry twice?`)
   const status = within(pending).getByRole('status')
-  expect(status.textContent).toBe('Answering')
+  expect(status.textContent).toBe('Queued for thread')
   expect(status.childElementCount).toBe(0)
 
   b.setRunning(false)
-  expect(within(pending).queryByRole('status')).toBeNull()
+  expect(within(pending).getByRole('status').textContent).toBe('Waiting for thread')
 
   b.setRunning(true)
-  expect(within(pending).getByRole('status').textContent).toBe('Answering')
+  expect(within(pending).getByRole('status').textContent).toBe('Queued for thread')
 
   // When Q1 arrives, the pending ask with baselineMaxNumber=0 is replaced by Q1.
   act(() => {

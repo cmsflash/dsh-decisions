@@ -466,7 +466,7 @@
       "imports": []
     },
     "src/client/shared/WaitingStatus.tsx": {
-      "bytes": 1328,
+      "bytes": 1907,
       "imports": [
         {
           "path": "src/client/shared/WaitingStatus.module.css",
@@ -512,7 +512,7 @@
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
-      "bytes": 3955,
+      "bytes": 4021,
       "imports": [
         {
           "path": "react",
@@ -781,7 +781,7 @@
       "format": "esm"
     },
     "src/client/decisions/FollowUps.tsx": {
-      "bytes": 4918,
+      "bytes": 4984,
       "imports": [
         {
           "path": "src/client/archive/ArchivedFollowUps.tsx",
@@ -1118,7 +1118,7 @@
       "format": "esm"
     },
     "src/client/locales/decisions.ts": {
-      "bytes": 17152,
+      "bytes": 17851,
       "imports": [],
       "format": "esm"
     },
@@ -1744,7 +1744,7 @@
       "format": "esm"
     },
     "src/client/qa/QaView.tsx": {
-      "bytes": 7950,
+      "bytes": 7968,
       "imports": [
         {
           "path": "react",
@@ -1938,7 +1938,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 175408
+      "bytes": 175972
     },
     "lib/client.js": {
       "imports": [
@@ -2360,7 +2360,7 @@
           "bytesInOutput": 1853
         },
         "src/client/qa/QaEntries.tsx": {
-          "bytesInOutput": 2721
+          "bytesInOutput": 2778
         },
         "src/client/shared/ArchiveButton.tsx": {
           "bytesInOutput": 2969
@@ -2381,7 +2381,7 @@
           "bytesInOutput": 68
         },
         "src/client/shared/WaitingStatus.tsx": {
-          "bytesInOutput": 411
+          "bytesInOutput": 753
         },
         "src/client/shared/safeUrl.ts": {
           "bytesInOutput": 220
@@ -2414,7 +2414,7 @@
           "bytesInOutput": 267
         },
         "src/client/decisions/FollowUps.tsx": {
-          "bytesInOutput": 2952
+          "bytesInOutput": 3009
         },
         "src/client/shared/timeZone.ts": {
           "bytesInOutput": 94
@@ -2438,7 +2438,7 @@
           "bytesInOutput": 15148
         },
         "src/client/locales/decisions.ts": {
-          "bytesInOutput": 20851
+          "bytesInOutput": 21754
         },
         "src/client/locales/images.ts": {
           "bytesInOutput": 5609
@@ -2501,7 +2501,7 @@
           "bytesInOutput": 1584
         },
         "src/client/qa/QaView.tsx": {
-          "bytesInOutput": 7597
+          "bytesInOutput": 7619
         },
         "src/client/qa/markdown.ts": {
           "bytesInOutput": 314
@@ -2519,7 +2519,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 338950
+      "bytes": 340331
     }
   }
 }

@@ -2102,7 +2102,7 @@ describe('Decisions browser suite', () => {
     releaseFollowRpc()
     const followStatus = q1.locator('[data-waiting-status="active"]')
     await followStatus.waitFor({ timeout: 30_000 })
-    expect(await followStatus.innerText()).toBe('Answering')
+    await expect.poll(() => followStatus.innerText()).toBe('Answering')
     const followStyle = await followStatus.evaluate((el) => {
       const statusStyle = getComputedStyle(el)
       const paragraph = el.closest('[data-qa-entry]')!.querySelector('p')!
@@ -2130,7 +2130,7 @@ describe('Decisions browser suite', () => {
       return list.items.every(item => !item.running)
     }).toBe(true)
 
-    // 3. Bottom-composer Q&A ask shows inline muted Q (time). + plain "Answering" until record_question lands.
+    // 3. Bottom-composer Q&A ask shows inline muted Q (time). + plain "Queued for thread" until record_question lands.
     fixture.model.script = [askGate, textReply('Recorded Q2.')]
     const composer = page.locator('[data-composer-card] [contenteditable="true"]').first()
     await composer.click()
@@ -2141,7 +2141,7 @@ describe('Decisions browser suite', () => {
     expect(await pendingAsk.innerText()).toContain('Why did Run 6 retry twice?')
     const pendingStatus = pendingAsk.locator('[data-waiting-status="active"]')
     await pendingStatus.waitFor({ timeout: 30_000 })
-    expect(await pendingStatus.innerText()).toBe('Answering')
+    expect(await pendingStatus.innerText()).toBe('Queued for thread')
     askGate.gate.release()
     await page.locator('[data-qa="Q2"]').waitFor({ timeout: 30_000 })
     expect(await page.locator('[data-pending-ask]').count()).toBe(0)

@@ -38,7 +38,9 @@ export const en = {
   'decisions.markdown.wrap': 'Wrap lines',
   'decisions.markdown.unwrap': 'Do not wrap lines',
   'decisions.markdown.footnotes': 'Footnotes',
+  'waiting.queued': 'Queued for thread',
   'waiting.answering': 'Answering',
+  'waiting.idle': 'Waiting for thread',
 }
 
 /** Keys shared by every dictionary of the area. */
@@ -82,7 +84,9 @@ export const zh: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': '自动换行',
   'decisions.markdown.unwrap': '取消自动换行',
   'decisions.markdown.footnotes': '脚注',
+  'waiting.queued': '已排队等待会话',
   'waiting.answering': '正在回答',
+  'waiting.idle': '等待会话回复',
 }
 
 /** Japanese decisions copy. */
@@ -123,7 +127,9 @@ export const ja: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': '行を折り返す',
   'decisions.markdown.unwrap': '行を折り返さない',
   'decisions.markdown.footnotes': '脚注',
+  'waiting.queued': 'スレッドの待機中',
   'waiting.answering': '回答中',
+  'waiting.idle': 'スレッドの応答待ち',
 }
 
 /** Spanish decisions copy. */
@@ -164,7 +170,9 @@ export const es: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': 'Ajustar líneas',
   'decisions.markdown.unwrap': 'No ajustar líneas',
   'decisions.markdown.footnotes': 'Notas al pie',
+  'waiting.queued': 'En cola para el hilo',
   'waiting.answering': 'Respondiendo',
+  'waiting.idle': 'Esperando al hilo',
 }
 
 /** French decisions copy. */
@@ -205,7 +213,9 @@ export const fr: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': 'Renvoyer les lignes',
   'decisions.markdown.unwrap': 'Ne pas renvoyer les lignes',
   'decisions.markdown.footnotes': 'Notes de bas de page',
+  'waiting.queued': 'En attente du fil',
   'waiting.answering': 'Réponse en cours',
+  'waiting.idle': 'En attente du fil',
 }
 
 /** German decisions copy. */
@@ -246,7 +256,9 @@ export const de: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': 'Zeilen umbrechen',
   'decisions.markdown.unwrap': 'Zeilen nicht umbrechen',
   'decisions.markdown.footnotes': 'Fußnoten',
+  'waiting.queued': 'Für Thread eingereiht',
   'waiting.answering': 'Antwortet',
+  'waiting.idle': 'Wartet auf Thread',
 }
 
 /** Russian decisions copy. */
@@ -287,7 +299,9 @@ export const ru: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': 'Переносить строки',
   'decisions.markdown.unwrap': 'Не переносить строки',
   'decisions.markdown.footnotes': 'Сноски',
+  'waiting.queued': 'В очереди к треду',
   'waiting.answering': 'Отвечает',
+  'waiting.idle': 'Ожидание треда',
 }
 
 /** Portuguese decisions copy. */
@@ -328,5 +342,7 @@ export const pt: Record<DecisionsAreaKey, string> = {
   'decisions.markdown.wrap': 'Quebrar linhas',
   'decisions.markdown.unwrap': 'Não quebrar linhas',
   'decisions.markdown.footnotes': 'Notas de rodapé',
+  'waiting.queued': 'Na fila do tópico',
   'waiting.answering': 'Respondendo',
+  'waiting.idle': 'Aguardando o tópico',
 }

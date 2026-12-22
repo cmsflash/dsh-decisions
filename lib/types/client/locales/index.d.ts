@@ -38,7 +38,9 @@ declare const en: {
     'decisions.markdown.wrap': string;
     'decisions.markdown.unwrap': string;
     'decisions.markdown.footnotes': string;
+    'waiting.queued': string;
     'waiting.answering': string;
+    'waiting.idle': string;
 } & {
     'qa.title': string;
     'qa.liveCount': string;
