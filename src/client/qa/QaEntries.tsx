@@ -7,6 +7,7 @@ import type { QaFamilyRecord } from '../../host/types.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { EntryText } from '../shared/images.tsx'
+import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './qa.module.css'
 
@@ -18,6 +19,8 @@ export interface QaEntriesProps {
   readonly labels: MarkdownLabels
   /** Global page results retain their original numeric entry ids. */
   readonly entryIds?: 'label' | 'index'
+  readonly threadRunning?: boolean | undefined
+  readonly threadArchived?: boolean | undefined
   readonly archive?: ({
     readonly pending: boolean
     readonly run: () => Promise<boolean>
@@ -38,6 +41,7 @@ export interface QaEntriesProps {
 export function QaEntries(props: QaEntriesProps): ReactElement {
   const words = useMemo(() => qaWords(props.t), [props.t])
   const answered = answeredEntries(props.item.entries)
+  const running = props.threadRunning === true
   return (
     <>
       {familyMarkdown(props.item, props.label, words).map((entry, index) => {
@@ -45,6 +49,7 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
         const entryLabel = entry.index === 0 ? props.label : `${props.label}.${entry.index}`
         const showFamilyArchive = props.archive !== undefined && index === 0
         const showEntryArchive = props.archiveEntry !== undefined && entry.index >= 1
+        const hasAnswer = answered.has(entry.index)
         return (
           <section key={entry.index} className={showFamilyArchive || showEntryArchive ? css.qaEntryWithControl : css.qaEntry}
             data-qa-entry={props.entryIds === 'index' ? entry.index : entryLabel}
@@ -61,7 +66,10 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
             )}
             <EntryText question={entry.question} images={source.images} answerImages={source.answerImages}
               sessionId={props.item.sessionId} labels={props.labels}
-              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
+              answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
+            {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
+              <WaitingStatus stage={source.delivery?.stage} running={running} t={props.t} />
+            )}
           </section>
         )
       })}

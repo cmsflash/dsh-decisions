@@ -48,7 +48,8 @@ it('finds the stylesheets of every area', () => {
     'client/archive/archive.module.css',
     'client/decisions/decisions.module.css', 'client/page/page.module.css', 'client/qa/qa.module.css',
     'client/shared/ArchiveButton.module.css',
-    'client/shared/InlineInput.module.css', 'client/shared/ItemMarkdown.module.css', 'client/shared/images.module.css',
+    'client/shared/InlineInput.module.css', 'client/shared/ItemMarkdown.module.css', 'client/shared/WaitingStatus.module.css',
+    'client/shared/images.module.css',
   ])
   expect(sheets.every(sheet => sheet.rules.length > 0)).toBe(true)
 })
@@ -131,7 +132,7 @@ it('draws the options as one bordered list of rows that are buttons with unselec
   expect(row).toMatch(/padding:\s*10px 12px;\s*cursor:\s*pointer;\s*-webkit-user-select:\s*none;\s*user-select:\s*none/)
   expect(sheets.flatMap(sheet => sheet.rules).filter(rule => /user-select/.test(rule.body)).map(rule => rule.selector), 'nothing else is unselectable')
     .toEqual(['.option'])
-  expect(declared('decisions.module.css', '.option[aria-busy=\'true\']')).toMatch(/background:/)
+  expect(declared('decisions.module.css', '.option[aria-busy=\'true\']')).toMatch(/background:\s*var\(--dsw-alias-interactive-bg-hover\)/)
   expect(declared('decisions.module.css', '.option:not([aria-disabled=\'true\']):hover', '@media (hover: hover)')).toMatch(/background:/)
   expect(declared('decisions.module.css', '.option:focus-visible')).toMatch(/outline:/)
   expect(declared('decisions.module.css', '.letter')).toMatch(/font:\s*var\(--dsw-font-markdown-base\);\s*font-weight:\s*600/)

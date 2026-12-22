@@ -348,8 +348,38 @@
       ],
       "format": "esm"
     },
+    "src/client/shared/WaitingStatus.module.css": {
+      "bytes": 238,
+      "imports": []
+    },
+    "src/client/shared/WaitingStatus.tsx": {
+      "bytes": 3076,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.module.css",
+          "kind": "import-statement",
+          "original": "./WaitingStatus.module.css"
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 7148,
+      "bytes": 7392,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -369,8 +399,18 @@
       "format": "esm"
     },
     "src/client/decisions/AnswerMarker.tsx": {
-      "bytes": 2758,
+      "bytes": 3111,
       "imports": [
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
+        },
         {
           "path": "src/client/decisions/decisions.module.css",
           "kind": "import-statement",
@@ -488,11 +528,11 @@
       "format": "esm"
     },
     "src/client/qa/qa.module.css": {
-      "bytes": 3586,
+      "bytes": 3789,
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
-      "bytes": 3540,
+      "bytes": 4021,
       "imports": [
         {
           "path": "react",
@@ -518,6 +558,11 @@
           "path": "src/client/shared/images.tsx",
           "kind": "import-statement",
           "original": "../shared/images.tsx"
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
         },
         {
           "path": "src/client/shared/words.ts",
@@ -710,7 +755,7 @@
       "format": "esm"
     },
     "src/client/shared/InlineInput.module.css": {
-      "bytes": 1619,
+      "bytes": 1762,
       "imports": []
     },
     "src/client/shared/useAutoGrow.ts": {
@@ -725,10 +770,15 @@
       "format": "esm"
     },
     "src/client/decisions/OptionBox.tsx": {
-      "bytes": 3280,
+      "bytes": 3921,
       "imports": [
         {
           "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "import-statement",
           "external": true
         },
@@ -748,6 +798,11 @@
           "original": "../shared/useAutoGrow.ts"
         },
         {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
@@ -756,7 +811,7 @@
       "format": "esm"
     },
     "src/client/decisions/FollowUps.tsx": {
-      "bytes": 4229,
+      "bytes": 4984,
       "imports": [
         {
           "path": "src/client/archive/ArchivedFollowUps.tsx",
@@ -782,6 +837,11 @@
           "path": "src/client/shared/images.tsx",
           "kind": "import-statement",
           "original": "../shared/images.tsx"
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
         },
         {
           "path": "src/client/shared/words.ts",
@@ -833,8 +893,13 @@
       "format": "esm"
     },
     "src/client/decisions/OptionList.tsx": {
-      "bytes": 3377,
+      "bytes": 3851,
       "imports": [
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
         {
           "path": "src/host/markdown.ts",
           "kind": "import-statement",
@@ -844,6 +909,11 @@
           "path": "src/client/shared/ItemMarkdown.tsx",
           "kind": "import-statement",
           "original": "../shared/ItemMarkdown.tsx"
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
         },
         {
           "path": "src/client/decisions/decisions.module.css",
@@ -864,7 +934,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 9279,
+      "bytes": 9432,
       "imports": [
         {
           "path": "react",
@@ -966,7 +1036,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionsView.tsx": {
-      "bytes": 10207,
+      "bytes": 10333,
       "imports": [
         {
           "path": "react",
@@ -1088,7 +1158,7 @@
       "format": "esm"
     },
     "src/client/locales/decisions.ts": {
-      "bytes": 16841,
+      "bytes": 17899,
       "imports": [],
       "format": "esm"
     },
@@ -1185,7 +1255,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 13540,
+      "bytes": 14562,
       "imports": [
         {
           "path": "react",
@@ -1297,7 +1367,7 @@
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 6816,
+      "bytes": 6938,
       "imports": [
         {
           "path": "react",
@@ -1594,6 +1664,17 @@
       ],
       "format": "esm"
     },
+    "src/client/qa/pending-asks.ts": {
+      "bytes": 3092,
+      "imports": [
+        {
+          "path": "@deepseek-ai/dsh-client-store",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/qa/markdown.ts": {
       "bytes": 877,
       "imports": [
@@ -1606,10 +1687,15 @@
       "format": "esm"
     },
     "src/client/shared/InlineInput.tsx": {
-      "bytes": 3403,
+      "bytes": 3766,
       "imports": [
         {
           "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "import-statement",
           "external": true
         },
@@ -1634,6 +1720,11 @@
           "original": "./useAutoGrow.ts"
         },
         {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "./WaitingStatus.tsx"
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
@@ -1642,7 +1733,7 @@
       "format": "esm"
     },
     "src/client/qa/QaFamily.tsx": {
-      "bytes": 4800,
+      "bytes": 4917,
       "imports": [
         {
           "path": "react",
@@ -1703,7 +1794,7 @@
       "format": "esm"
     },
     "src/client/qa/QaView.tsx": {
-      "bytes": 6722,
+      "bytes": 7968,
       "imports": [
         {
           "path": "react",
@@ -1716,6 +1807,11 @@
           "original": "../../host/markdown.ts"
         },
         {
+          "path": "src/client/decisions/format.ts",
+          "kind": "import-statement",
+          "original": "../decisions/format.ts"
+        },
+        {
           "path": "src/client/shared/images.tsx",
           "kind": "import-statement",
           "original": "../shared/images.tsx"
@@ -1724,6 +1820,11 @@
           "path": "src/client/shared/ItemMarkdown.tsx",
           "kind": "import-statement",
           "original": "../shared/ItemMarkdown.tsx"
+        },
+        {
+          "path": "src/client/shared/WaitingStatus.tsx",
+          "kind": "import-statement",
+          "original": "../shared/WaitingStatus.tsx"
         },
         {
           "path": "src/client/data/catalog.ts",
@@ -1774,7 +1875,7 @@
       "format": "esm"
     },
     "src/client/qa/mount.ts": {
-      "bytes": 3342,
+      "bytes": 3913,
       "imports": [
         {
           "path": "src/client/contract.ts",
@@ -1790,6 +1891,11 @@
           "path": "src/client/qa/ask.ts",
           "kind": "import-statement",
           "original": "./ask.ts"
+        },
+        {
+          "path": "src/client/qa/pending-asks.ts",
+          "kind": "import-statement",
+          "original": "./pending-asks.ts"
         },
         {
           "path": "src/client/qa/QaView.tsx",
@@ -1882,7 +1988,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 171474
+      "bytes": 177213
     },
     "lib/client.js": {
       "imports": [
@@ -1962,6 +2068,26 @@
           "external": true
         },
         {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "require-call",
           "external": true
@@ -2037,6 +2163,11 @@
           "external": true
         },
         {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "react",
           "kind": "require-call",
           "external": true
@@ -2048,6 +2179,11 @@
         },
         {
           "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "require-call",
           "external": true
         },
@@ -2157,7 +2293,7 @@
           "external": true
         },
         {
-          "path": "react",
+          "path": "@deepseek-ai/dsh-client-store",
           "kind": "require-call",
           "external": true
         },
@@ -2168,6 +2304,16 @@
         },
         {
           "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "require-call",
           "external": true
         },
@@ -2255,7 +2401,7 @@
           "bytesInOutput": 518
         },
         "src/client/decisions/DecisionsView.tsx": {
-          "bytesInOutput": 8320
+          "bytesInOutput": 8447
         },
         "src/host/markdown.ts": {
           "bytesInOutput": 4343
@@ -2276,7 +2422,7 @@
           "bytesInOutput": 445
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 11910
+          "bytesInOutput": 11920
         },
         "src/client/decisions/marker-state.ts": {
           "bytesInOutput": 432
@@ -2284,17 +2430,23 @@
         "src/client/decisions/format.ts": {
           "bytesInOutput": 1089
         },
+        "src/client/decisions/AnswerMarker.tsx": {
+          "bytesInOutput": 2233
+        },
+        "src/client/shared/WaitingStatus.tsx": {
+          "bytesInOutput": 1743
+        },
+        "src/client/shared/WaitingStatus.module.css": {
+          "bytesInOutput": 68
+        },
         "src/client/decisions/decisions.module.css": {
-          "bytesInOutput": 766
+          "bytesInOutput": 810
         },
         "src/client/decisions/UndoIcon.tsx": {
           "bytesInOutput": 866
         },
-        "src/client/decisions/AnswerMarker.tsx": {
-          "bytesInOutput": 1798
-        },
         "src/client/qa/QaEntries.tsx": {
-          "bytesInOutput": 2475
+          "bytesInOutput": 2778
         },
         "src/client/shared/ArchiveButton.tsx": {
           "bytesInOutput": 2969
@@ -2318,7 +2470,7 @@
           "bytesInOutput": 1283
         },
         "src/client/qa/qa.module.css": {
-          "bytesInOutput": 319
+          "bytesInOutput": 350
         },
         "src/client/archive/ArchivedFollowUps.tsx": {
           "bytesInOutput": 5536
@@ -2327,13 +2479,13 @@
           "bytesInOutput": 682
         },
         "src/client/shared/ViewCount.tsx": {
-          "bytesInOutput": 272
+          "bytesInOutput": 274
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 7037
+          "bytesInOutput": 7171
         },
         "src/client/decisions/OptionBox.tsx": {
-          "bytesInOutput": 2028
+          "bytesInOutput": 2695
         },
         "src/client/shared/InlineInput.module.css": {
           "bytesInOutput": 112
@@ -2342,7 +2494,7 @@
           "bytesInOutput": 267
         },
         "src/client/decisions/FollowUps.tsx": {
-          "bytesInOutput": 2615
+          "bytesInOutput": 3009
         },
         "src/client/shared/timeZone.ts": {
           "bytesInOutput": 94
@@ -2351,7 +2503,7 @@
           "bytesInOutput": 3633
         },
         "src/client/decisions/OptionList.tsx": {
-          "bytesInOutput": 2412
+          "bytesInOutput": 3050
         },
         "src/client/decisions/view-store.ts": {
           "bytesInOutput": 585
@@ -2366,7 +2518,7 @@
           "bytesInOutput": 15148
         },
         "src/client/locales/decisions.ts": {
-          "bytesInOutput": 20485
+          "bytesInOutput": 21850
         },
         "src/client/locales/images.ts": {
           "bytesInOutput": 5609
@@ -2387,7 +2539,7 @@
           "bytesInOutput": 10014
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 12305
+          "bytesInOutput": 13040
         },
         "src/client/page/page.module.css": {
           "bytesInOutput": 1244
@@ -2402,7 +2554,7 @@
           "bytesInOutput": 7415
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6644
+          "bytesInOutput": 6765
         },
         "src/client/qa/entry-actions.ts": {
           "bytesInOutput": 1309
@@ -2414,7 +2566,7 @@
           "bytesInOutput": 287
         },
         "src/client/page/IncludeReports.tsx": {
-          "bytesInOutput": 1091
+          "bytesInOutput": 1093
         },
         "src/client/page/ReportItems.tsx": {
           "bytesInOutput": 4598
@@ -2425,26 +2577,29 @@
         "src/client/qa/ask.ts": {
           "bytesInOutput": 471
         },
+        "src/client/qa/pending-asks.ts": {
+          "bytesInOutput": 1584
+        },
         "src/client/qa/QaView.tsx": {
-          "bytesInOutput": 6632
+          "bytesInOutput": 7619
         },
         "src/client/qa/markdown.ts": {
           "bytesInOutput": 314
         },
         "src/client/qa/QaFamily.tsx": {
-          "bytesInOutput": 3544
+          "bytesInOutput": 3634
         },
         "src/client/shared/InlineInput.tsx": {
-          "bytesInOutput": 2312
+          "bytesInOutput": 2701
         },
         "src/client/qa/mount.ts": {
-          "bytesInOutput": 2187
+          "bytesInOutput": 2692
         },
         "src/client/mount.ts": {
           "bytesInOutput": 1330
         }
       },
-      "bytes": 331776
+      "bytes": 343267
     }
   }
 }

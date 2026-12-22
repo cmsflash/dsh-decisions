@@ -71,6 +71,7 @@ function decisionBody(state: ThreadBodiesState, summary: ItemSummary): DecisionR
 export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
   const { summary, archived = false } = props
   const bodies = props.bodies(summary.sessionId, threadBodies)
+  const threadRunning = props.statuses(state => state.get(summary.sessionId)?.running === true)
   const [ui, setUi] = useState<ItemUi>(IDLE_ITEM)
   const [lastState, setLastState] = useState(summary.state)
   if (lastState !== summary.state) {
@@ -125,7 +126,8 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
     content = (
       <DecisionItem item={record} label={summary.label} t={props.t} labels={labels} from="page" ui={ui}
         onUi={(patch) => { setUi(current => ({ ...current, ...patch })) }} requests={props.requests}
-        onEmptyArchive={props.focusArchive} onRemoved={props.onRemoved} collapseReveal={props.collapseReveal} />
+        onEmptyArchive={props.focusArchive} onRemoved={props.onRemoved} collapseReveal={props.collapseReveal}
+        threadRunning={threadRunning} />
     )
   }
   const openFile = props.openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
@@ -171,14 +173,30 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
   const [animating, setAnimating] = useState(false)
   const age = openAge(summary.raisedAt, Date.now())
   const settled = props.archived !== true && summary.state !== 'open'
-  const pendingReveal = useRef<{ readonly alignTop: boolean; readonly motion: CollapseMotionOrigin | undefined; row?: HTMLElement } | null>(null)
+  const pendingReveal = useRef<{
+    readonly alignTop: boolean
+    readonly motion: CollapseMotionOrigin | undefined
+    scrolled: boolean
+    stopScroll: (() => void) | undefined
+    row?: HTMLElement
+  } | null>(null)
   const cancelMotion = useRef<(() => void) | undefined>(undefined)
-  useEffect(() => () => { cancelMotion.current?.() }, [])
-  const runReveal = (row: HTMLElement, pending: { readonly alignTop: boolean; readonly motion: CollapseMotionOrigin | undefined }): void => {
+  useEffect(() => () => {
+    pendingReveal.current?.stopScroll?.()
+    cancelMotion.current?.()
+  }, [])
+  const runReveal = (row: HTMLElement, pending: {
+    readonly alignTop: boolean
+    readonly motion: CollapseMotionOrigin | undefined
+    readonly scrolled: boolean
+    readonly stopScroll: (() => void) | undefined
+  }): void => {
+    pending.stopScroll?.()
     pendingReveal.current = null
     cancelMotion.current?.()
     revealRow(row, pending.alignTop)
-    if (pending.motion === undefined) return
+    // Skip the spring if the user scrolled during a slow RPC so the ghost does not jump from a stale rect.
+    if (pending.motion === undefined || pending.scrolled) return
     cancelMotion.current = playCollapseMotion(row, pending.motion, pending.alignTop, (active) => {
       if (!active) cancelMotion.current = undefined
       setAnimating(active)
@@ -190,14 +208,26 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
   }, [locallyAnswered])
   const collapseReveal = useMemo<CollapseReveal>(() => ({
     start: (element, trigger) => {
+      pendingReveal.current?.stopScroll?.()
       const row = element.closest<HTMLElement>('[data-page-item]') as HTMLElement
       const scroller = verticalScroller(row)
       const alignTop = scroller !== null
         && row.getBoundingClientRect().top < scroller.getBoundingClientRect().top + rowTopMargin(row)
       const motion = scroller === null ? undefined : captureCollapseOrigin(row, element, scroller, alignTop, trigger)
-      pendingReveal.current = { alignTop, motion }
+      const pending: NonNullable<typeof pendingReveal.current> = {
+        alignTop, motion, scrolled: false, stopScroll: undefined,
+      }
+      if (motion !== undefined) {
+        const onScroll = (): void => { pending.scrolled = true }
+        motion.scroller.addEventListener('scroll', onScroll, { passive: true, once: true })
+        pending.stopScroll = () => { motion.scroller.removeEventListener('scroll', onScroll) }
+      }
+      pendingReveal.current = pending
     },
-    cancel: () => { pendingReveal.current = null },
+    cancel: () => {
+      pendingReveal.current?.stopScroll?.()
+      pendingReveal.current = null
+    },
     shown: (element) => {
       setCarriedOut(false)
       setLocallyAnswered(true)

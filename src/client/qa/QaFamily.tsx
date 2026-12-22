@@ -22,6 +22,7 @@ export interface QaFamilyProps {
   readonly labels: MarkdownLabels
   readonly actions: DecisionsActions
   readonly threadArchived?: boolean
+  readonly threadRunning?: boolean
   readonly onEmptyArchive: () => void
 }
 
@@ -85,6 +86,7 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   return (
     <article className={css.item} data-qa={label} data-item-id={current.id}>
       <QaEntries item={current} label={label} t={t} labels={labels}
+        threadRunning={props.threadRunning} threadArchived={props.threadArchived}
         archive={archivable ? { pending: archiving, run: archive, onEmpty: props.onEmptyArchive } : undefined}
         archiveEntry={archivable ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive } : undefined} />
       <InlineInput box="follow-up" draftKey={`qa.followUp.${current.id}`} sessionId={current.sessionId} placeholder={t('qa.followUp.placeholder', { label })} sendLabel={t('qa.followUp.send', { label })} onSend={followUp} />

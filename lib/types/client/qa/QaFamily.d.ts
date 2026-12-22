@@ -12,6 +12,7 @@ export interface QaFamilyProps {
     readonly labels: MarkdownLabels;
     readonly actions: DecisionsActions;
     readonly threadArchived?: boolean;
+    readonly threadRunning?: boolean;
     readonly onEmptyArchive: () => void;
 }
 /**

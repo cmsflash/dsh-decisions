@@ -9,6 +9,7 @@ import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
 import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { EntryText } from '../shared/images.tsx'
+import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { answeredEntries } from '../shared/words.ts'
 import css from './decisions.module.css'
 import { OptionBox } from './OptionBox.tsx'
@@ -28,6 +29,12 @@ export interface FollowUpsProps {
   readonly imagesKey: string
   /** A request of the item is in flight. */
   readonly busy: boolean
+  /** The follow-up box's own request is in flight. */
+  readonly sending?: boolean | undefined
+  /** Whether the owning thread is currently running. */
+  readonly threadRunning?: boolean | undefined
+  /** Whether the owning thread is archived. */
+  readonly threadArchived?: boolean | undefined
   /** Resolves whether the question was recorded. */
   readonly onAsk: (text: string, images: readonly AttachedImage[]) => Promise<boolean>
   /** Archive/restore callbacks when the Host supports follow-up archiving and the thread is live. */
@@ -48,12 +55,14 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
   const { item, label, markdown, t, archive } = props
   const answered = answeredEntries(item.followUps)
   const focus = useFollowUpFocus(item.id)
+  const running = props.threadRunning === true
   return (
     <section data-follow-ups="">
       {markdown.followUps.length > 0 && <ItemMarkdown text={markdown.followUpsLabel} labels={props.labels} />}
       {markdown.followUps.map((entry) => {
         const entryLabel = `${label}.${entry.index}`
         const source = item.followUps.find(candidate => candidate.index === entry.index)!
+        const hasAnswer = answered.has(entry.index)
         return (
           <div key={entry.index} className={archive !== undefined ? css.followUpWithControl : css.followUp}
             data-follow-up={entry.index} data-follow-up-item={`${item.id}:${entry.index}`}>
@@ -65,12 +74,15 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
             )}
             <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
               images={source.images} answerImages={source.answerImages}
-              answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
+              answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
+            {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
+              <WaitingStatus stage={source.delivery?.stage} running={running} t={t} />
+            )}
           </div>
         )
       })}
       <OptionBox box="follow-up" value={props.draft} onChange={props.onDraft} imagesKey={props.imagesKey} sessionId={item.sessionId} placeholder={t('decisions.followUpBox')} sendLabel={t('decisions.send')}
-        busy={props.busy} onSend={props.onAsk} />
+        busy={props.busy} sending={props.sending === true} dimmed={props.busy && props.sending !== true} onSend={props.onAsk} />
       <ArchivedFollowUps item={item} label={label} t={t} labels={props.labels}
         onRestore={archive?.onRestore} onRestored={focus.focusRestored} />
     </section>

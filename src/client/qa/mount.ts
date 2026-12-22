@@ -8,6 +8,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { VIEW_ORDER, type AreaMount } from '../contract.ts'
 import { createOpenFile } from '../shared/openFile.ts'
 import { askQuestion } from './ask.ts'
+import { createPendingAsksStore, maxLiveQaNumber } from './pending-asks.ts'
 import { QaView, type QaViewInjected } from './QaView.tsx'
 
 interface QaComposerMode {
@@ -27,6 +28,10 @@ interface QaComposerMode {
 export const mountQaArea: AreaMount = (ctx, deps) => {
   const t = ctx.locale.bind('decisions')
   const openFile = createOpenFile(ctx)
+  const pendingAsks = createPendingAsksStore()
+  ctx.effect(() => deps.catalog.state.subscribe(() => {
+    pendingAsks.reconcile(deps.catalog.state.getSnapshot())
+  }), 'decisions qa: reconcile pending asks')
   const extensionHooks = {
     toolbar: deps.extensions.toolbar.entries,
     panels: deps.extensions.panels.entries,
@@ -48,6 +53,7 @@ export const mountQaArea: AreaMount = (ctx, deps) => {
         title: titleFor(sessionId),
         ...extensionHooks,
         archive: deps.archives.of({ kind: 'qa', sessionId }),
+        pendingAsks: pendingAsks.of(sessionId),
       },
       openFile: openFile(sessionId),
       openExternalLink: (url) => { window.open(url, '_blank', 'noopener,noreferrer') },
@@ -69,7 +75,12 @@ export const mountQaArea: AreaMount = (ctx, deps) => {
       priority: 10,
       reuseInput: true,
       placeholder: () => t('qa.composer.placeholder'),
-      send: (sessionId, text) => askQuestion(deps.actions, sessionId, text, t),
+      send: async (sessionId, text) => {
+        const baseline = maxLiveQaNumber(deps.catalog.state.getSnapshot(), sessionId)
+        const outcome = await askQuestion(deps.actions, sessionId, text, t)
+        if (outcome.kind === 'success') pendingAsks.add(sessionId, text, baseline)
+        return outcome
+      },
     }), 'decisions qa: composer mode')
   } catch (_error: unknown) {
     ctx.logger.warn(`decisions: could not register the Q&A composer input; continuing without it: ${String(_error)}`)

@@ -20,6 +20,12 @@ export interface FollowUpsProps {
     readonly imagesKey: string;
     /** A request of the item is in flight. */
     readonly busy: boolean;
+    /** The follow-up box's own request is in flight. */
+    readonly sending?: boolean | undefined;
+    /** Whether the owning thread is currently running. */
+    readonly threadRunning?: boolean | undefined;
+    /** Whether the owning thread is archived. */
+    readonly threadArchived?: boolean | undefined;
     /** Resolves whether the question was recorded. */
     readonly onAsk: (text: string, images: readonly AttachedImage[]) => Promise<boolean>;
     /** Archive/restore callbacks when the Host supports follow-up archiving and the thread is live. */

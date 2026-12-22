@@ -11,6 +11,8 @@ export interface QaEntriesProps {
     readonly labels: MarkdownLabels;
     /** Global page results retain their original numeric entry ids. */
     readonly entryIds?: 'label' | 'index';
+    readonly threadRunning?: boolean | undefined;
+    readonly threadArchived?: boolean | undefined;
     readonly archive?: ({
         readonly pending: boolean;
         readonly run: () => Promise<boolean>;

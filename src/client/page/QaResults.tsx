@@ -26,6 +26,7 @@ function QaFamilyResult({ item, label, face }: {
   const [failure, setFailure] = useState<{ readonly code: string | undefined; readonly label: string } | null>(null)
   const labels = useMemo(() => pageMarkdownLabels(face.t), [face.t])
   const focus = useFollowUpFocus(item.id)
+  const threadRunning = face.statuses(state => state.get(item.sessionId)?.running === true)
   const followUpArchive = useQaFollowUpArchive(
     item, face.requests, (code, entryLabel) => { setFailure({ code, label: entryLabel }) }, () => { setFailure(null) },
   )
@@ -66,7 +67,7 @@ function QaFamilyResult({ item, label, face }: {
       {expanded && (
         <div className={css.expanded}><ItemDocument>
           <QaEntries item={current} label={label} t={face.t} labels={labels}
-            entryIds="index"
+            entryIds="index" threadRunning={threadRunning}
             archive={face.requests.archiveSupported ? { pending, run: archive, onEmpty: face.focusArchive } : undefined}
             archiveEntry={face.requests.archiveSupported
               ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive }

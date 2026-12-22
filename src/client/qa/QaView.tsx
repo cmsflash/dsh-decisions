@@ -1,30 +1,39 @@
 /** The Q&A view of one thread: question families and their follow-up inputs. */
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { verbatim } from '../../host/markdown.ts'
 import type { ItemRecord, QaFamilyRecord } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
+import { formatTime } from '../decisions/format.ts'
 import type { DecisionsViewInjected } from '../decisions/DecisionsView.tsx'
 import { ImagesProvider } from '../shared/images.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
+import { WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { liveQuestions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
 import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { ViewCount } from '../shared/ViewCount.tsx'
 import { qaMarkdownLabels } from './markdown.ts'
+import type { PendingAsk } from './pending-asks.ts'
 import { QaFamily } from './QaFamily.tsx'
 import css from './qa.module.css'
 
 const SKELETON_ROWS = [0, 1, 2]
+const NO_PENDING_ASKS: readonly PendingAsk[] = []
 
 function identity<T>(value: T): T {
   return value
 }
 
 /** What the Q&A area injects into its view for one thread. */
-export type QaViewInjected = DecisionsViewInjected
+export interface QaViewInjected extends DecisionsViewInjected {
+  hooks: DecisionsViewInjected['hooks'] & {
+    pendingAsks: ObservableSnapshot<readonly PendingAsk[]>
+  }
+}
 
 /** Full props of the Q&A view. */
 export type QaViewProps = ConvViewProps & InjectFace<QaViewInjected> & PropsLocale<'decisions'>
@@ -53,6 +62,8 @@ export function QaView(props: QaViewProps): ReactElement {
   const { t, sessionId, requests } = props
   const bodies = props.useBodies(identity)
   const archived = props.useWorkspaces(state => state.archivedSessionIds.includes(sessionId))
+  const threadRunning = props.useSessionStatus?.(state => state.get(sessionId)?.running === true) ?? false
+  const rawPendingAsks = props.usePendingAsks?.(identity) ?? NO_PENDING_ASKS
   const hasArchives = props.useArchive?.(hasArchivedItems)
   const liveCount = props.useCatalog(state => liveQuestions(state, sessionId, archived).length)
   const stale = props.useCatalog(state => state.status === 'error')
@@ -87,6 +98,8 @@ export function QaView(props: QaViewProps): ReactElement {
     }
     const items = listed(view.items)
     const letter = view.thread?.letters.qa ?? 'Q'
+    const maxNumber = items.reduce((highest, item) => Math.max(highest, item.number), 0)
+    const pendingAsks = archived ? NO_PENDING_ASKS : rawPendingAsks.filter(ask => maxNumber <= ask.baselineMaxNumber)
     return (
       <>
         {bodies.status === 'error' && <div className={css.chrome}><div className={css.notice} role="alert">{t('qa.loadError')} {retry}</div></div>}
@@ -97,10 +110,16 @@ export function QaView(props: QaViewProps): ReactElement {
             </div>
           )}
           {items.length > 0 && <ViewCount kind="qa">{t('qa.liveCount', { count: liveCount })}</ViewCount>}
-          {items.length === 0 && <ItemMarkdown text={t('qa.empty')} labels={labels} />}
+          {items.length === 0 && pendingAsks.length === 0 && <ItemMarkdown text={t('qa.empty')} labels={labels} />}
           {items.map(item => (
             <QaFamily key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} actions={requests}
-              onEmptyArchive={archiveFocus.focusArchive} threadArchived={archived} />
+              onEmptyArchive={archiveFocus.focusArchive} threadArchived={archived} threadRunning={threadRunning} />
+          ))}
+          {pendingAsks.map(ask => (
+            <article key={ask.id} className={css.pendingAsk} data-pending-ask={ask.id}>
+              <ItemMarkdown text={`**${t('decisions.followUp.question', { time: formatTime(ask.askedAt) })}** ${verbatim(ask.text)}`} labels={labels} />
+              <WaitingStatus stage="sent" running={threadRunning} t={t} />
+            </article>
           ))}
           {hasArchives && (
             <ArchivedItems scope={{ kind: 'qa', sessionId }} useArchive={props.useArchive}

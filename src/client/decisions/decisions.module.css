@@ -205,7 +205,19 @@
 .option[aria-busy='true'] {
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.option[data-dimmed='true'] {
+  opacity: 0.45;
+}
+
+.optionSpinner {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
 }
 
 .letter {
@@ -268,6 +280,10 @@
 
 .markerButton:disabled {
   cursor: default;
+}
+
+.markerButton[data-retracting='true'] {
+  opacity: 0.72;
 }
 
 .item > .notice {

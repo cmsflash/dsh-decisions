@@ -16,6 +16,10 @@ export interface OptionBoxProps {
     readonly sendLabel: string;
     /** A request of the item is in flight: nothing can be sent. */
     readonly busy: boolean;
+    /** This box's own submit request is in flight. */
+    readonly sending?: boolean;
+    /** Another control on the same item is in flight. */
+    readonly dimmed?: boolean;
     /** Send the trimmed text and the attached images; resolves whether it was recorded, which clears the images. */
     readonly onSend: (text: string, images: readonly AttachedImage[]) => Promise<boolean>;
     /** Which box of the item this is, for plugins that focus it. */

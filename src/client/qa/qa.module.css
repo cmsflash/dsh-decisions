@@ -101,6 +101,19 @@
   min-width: 0;
 }
 
+.pendingAsk {
+  min-width: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.pendingAsk p {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.pendingAsk strong {
+  color: var(--dsw-alias-label-secondary);
+}
+
 .qaEntry,
 .qaEntryWithControl {
   position: relative;

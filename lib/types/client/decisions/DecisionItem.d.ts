@@ -36,6 +36,7 @@ export interface DecisionItemProps {
     /** Coordinate jumping back to a collapsed global row once the user's answer shrinks it. */
     readonly collapseReveal?: CollapseReveal | undefined;
     readonly threadArchived?: boolean;
+    readonly threadRunning?: boolean;
 }
 /**
  * Render one decision and send what the user does to it.

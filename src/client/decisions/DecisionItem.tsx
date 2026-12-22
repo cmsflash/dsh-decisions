@@ -59,6 +59,7 @@ export interface DecisionItemProps {
   /** Coordinate jumping back to a collapsed global row once the user's answer shrinks it. */
   readonly collapseReveal?: CollapseReveal | undefined
   readonly threadArchived?: boolean
+  readonly threadRunning?: boolean
 }
 
 /**
@@ -169,7 +170,8 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
         }} />
       {markdown.drafts !== undefined && <ItemMarkdown text={markdown.drafts} labels={labels} />}
       <FollowUps item={item} label={label} markdown={markdown} t={t} labels={labels} draft={followDraft} onDraft={setFollowDraft}
-        imagesKey={`decision.followUp.${item.id}.images`} busy={busy}
+        imagesKey={`decision.followUp.${item.id}.images`} busy={busy} sending={ui.pending === 'followUp'}
+        threadRunning={props.threadRunning} threadArchived={props.threadArchived}
         onAsk={async (text, images) => {
           const recorded = await operations.followUp(text, images)
           if (recorded) setFollowDraft('')

@@ -83,6 +83,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   const openCount = props.useCatalog(state => listedOpenDecisions(state, sessionId).length)
   const stale = props.useCatalog(state => state.status === 'error')
   const threadArchived = props.useWorkspaces?.(state => state.archivedSessionIds.includes(sessionId)) ?? false
+  const threadRunning = props.useSessionStatus(state => state.get(sessionId)?.running === true)
   const autoEnabled = props.useWorkspaces?.(state =>
     state.sessionParents?.[sessionId] === undefined || (state.detachedSessionIds ?? []).includes(sessionId),
   ) ?? false
@@ -138,7 +139,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
           {items.map(item => (
             <DecisionItem key={item.id} item={item} label={`${letter}${item.number}`} t={t} labels={labels} from="view"
               ui={ui[item.id] ?? IDLE_ITEM} onUi={(patch) => { props.actions.setItem(item.id, patch) }} requests={requests}
-              onEmptyArchive={archiveFocus.focusArchive} threadArchived={threadArchived} />
+              onEmptyArchive={archiveFocus.focusArchive} threadArchived={threadArchived} threadRunning={threadRunning} />
           ))}
           {hasArchives && (
             <ArchivedItems scope={{ kind: 'decision', sessionId }} useArchive={props.useArchive}
