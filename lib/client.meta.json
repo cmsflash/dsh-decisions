@@ -349,7 +349,7 @@
       "format": "esm"
     },
     "src/client/decisions/decisions.module.css": {
-      "bytes": 7268,
+      "bytes": 7738,
       "imports": []
     },
     "src/client/decisions/UndoIcon.tsx": {
@@ -735,7 +735,7 @@
       "format": "esm"
     },
     "src/client/shared/InlineInput.module.css": {
-      "bytes": 1762,
+      "bytes": 2089,
       "imports": []
     },
     "src/client/shared/useAutoGrow.ts": {
@@ -750,10 +750,15 @@
       "format": "esm"
     },
     "src/client/decisions/OptionBox.tsx": {
-      "bytes": 3594,
+      "bytes": 3834,
       "imports": [
         {
           "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "import-statement",
           "external": true
         },
@@ -863,8 +868,13 @@
       "format": "esm"
     },
     "src/client/decisions/OptionList.tsx": {
-      "bytes": 3541,
+      "bytes": 3775,
       "imports": [
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
         {
           "path": "src/host/markdown.ts",
           "kind": "import-statement",
@@ -1943,7 +1953,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 177458
+      "bytes": 177868
     },
     "lib/client.js": {
       "imports": [
@@ -2103,6 +2113,11 @@
           "external": true
         },
         {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "react",
           "kind": "require-call",
           "external": true
@@ -2114,6 +2129,11 @@
         },
         {
           "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "require-call",
           "external": true
         },
@@ -2356,7 +2376,7 @@
           "bytesInOutput": 1089
         },
         "src/client/decisions/decisions.module.css": {
-          "bytesInOutput": 766
+          "bytesInOutput": 874
         },
         "src/client/decisions/UndoIcon.tsx": {
           "bytesInOutput": 866
@@ -2410,10 +2430,10 @@
           "bytesInOutput": 7171
         },
         "src/client/decisions/OptionBox.tsx": {
-          "bytesInOutput": 2351
+          "bytesInOutput": 2599
         },
         "src/client/shared/InlineInput.module.css": {
-          "bytesInOutput": 112
+          "bytesInOutput": 174
         },
         "src/client/shared/useAutoGrow.ts": {
           "bytesInOutput": 267
@@ -2428,7 +2448,7 @@
           "bytesInOutput": 3633
         },
         "src/client/decisions/OptionList.tsx": {
-          "bytesInOutput": 2600
+          "bytesInOutput": 3034
         },
         "src/client/decisions/view-store.ts": {
           "bytesInOutput": 585
@@ -2524,7 +2544,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 343333
+      "bytes": 345166
     }
   }
 }

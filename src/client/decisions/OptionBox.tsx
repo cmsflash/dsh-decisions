@@ -1,5 +1,6 @@
 /** A text box of an item that starts at one line; the item owns its text, the box its attached images. */
 import { useRef, type ReactElement } from 'react'
+import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { AttachedImage } from '../../host/types.ts'
 import boxCss from '../shared/InlineInput.module.css'
@@ -63,9 +64,13 @@ export function OptionBox(props: OptionBoxProps): ReactElement {
         }} />
       {images.button}
       <button type="submit" className={boxCss.send} aria-label={props.sendLabel} disabled={blocked}>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {sending && props.box === 'answer'
+          ? <IconLoadingOutlineRegular className={boxCss.spinner} />
+          : (
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
       </button>
     </form>
   )

@@ -70,6 +70,10 @@ it('scopes every selector of the package by a local class', () => {
   expect(leaks).toEqual([])
   expect(declared('ArchiveButton.module.css', '.spinner')).toMatch(/animation:\s*spin\s+1s\s+linear\s+infinite/)
   expect(declared('ArchiveButton.module.css', '.spinner', '@media (prefers-reduced-motion: reduce)')).toMatch(/animation:\s*none/)
+  expect(declared('decisions.module.css', '.letterSpinner')).toMatch(/animation:\s*spin\s+1s\s+linear\s+infinite/)
+  expect(declared('decisions.module.css', '.letterSpinner', '@media (prefers-reduced-motion: reduce)')).toMatch(/animation:\s*none/)
+  expect(declared('InlineInput.module.css', '.spinner')).toMatch(/animation:\s*spin\s+1s\s+linear\s+infinite/)
+  expect(declared('InlineInput.module.css', '.spinner', '@media (prefers-reduced-motion: reduce)')).toMatch(/animation:\s*none/)
 })
 
 it('gives every control the user taps at least 44 px under a coarse pointer', () => {

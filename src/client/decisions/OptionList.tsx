@@ -3,7 +3,7 @@
  * box for an answer in the user's own words.
  */
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react'
-import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconLoadingOutlineRegular, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { verbatim, withoutHeadings } from '../../host/markdown.ts'
 import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
@@ -54,7 +54,10 @@ export function OptionList(props: OptionListProps): ReactElement {
           <li key={option.letter} className={css.optionRow}>
             <div role="button" tabIndex={0} className={css.option} data-option={option.letter} aria-disabled={busy}
               aria-busy={selected} data-dimmed={busy && !selected ? 'true' : undefined} onClick={onClick} onKeyDown={onKeyDown}>
-              <span className={css.letter}>(<span data-option-char="">{option.letter}</span>)</span>
+              <span className={css.letter} data-loading={selected ? 'true' : undefined}>
+                <span className={css.letterText}>(<span data-option-char="">{option.letter}</span>)</span>
+                {selected && <IconLoadingOutlineRegular className={css.letterSpinner} />}
+              </span>
               <div className={css.optionText}><ItemMarkdown text={/^[ \t]{0,3}(?:`{3}|~{3})/mu.test(option.text) ? verbatim(option.text) : withoutHeadings(option.text)} labels={props.labels} /></div>
             </div>
           </li>

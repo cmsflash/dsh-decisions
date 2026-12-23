@@ -2103,7 +2103,7 @@ describe('Decisions browser suite', () => {
     })
     const { page } = fixture
 
-    // 1. Slow decisions/answer RPC: lock + sibling dim at 0ms, visible non-white busy fill, no spinner.
+    // 1. Slow decisions/answer RPC: lock + sibling dim at 0ms, visible non-white busy fill, spinning letter without shifting text.
     let releaseAnswerRpc!: () => void
     const answerRpcHeld = new Promise<void>((resolve) => { releaseAnswerRpc = resolve })
     await page.route('**/api/decisions/answer', async (route) => {
@@ -2116,17 +2116,71 @@ describe('Decisions browser suite', () => {
     await d1.waitFor({ timeout: 30_000 })
     const optA = d1.locator('[data-option="A"]')
     const optB = d1.locator('[data-option="B"]')
+    const textLeftBefore = await optA.locator('[data-option-char]').evaluate(el => el.closest('[data-option]')!.lastElementChild!.getBoundingClientRect().left)
     await optA.click()
     await expect.poll(() => optA.getAttribute('aria-busy')).toBe('true')
     expect(await optB.getAttribute('data-dimmed')).toBe('true')
     await page.waitForTimeout(250)
     expect(await optA.locator('[data-pending-spinner], [data-state]').count()).toBe(0)
+    const optionSpinner = await optA.evaluate((el) => {
+      const svg = el.querySelector<SVGSVGElement>('svg[data-icon="dsw-icon-loading-outline-regular"]')
+      const style = svg ? getComputedStyle(svg) : null
+      const textLeft = el.lastElementChild!.getBoundingClientRect().left
+      return {
+        icon: svg?.getAttribute('data-icon') ?? null,
+        animationName: style?.animationName ?? null,
+        animationDuration: style?.animationDuration ?? null,
+        animationIterationCount: style?.animationIterationCount ?? null,
+        textLeft,
+      }
+    })
+    expect(optionSpinner.icon).toBe('dsw-icon-loading-outline-regular')
+    expect(optionSpinner.animationName).toContain('decisions_spin')
+    expect(optionSpinner.animationDuration).toBe('1s')
+    expect(optionSpinner.animationIterationCount).toBe('infinite')
+    expect(Math.abs(optionSpinner.textLeft - textLeftBefore)).toBeLessThanOrEqual(0.5)
     const bg = await optA.evaluate(el => ({ row: getComputedStyle(el).backgroundColor, page: getComputedStyle(document.body).backgroundColor }))
     expect(bg.row).not.toBe('rgba(0, 0, 0, 0)')
     expect(bg.row).not.toBe(bg.page)
     releaseAnswerRpc()
     await d1.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
     answerGate.gate.release()
+    await expect.poll(async () => {
+      const list = await fixture.api<SessionListValue>('session/list', { _request: {} })
+      return list.items.every(item => !item.running)
+    }).toBe(true)
+
+    // 1b. Slow custom text decisions/answer RPC swaps the answer box's send button arrow to the spinning loading icon.
+    await d1.locator('[data-marker="answered"]').click()
+    await d1.locator('[data-box="answer"]').waitFor({ timeout: 30_000 })
+    const customGate = gatedReply(textReply('Got custom D1.'))
+    let releaseCustomRpc!: () => void
+    const customRpcHeld = new Promise<void>((resolve) => { releaseCustomRpc = resolve })
+    await page.route('**/api/decisions/answer', async (route) => {
+      await customRpcHeld
+      await route.continue()
+    }, { times: 1 })
+    fixture.model.script = [customGate]
+    const answerBox = d1.locator('[data-box="answer"]')
+    await answerBox.locator('textarea').fill('Proceed with canary')
+    await answerBox.locator('button[type="submit"]').click()
+    await expect.poll(() => answerBox.getAttribute('data-sending')).toBe('true')
+    const customSpinner = await answerBox.locator('button[type="submit"] svg').evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        icon: el.getAttribute('data-icon'),
+        animationName: style.animationName,
+        animationDuration: style.animationDuration,
+        animationIterationCount: style.animationIterationCount,
+      }
+    })
+    expect(customSpinner.icon).toBe('dsw-icon-loading-outline-regular')
+    expect(customSpinner.animationName).toContain('InlineInput_spin')
+    expect(customSpinner.animationDuration).toBe('1s')
+    expect(customSpinner.animationIterationCount).toBe('infinite')
+    releaseCustomRpc()
+    await d1.locator('[data-marker="answered"]').waitFor({ timeout: 30_000 })
+    customGate.gate.release()
     await expect.poll(async () => {
       const list = await fixture.api<SessionListValue>('session/list', { _request: {} })
       return list.items.every(item => !item.running)

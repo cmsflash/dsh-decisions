@@ -103,7 +103,7 @@ function qaBench(initial: ThreadBodiesState, options: { running?: boolean; pendi
   }
 }
 
-it('locks and dims controls during slow option, text, follow-up, and retract RPCs without rendering loading spinners', async () => {
+it('shows spinning indicators on clicked option letters and custom answer send buttons while locking other controls', async () => {
   vi.useFakeTimers()
   const b = decisionsBench(ready(decision(7)))
   let resolveAnswer!: (value: Awaited<ReturnType<DecisionsActions['answer']>>) => void
@@ -120,6 +120,9 @@ it('locks and dims controls during slow option, text, follow-up, and retract RPC
   expect(optB.getAttribute('data-dimmed')).toBe('true')
   expect(answerBox.getAttribute('data-dimmed')).toBe('true')
   expect(followUpBox.getAttribute('data-dimmed')).toBe('true')
+  expect(optA.querySelector('[data-loading="true"] svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
+  expect(optB.querySelector('svg[data-icon="dsw-icon-loading-outline-regular"]')).toBeNull()
+  expect(answerBox.querySelector('svg[data-icon="dsw-icon-loading-outline-regular"]')).toBeNull()
   act(() => { vi.advanceTimersByTime(1000) })
   expect(optA.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
 
@@ -151,11 +154,13 @@ it('locks and dims controls during slow option, text, follow-up, and retract RPC
   expect(textForm.getAttribute('data-sending')).toBe('true')
   expect(textForm.getAttribute('data-dimmed')).toBeNull()
   expect(document.querySelector('[data-option="A"]')?.getAttribute('data-dimmed')).toBe('true')
+  expect(textForm.querySelector('button[type="submit"] svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
   act(() => { vi.advanceTimersByTime(1000) })
   expect(textForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
   resolveText(ok({ outcome: 'stale', item: decision(7, { updatedAt: '2026-11-28T13:01:00.000Z' }) }))
   await settle()
   expect(textForm.getAttribute('data-sending')).toBeNull()
+  expect(textForm.querySelector('button[type="submit"] svg')?.getAttribute('data-icon')).toBeNull()
 
   act(() => { vi.advanceTimersByTime(600) })
   let resolveFollow!: (value: Awaited<ReturnType<DecisionsActions['followUp']>>) => void
@@ -165,6 +170,7 @@ it('locks and dims controls during slow option, text, follow-up, and retract RPC
   fireEvent.keyDown(followArea, { key: 'Enter' })
   const followForm = document.querySelector<HTMLElement>('[data-box="follow-up"]')!
   expect(followForm.getAttribute('data-sending')).toBe('true')
+  expect(followForm.querySelector('button[type="submit"] svg')?.getAttribute('data-icon')).toBeNull()
   act(() => { vi.advanceTimersByTime(1000) })
   expect(followForm.querySelector('[data-pending-spinner], [data-state]')).toBeNull()
   resolveFollow(ok({

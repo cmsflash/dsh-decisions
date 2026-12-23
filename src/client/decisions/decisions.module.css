@@ -213,9 +213,40 @@
 }
 
 .letter {
+  display: inline-grid;
+  place-items: center;
   flex: none;
   font: var(--dsw-font-markdown-base);
   font-weight: 600;
+}
+
+.letterText,
+.letterSpinner {
+  grid-area: 1 / 1;
+}
+
+.letter[data-loading='true'] .letterText {
+  visibility: hidden;
+}
+
+.letterSpinner {
+  display: block;
+  width: 16px;
+  height: 16px;
+  color: var(--dsw-alias-label-secondary);
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letterSpinner {
+    animation: none;
+  }
 }
 
 .optionText {
