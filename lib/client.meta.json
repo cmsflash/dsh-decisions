@@ -512,7 +512,7 @@
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
-      "bytes": 5057,
+      "bytes": 5162,
       "imports": [
         {
           "path": "react",
@@ -1943,7 +1943,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 177283
+      "bytes": 177352
     },
     "lib/client.js": {
       "imports": [
@@ -2365,7 +2365,7 @@
           "bytesInOutput": 1853
         },
         "src/client/qa/QaEntries.tsx": {
-          "bytesInOutput": 3992
+          "bytesInOutput": 4101
         },
         "src/client/shared/ArchiveButton.tsx": {
           "bytesInOutput": 3154
@@ -2524,7 +2524,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 342761
+      "bytes": 342870
     }
   }
 }

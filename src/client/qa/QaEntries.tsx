@@ -43,16 +43,18 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
   const words = useMemo(() => qaWords(props.t), [props.t])
   const answered = answeredEntries(props.item.entries)
   const running = props.threadRunning === true
+  const entries = familyMarkdown(props.item, props.label, words)
+  const hasFollowUps = entries.some(entry => entry.index >= 1)
   return (
     <>
-      {familyMarkdown(props.item, props.label, words).map((entry, index) => {
+      {entries.map((entry, index) => {
         const source = props.item.entries.find(record => record.index === entry.index)!
         const entryLabel = entry.index === 0 ? props.label : `${props.label}.${entry.index}`
         const showFamilyArchive = props.archive !== undefined && index === 0
         const showEntryArchive = props.archiveEntry !== undefined && entry.index >= 1
         const hasAnswer = answered.has(entry.index)
         const visible = hasAnswer && (!entry.answerHidden || props.inArchive)
-        const answerLabel = entry.index === 0 && visible && source.answer !== undefined && props.archiveEntry !== undefined
+        const answerLabel = entry.index === 0 && hasFollowUps && visible && source.answer !== undefined && props.archiveEntry !== undefined
           ? props.t('archive.answer', { label: props.label }) : undefined
         return (
           <section key={entry.index} className={showFamilyArchive || showEntryArchive ? css.qaEntryWithControl : css.qaEntry}

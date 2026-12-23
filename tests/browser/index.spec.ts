@@ -1791,15 +1791,23 @@ describe('Decisions browser suite', () => {
   }, 120_000)
 
   it.each([false, true])('archives only the root answer across visits and reveals a revision (touch: %s)', async (touch) => {
-    const { sessionId } = await seeded({ touch, questions: [importedQuestion(1,
-      'Why did the training run stop?', 'The worker ran out of memory.\n\nThe logs show the last completed step was 420.',
-      [{ index: 1, question: 'Can we resume?', answer: 'Yes, from step 400.' }])] })
+    const { sessionId } = await seeded({ touch, questions: [
+      importedQuestion(1,
+        'Why did the training run stop?', 'The worker ran out of memory.\n\nThe logs show the last completed step was 420.',
+        [{ index: 1, question: 'Can we resume?', answer: 'Yes, from step 400.' }]),
+      importedQuestion(2,
+        'Is the checkpoint valid?', 'Yes, all shards passed checksum verification.'),
+    ] })
     const { page } = fixture
     if (!touch) await page.emulateMedia({ colorScheme: 'light' })
     const initial = fakemodelRequests(fixture)
     if (touch) await page.waitForFunction(() => document.getAnimations().every(a => !(a instanceof CSSTransition) || a.transitionProperty !== 'transform'))
     await fixture.openTab('Q&A', page, touch)
     const family = page.locator('[data-qa="Q1"]')
+    const standalone = page.locator('[data-qa="Q2"]')
+    await standalone.getByRole('button', { name: 'Archive Q2', exact: true }).waitFor()
+    expect(await standalone.innerText()).toContain('all shards passed checksum verification')
+    expect(await standalone.getByRole('button', { name: 'Archive answer to Q2', exact: true }).count()).toBe(0)
     const archive = family.getByRole('button', { name: 'Archive answer to Q1', exact: true })
     await archive.waitFor()
     const heading = await bbox(family.getByRole('button', { name: 'Archive Q1', exact: true }))

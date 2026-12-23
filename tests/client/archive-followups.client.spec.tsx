@@ -101,6 +101,25 @@ it('removes only the answer, without a placeholder, and displays it in the exist
   expect(screen.getByRole('button', { name: 'Restore answer to Q1' })).toBeTruthy()
 })
 
+it('omits the root answer archive button when a Q&A family has no live follow-ups', () => {
+  const requests = actions()
+  const root = qaEntry(0, { question: 'Standalone?', answer: 'Only answer.', answeredAt: '2026-12-03T10:00:00.000Z' })
+  const archivedFollow = qaEntry(1, { archivedAt: '2026-12-03T10:05:00.000Z' })
+  const droppedFollow = qaEntry(2, { dropped: { at: '2026-12-03T10:06:00.000Z', by: 'user' } })
+  const liveFollow = qaEntry(3, { question: 'Follow-up?' })
+  const view = (entries: QaFamilyRecord['entries']) => (
+    <QaFamily item={qaFamily(1, { entries })} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={vi.fn()} />
+  )
+  const { rerender } = render(view([root]))
+  expect(screen.getByRole('button', { name: 'Archive Q1' })).toBeTruthy()
+  expect(document.body.textContent).toContain('Only answer.')
+  expect(screen.queryByRole('button', { name: 'Archive answer to Q1' })).toBeNull()
+  rerender(view([root, archivedFollow, droppedFollow]))
+  expect(screen.queryByRole('button', { name: 'Archive answer to Q1' })).toBeNull()
+  rerender(view([root, archivedFollow, droppedFollow, liveFollow]))
+  expect(screen.getByRole('button', { name: 'Archive answer to Q1' })).toBeTruthy()
+})
+
 it('archives and restores decision follow-ups inline, managing focus and failures', async () => {
   const requests = actions()
   const base = decision(1, {
