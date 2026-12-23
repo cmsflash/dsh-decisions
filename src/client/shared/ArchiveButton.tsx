@@ -1,7 +1,7 @@
 /** The one-click archive control shown beside an open item's heading. */
 import { useLayoutEffect, useRef, type ReactElement } from 'react'
 import { holdTop } from './useHeldTop.ts'
-import { IconArchiveOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconArchiveOutlineRegular, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DecisionItemId } from '../../host/types.ts'
 import { swallowClicks } from './swallowClicks.ts'
@@ -84,7 +84,9 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
       title={props.t('archive.action', { label: props.label })}
       aria-label={props.t('archive.action', { label: props.label })} aria-busy={props.pending} disabled={props.pending}
       onClick={(event) => { event.preventDefault(); event.stopPropagation(); void click() }}>
-      <IconArchiveOutlineRegular />
+      {props.pending
+        ? <IconLoadingOutlineRegular className={css.spinner} />
+        : <IconArchiveOutlineRegular />}
     </button>
   )
 }

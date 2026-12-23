@@ -28,7 +28,22 @@
 
 .control:disabled {
   cursor: default;
-  opacity: 0.55;
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 @media (hover: hover) {

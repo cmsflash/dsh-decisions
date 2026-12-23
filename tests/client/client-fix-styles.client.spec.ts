@@ -55,15 +55,21 @@ it('finds the stylesheets of every area', () => {
 })
 
 it('tells a bare element selector from a scoped one', () => {
-  const parsed = rules('/* c */ table { a: b } th, .x td { a: b } @media (hover: hover) { .y:hover { a: b } p { a: b } } :global(.z) li { a: b }')
-  expect(parsed.filter(rule => unscoped(rule.selector)).map(rule => rule.selector)).toEqual(['table', 'th', 'p', ':global(.z) li'])
+  const parsed = rules('/* c */ table { a: b } th, .x td { a: b } @media (hover: hover) { .y:hover { a: b } p { a: b } } @keyframes spin { to { transform: rotate(360deg); } } :global(.z) li { a: b }')
+  expect(parsed.filter(rule => !rule.media.startsWith('@keyframes') && unscoped(rule.selector)).map(rule => rule.selector))
+    .toEqual(['table', 'th', 'p', ':global(.z) li'])
   expect(parsed.find(rule => rule.selector === 'p')?.media).toBe('@media (hover: hover)')
+  expect(parsed.find(rule => rule.selector === 'to')?.media).toBe('@keyframes spin')
   expect(parsed.find(rule => rule.selector === ':global(.z) li')?.media).toBe('')
 })
 
 it('scopes every selector of the package by a local class', () => {
-  const leaks = sheets.flatMap(sheet => sheet.rules.filter(rule => unscoped(rule.selector)).map(rule => `${sheet.path}: ${rule.selector}`))
+  const leaks = sheets.flatMap(sheet => sheet.rules
+    .filter(rule => !rule.media.startsWith('@keyframes') && unscoped(rule.selector))
+    .map(rule => `${sheet.path}: ${rule.selector}`))
   expect(leaks).toEqual([])
+  expect(declared('ArchiveButton.module.css', '.spinner')).toMatch(/animation:\s*spin\s+1s\s+linear\s+infinite/)
+  expect(declared('ArchiveButton.module.css', '.spinner', '@media (prefers-reduced-motion: reduce)')).toMatch(/animation:\s*none/)
 })
 
 it('gives every control the user taps at least 44 px under a coarse pointer', () => {

@@ -146,6 +146,19 @@ it('calls a bare archive control with no item ancestor without looking for a nex
   await vi.waitFor(() => { expect(onEmpty).toHaveBeenCalledOnce() })
 })
 
+it('swaps the archive glyph to a spinning loading icon while pending', () => {
+  const onArchive = vi.fn(async () => true)
+  const onEmpty = vi.fn()
+  const view = render(<ArchiveButton itemId={'dui_spin' as never} label="Q1" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} />)
+  expect(screen.getByRole('button', { name: 'Archive Q1' }).querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-archive-outline-regular')
+  view.rerender(<ArchiveButton itemId={'dui_spin' as never} label="Q1" t={t} pending={true} onArchive={onArchive} onEmpty={onEmpty} />)
+  const button = screen.getByRole('button', { name: 'Archive Q1' })
+  expect(button.getAttribute('aria-busy')).toBe('true')
+  expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
+  view.rerender(<ArchiveButton itemId={'dui_spin' as never} label="Q1" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} />)
+  expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-archive-outline-regular')
+})
+
 it('uses a next bare archive control itself when there is no item ancestor', async () => {
   const onEmpty = vi.fn()
   const onArchive = vi.fn(async () => true)

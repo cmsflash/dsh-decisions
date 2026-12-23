@@ -417,11 +417,11 @@
       "format": "esm"
     },
     "src/client/shared/ArchiveButton.module.css": {
-      "bytes": 823,
+      "bytes": 1004,
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 4716,
+      "bytes": 4833,
       "imports": [
         {
           "path": "react",
@@ -1943,7 +1943,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 177352
+      "bytes": 177458
     },
     "lib/client.js": {
       "imports": [
@@ -2368,7 +2368,7 @@
           "bytesInOutput": 4101
         },
         "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 3154
+          "bytesInOutput": 3305
         },
         "src/client/shared/useHeldTop.ts": {
           "bytesInOutput": 2830
@@ -2380,7 +2380,7 @@
           "bytesInOutput": 3115
         },
         "src/client/shared/ArchiveButton.module.css": {
-          "bytesInOutput": 68
+          "bytesInOutput": 134
         },
         "src/client/shared/WaitingStatus.module.css": {
           "bytesInOutput": 68
@@ -2524,7 +2524,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 342870
+      "bytes": 343333
     }
   }
 }

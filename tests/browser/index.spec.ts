@@ -2195,6 +2195,33 @@ describe('Decisions browser suite', () => {
     askGate.gate.release()
     await page.locator('[data-qa="Q2"]').waitFor({ timeout: 30_000 })
     expect(await page.locator('[data-pending-ask]').count()).toBe(0)
+
+    // 4. Slow decisions/archive RPC swaps the archive glyph to a spinning loading icon until the item leaves.
+    let releaseArchiveRpc!: () => void
+    const archiveRpcHeld = new Promise<void>((resolve) => { releaseArchiveRpc = resolve })
+    await page.route('**/api/decisions/archive', async (route) => {
+      await archiveRpcHeld
+      await route.continue()
+    }, { times: 1 })
+    const archiveQ1 = q1.locator('[data-archive-control]')
+    expect(await archiveQ1.locator('svg').getAttribute('data-icon')).toBe('dsw-icon-archive-outline-regular')
+    await archiveQ1.click()
+    await expect.poll(() => archiveQ1.getAttribute('aria-busy')).toBe('true')
+    const spinner = await archiveQ1.locator('svg').evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        icon: el.getAttribute('data-icon'),
+        animationName: style.animationName,
+        animationDuration: style.animationDuration,
+        animationIterationCount: style.animationIterationCount,
+      }
+    })
+    expect(spinner.icon).toBe('dsw-icon-loading-outline-regular')
+    expect(spinner.animationName).toContain('ArchiveButton_spin')
+    expect(spinner.animationDuration).toBe('1s')
+    expect(spinner.animationIterationCount).toBe('infinite')
+    releaseArchiveRpc()
+    await expect.poll(() => page.locator('[data-qa="Q1"]').count()).toBe(0)
   }, 90_000)
 })
 
