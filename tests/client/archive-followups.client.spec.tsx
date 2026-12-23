@@ -20,7 +20,7 @@ import type { CatalogState, DecisionsActions } from '../../src/client/contract.t
 import type { DecisionRecord, QaFamilyRecord } from '../../src/host/types.ts'
 import { archiveDeps, archivedDecision, archivedQa, archiveState } from './archive-fixtures.client.ts'
 import { pageBench } from './global-page-fixtures.client.tsx'
-import { qaFamily } from './qa-view-fixtures.client.ts'
+import { qaEntry, qaFamily } from './qa-view-fixtures.client.ts'
 import { ok } from './view-interactive-fixtures.client.ts'
 import { decision, followUp, itemId, SID, summary } from './view-read-fixtures.client.ts'
 
@@ -61,6 +61,44 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.replaceChildren()
+})
+
+it('removes only the answer, without a placeholder, and displays it in the existing archive', async () => {
+  const requests = actions()
+  const answeredAt = '2026-12-03T10:00:00.000Z'
+  const root = qaEntry(0, { question: 'Which run?', answer: 'Reviewed.', answeredAt })
+  const follow = qaEntry(1, { answer: 'Still visible.' })
+  const base = qaFamily(1, { entries: [root, follow] })
+  const hidden = { ...root, archivedAt: '2026-12-03T11:00:00.000Z' }
+  const after = { ...base, entries: [hidden, follow], updatedAt: hidden.archivedAt }
+  requests.archiveEntry = vi.fn().mockResolvedValueOnce(failed('gateway/internal')).mockResolvedValueOnce(ok(after))
+  const view = (item: QaFamilyRecord) => <QaFamily item={item} label="Q1" t={t} labels={labels} actions={requests} onEmptyArchive={vi.fn()} />
+  const { rerender } = render(view(base))
+  const button = screen.getByRole('button', { name: 'Archive answer to Q1' })
+  fireEvent.click(button)
+  await screen.findByRole('alert')
+  expect(document.body.textContent).toContain('Reviewed.')
+  fireEvent.click(button)
+  await vi.waitFor(() => { expect(document.body.textContent).not.toContain('Reviewed.') })
+  expect(requests.archiveEntry).toHaveBeenLastCalledWith({ itemId: base.id, entryIndex: 0, answeredAt })
+  expect(requests.archive).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Archive Q1' })).toBeTruthy()
+  expect(document.body.textContent).toContain('Which run?')
+  expect(document.body.textContent).toContain('Still visible.')
+  expect(document.querySelector('[data-archive-followups], [data-answer-only], [role="status"]')).toBeNull()
+  expect(qaMatches(after, 'Which run')).toBe(true)
+  expect(qaMatches(after, 'Reviewed')).toBe(false)
+  rerender(view({ ...base, updatedAt: '2026-12-03T12:00:00.000Z', entries: [{ ...root, answer: 'Revised.' }, follow] }))
+  expect(document.body.textContent).toContain('Revised.')
+  cleanup()
+  const deps = archiveDeps()
+  deps.state.set(archiveState({ total: 1, status: 'ready', items: [{ ...archivedQa(1, { entries: [hidden] }), answerOnly: true }] }))
+  render(<ArchivedItems scope={{ kind: 'qa', sessionId: SID }} useArchive={bindSnapshotSelector(deps.state)}
+    open={vi.fn()} close={vi.fn()} more={vi.fn()} restore={vi.fn(async () => true)} t={t} letterFor={() => 'Q'} openExternalLink={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'answer to Q1. Which run?' }))
+  expect(document.body.textContent).toContain('Reviewed.')
+  expect(screen.getByRole('button', { name: 'Restore answer to Q1' })).toBeTruthy()
 })
 
 it('archives and restores decision follow-ups inline, managing focus and failures', async () => {

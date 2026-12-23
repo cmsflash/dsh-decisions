@@ -229,15 +229,27 @@ export class DecisionStore {
     return this.allReadableItems().filter(item => item.sessionId === sessionId)
   }
 
+  private *archiveRows(request: ArchiveCountRequest): Iterable<ArchivedItemRecord> {
+    for (const [, item] of this.domain.table('archive').entries()) yield item
+    if (request.kind !== undefined && request.kind !== 'qa') return
+    for (const [id, item] of this.domain.table('items').entries()) {
+      if (item.kind !== 'qa' || this.archiveOnly.has(id)) continue
+      const root = item.entries[0]
+      if (root?.index === 0 && root.archivedAt !== undefined) {
+        yield { ...archivedCopy(item, 'user', root.archivedAt), entries: [root], answerOnly: true }
+      }
+    }
+  }
+
   /** Read one archive page. */
   archiveList(request: ArchiveListRequest): ArchiveListView {
-    return archivePage(this.allArchived(), request)
+    return archivePage([...this.archiveRows(request)], request)
   }
 
   /** Count archived records by kind, with the same filters as the archive list. */
   archiveCount(request: ArchiveCountRequest): ArchiveCounts {
     const counts = { decision: 0, qa: 0, log: 0 }
-    for (const [, item] of this.domain.table('archive').entries()) {
+    for (const item of this.archiveRows(request)) {
       if (request.sessionId !== undefined && item.sessionId !== request.sessionId) continue
       if (request.kind !== undefined && item.kind !== request.kind) continue
       counts[item.kind] += 1
@@ -587,11 +599,11 @@ export class DecisionStore {
       const entry = this.entry(before, entryIndex)
       const label = this.label(before, entryIndex)
       if (before.state === 'dropped' || entry.dropped !== undefined) throw this.dropped(label)
-      if (entry.archivedAt !== undefined) throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
+      if (entryIndex !== 0 && entry.archivedAt !== undefined) throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
       const hasAnswerImages = (input.answerImages?.length ?? 0) > 0
       if (input.answer !== undefined || hasAnswerImages) {
         const answered: QaEntry = {
-          ...without(entry, 'dispatchedTo', 'answerImages'),
+          ...without(entry, 'dispatchedTo', 'answerImages', 'archivedAt'),
           answer: input.answer ?? '',
           ...hasAnswerImages ? { answerImages: [...input.answerImages!] } : {},
           answeredAt: this.options.now(),
@@ -628,18 +640,31 @@ export class DecisionStore {
     })
   }
 
-  /** Explicitly archive one follow-up entry for the user. */
-  archiveEntry(id: DecisionItemId, entryIndex: number): Promise<Conversation> {
+  /** At index zero, archive only the answer revision the user saw. */
+  archiveEntry(id: DecisionItemId, entryIndex: number, answeredAt?: Instant): Promise<Conversation> {
     return this.serialize(async () => {
-      if (!Number.isSafeInteger(entryIndex) || entryIndex < 1) {
-        throw new DecisionsError('Give a follow-up index starting at 1.', 'DECISIONS_INVALID_CONTENT')
-      }
       const before = this.conversation(id)
+      if (!Number.isSafeInteger(entryIndex) || entryIndex < 0 || (entryIndex === 0 && before.kind !== 'qa')) {
+        throw new DecisionsError('Give a follow-up index or 0 for a root answer.', 'DECISIONS_INVALID_CONTENT')
+      }
       if (before.state === 'dropped') throw this.dropped(this.label(before))
       const entry = this.entry(before, entryIndex)
       if (entry.dropped !== undefined) throw this.dropped(this.label(before, entryIndex))
+      if (entryIndex === 0 && (entry.answer === undefined || entry.answeredAt !== answeredAt)) {
+        throw new DecisionsError('Review the current answer before archiving it.', 'DECISIONS_INVALID_CONTENT')
+      }
       if (entry.archivedAt !== undefined) return before
       return await this.saveEntries(before, this.withEntry(before, { ...entry, archivedAt: this.options.now() }))
+    })
+  }
+
+  /** Restore only the answer, never an archived family with the same id. */
+  restoreAnswer(id: DecisionItemId): Promise<Conversation> {
+    return this.serialize(async () => {
+      const before = this.conversation(id)
+      const root = this.entry(before, 0)
+      if (root.archivedAt === undefined) return before
+      return await this.saveEntries(before, this.withEntry(before, without(root, 'archivedAt')))
     })
   }
 

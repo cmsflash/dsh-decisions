@@ -1790,6 +1790,48 @@ describe('Decisions browser suite', () => {
     expect(narrowGlobalQa.boxes.QA_WIDE!.scrollerRight).toBeLessThanOrEqual(390.5)
   }, 120_000)
 
+  it.each([false, true])('archives only the root answer across visits and reveals a revision (touch: %s)', async (touch) => {
+    const { sessionId } = await seeded({ touch, questions: [importedQuestion(1,
+      'Why did the training run stop?', 'The worker ran out of memory.\n\nThe logs show the last completed step was 420.',
+      [{ index: 1, question: 'Can we resume?', answer: 'Yes, from step 400.' }])] })
+    const { page } = fixture
+    if (!touch) await page.emulateMedia({ colorScheme: 'light' })
+    const initial = fakemodelRequests(fixture)
+    if (touch) await page.waitForFunction(() => document.getAnimations().every(a => !(a instanceof CSSTransition) || a.transitionProperty !== 'transform'))
+    await fixture.openTab('Q&A', page, touch)
+    const family = page.locator('[data-qa="Q1"]')
+    const archive = family.getByRole('button', { name: 'Archive answer to Q1', exact: true })
+    await archive.waitFor()
+    const heading = await bbox(family.getByRole('button', { name: 'Archive Q1', exact: true }))
+    const answer = await bbox(archive)
+    expect((await bbox(family)).x).toBeGreaterThanOrEqual(0)
+    expect(answer.y).toBeGreaterThanOrEqual(heading.y + heading.height)
+    if (touch) await archive.tap()
+    else await archive.click()
+    await expect.poll(() => family.innerText()).not.toContain('out of memory')
+    await page.getByRole('button', { name: 'Archived (1)' }).waitFor()
+    await page.reload({ waitUntil: 'load' })
+    await family.locator('textarea[placeholder="Follow up on Q1…"]').waitFor()
+    expect(await family.innerText()).toContain('Why did the training run stop?')
+    expect(await family.innerText()).toContain('Yes, from step 400.')
+    expect(await family.innerText()).not.toContain('out of memory')
+    await page.getByRole('button', { name: 'Archived (1)' }).click()
+    await page.getByRole('button', { name: /answer to Q1\. Why did/ }).click()
+    const archived = page.locator('[data-archive-item]')
+    expect(await archived.innerText()).toContain('out of memory')
+    expect(await archived.innerText()).not.toContain('Can we resume?')
+    await archived.getByRole('button', { name: 'Restore answer to Q1' }).click()
+    await archive.waitFor()
+    expect(await family.innerText()).toContain('out of memory')
+    await archive.click()
+    await archive.waitFor({ state: 'detached' })
+    expect(fakemodelRequests(fixture)).toBe(initial)
+    fixture.model.script = [toolReply('answer_question', { id: 'Q1', answer: 'Revised diagnosis.' }), textReply()]
+    await fixture.prompt(sessionId, 'Revise the root answer.')
+    await expect.poll(() => family.innerText(), { timeout: 15_000 }).toContain('Revised diagnosis.')
+    await page.locator('[data-archive-disclosure="qa"]').waitFor({ state: 'detached' })
+  }, 90_000)
+
   it('archives and restores decision and Q&A follow-ups inline across views and reload without waking the thread', async () => {
     const { title } = await seeded({
       decisions: [importedDecision(1, 'Follow-up archive decision', {

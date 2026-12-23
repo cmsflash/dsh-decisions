@@ -13,6 +13,7 @@ export interface QaEntriesProps {
     readonly entryIds?: 'label' | 'index';
     readonly threadRunning?: boolean | undefined;
     readonly threadArchived?: boolean | undefined;
+    readonly inArchive?: boolean;
     readonly archive?: ({
         readonly pending: boolean;
         readonly run: () => Promise<boolean>;

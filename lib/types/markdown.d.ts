@@ -33,6 +33,7 @@ export interface EntryMarkdown {
     readonly index: number;
     readonly question: string;
     readonly answer: string;
+    readonly answerHidden?: true;
 }
 /** A decision in the pieces of the old file, in file order. */
 export interface DecisionMarkdown {
@@ -101,6 +102,8 @@ export declare function joined(pieces: readonly (string | undefined)[]): string;
  * @returns the item as `decisions/export` writes it; the follow-ups label only when there are follow-ups.
  */
 export declare function decisionText(markdown: DecisionMarkdown): string;
+/** A root remains visible even when its answer is archived. */
+export declare function questionVisible(entry: QaEntry): boolean;
 /**
  * Write a Q&A family.
  * @param item - the family.

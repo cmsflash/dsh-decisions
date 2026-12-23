@@ -130,6 +130,7 @@ export declare class DecisionStore {
     items(sessionId: SessionId): readonly ItemRecord[];
     /** List one thread's live and archived items. */
     readableItems(sessionId: SessionId): readonly (ItemRecord | ArchivedItemRecord)[];
+    private archiveRows;
     /** Read one archive page. */
     archiveList(request: ArchiveListRequest): ArchiveListView;
     /** Count archived records by kind, with the same filters as the archive list. */
@@ -272,8 +273,10 @@ export declare class DecisionStore {
     setEntryDelivery(id: DecisionItemId, entryIndex: number, delivery: Delivery): Promise<Conversation>;
     /** Explicitly archive one live item for the user. */
     archive(id: DecisionItemId): Promise<ArchivedItemRecord>;
-    /** Explicitly archive one follow-up entry for the user. */
-    archiveEntry(id: DecisionItemId, entryIndex: number): Promise<Conversation>;
+    /** At index zero, archive only the answer revision the user saw. */
+    archiveEntry(id: DecisionItemId, entryIndex: number, answeredAt?: Instant): Promise<Conversation>;
+    /** Restore only the answer, never an archived family with the same id. */
+    restoreAnswer(id: DecisionItemId): Promise<Conversation>;
     /**
      * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
      * @param id - a decision or a question family.

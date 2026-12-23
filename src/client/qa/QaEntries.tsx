@@ -5,8 +5,8 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { familyMarkdown } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
-import { EntryText } from '../shared/images.tsx'
+import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { EntryText, ImageStrip } from '../shared/images.tsx'
 import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
 import css from './qa.module.css'
@@ -21,6 +21,7 @@ export interface QaEntriesProps {
   readonly entryIds?: 'label' | 'index'
   readonly threadRunning?: boolean | undefined
   readonly threadArchived?: boolean | undefined
+  readonly inArchive?: boolean
   readonly archive?: ({
     readonly pending: boolean
     readonly run: () => Promise<boolean>
@@ -50,6 +51,9 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
         const showFamilyArchive = props.archive !== undefined && index === 0
         const showEntryArchive = props.archiveEntry !== undefined && entry.index >= 1
         const hasAnswer = answered.has(entry.index)
+        const visible = hasAnswer && (!entry.answerHidden || props.inArchive)
+        const answerLabel = entry.index === 0 && visible && source.answer !== undefined && props.archiveEntry !== undefined
+          ? props.t('archive.answer', { label: props.label }) : undefined
         return (
           <section key={entry.index} className={showFamilyArchive || showEntryArchive ? css.qaEntryWithControl : css.qaEntry}
             data-qa-entry={props.entryIds === 'index' ? entry.index : entryLabel}
@@ -64,9 +68,19 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
                 onArchive={() => props.archiveEntry!.run(entry.index, entryLabel)}
                 onEmpty={props.archiveEntry!.onEmpty} />
             )}
-            <EntryText question={entry.question} images={source.images} answerImages={source.answerImages}
+            <EntryText question={entry.question} images={source.images}
+              answerImages={visible && answerLabel === undefined ? source.answerImages : undefined}
               sessionId={props.item.sessionId} labels={props.labels}
-              answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
+              answer={visible && answerLabel === undefined ? presentedEntryAnswer(entry, source) : undefined} />
+            {answerLabel !== undefined && (
+              <div className={css.qaEntryWithControl}>
+                <ArchiveButton itemId={props.item.id} entryIndex={0} label={answerLabel} t={props.t}
+                  pending={props.archiveEntry!.pendingIndex === 0} onArchive={() => props.archiveEntry!.run(0, answerLabel)}
+                  onEmpty={props.archiveEntry!.onEmpty} />
+                <ItemMarkdown text={presentedEntryAnswer(entry, source)} labels={props.labels} />
+                <ImageStrip sessionId={props.item.sessionId} images={source.answerImages} />
+              </div>
+            )}
             {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
               <WaitingStatus stage={source.delivery?.stage} running={running} t={props.t} />
             )}

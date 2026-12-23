@@ -166,13 +166,13 @@ export class Decisions extends TypertRemoteService {
     return await this.opened.archive(item.id)
   }
 
-  /** Explicitly archive one follow-up entry for the user. */
+  /** Archive a follow-up or just the reviewed answer to a root question. */
   @Remote('archiveEntry')
   async archiveEntry(request: ArchiveEntryRequest): Promise<DecisionRecord | QaFamilyRecord> {
     request = parseRemoteRequest('decisions/archiveEntry', remoteRequestSchemas.archiveEntry, request)
     const item = this.known(request.itemId)
     await this.restorableSession(item.sessionId)
-    return legacyCopy(await this.opened.archiveEntry(item.id, request.entryIndex))
+    return legacyCopy(await this.opened.archiveEntry(item.id, request.entryIndex, request.answeredAt))
   }
 
   /**
@@ -253,6 +253,7 @@ export class Decisions extends TypertRemoteService {
     request = parseRemoteRequest('decisions/restore', remoteRequestSchemas.restore, request)
     const item = this.known(request.itemId)
     await this.restorableSession(item.sessionId)
+    if (request.answerOnly) return await this.opened.restoreAnswer(item.id)
     return await this.opened.restore(item.id, 'user', request.entryIndex)
   }
 

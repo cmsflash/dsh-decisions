@@ -98,6 +98,7 @@ export interface QaEntry {
         readonly at: Instant;
         readonly by: Actor;
     };
+    /** On index zero only the answer is archived; the question remains live. */
     readonly archivedAt?: Instant;
     /** Thread and label this one question was relayed from; a family's own origin is in its `links`. */
     readonly origin?: NonNullable<ItemLinks['origin']>;
@@ -228,8 +229,10 @@ export interface ArchiveFields {
     readonly archivedAt: Instant;
     readonly archivedReason: ArchiveReason;
 }
-/** An item in table `archive`, with its live record unchanged except for the two archive fields. */
-export type ArchivedItemRecord = ItemRecord & ArchiveFields;
+/** Archive listings also project hidden root answers from live families, without a second stored copy. */
+export type ArchivedItemRecord = ItemRecord & ArchiveFields & {
+    readonly answerOnly?: true;
+};
 /** An archived decision, including when a result races with its archival. */
 export type ArchivedDecisionRecord = DecisionRecord & ArchiveFields;
 /** An archived question family. */
@@ -361,10 +364,11 @@ export interface ArchiveCountRequest {
 export interface ArchiveRequest {
     readonly itemId: DecisionItemId;
 }
-/** `decisions/archiveEntry`: explicitly archive one follow-up entry for the user. */
+/** `decisions/archiveEntry`: archive a follow-up, or the reviewed root answer at index zero. */
 export interface ArchiveEntryRequest {
     readonly itemId: DecisionItemId;
     readonly entryIndex: number;
+    readonly answeredAt?: Instant;
 }
 /** `decisions/item` form whose archive copy includes its metadata; the string form stays field-free. */
 export interface ItemRequest {
@@ -452,6 +456,7 @@ export interface DropRequest {
 export interface RestoreRequest {
     readonly itemId: DecisionItemId;
     readonly entryIndex?: number;
+    readonly answerOnly?: true;
 }
 /** `decisions/history`: answered, dropped and closed decisions, dropped questions and log entries of one thread, newest first. */
 export interface HistoryRequest {

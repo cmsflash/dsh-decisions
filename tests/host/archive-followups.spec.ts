@@ -11,6 +11,55 @@ import { fixture, seedDecision } from './tools-a.fixture.ts'
 
 const sessionId = SessionId('root')
 
+it('keeps a reviewed root live for follow-ups and shows only a new revision again', async () => {
+  const { ctx, store, clock, run } = await fixture()
+  const agent = (await ctx.agents.create({ sessionId })).agent
+  const family = await store.askQuestion(sessionId, { question: 'Which run?', askedIn: 'chat', answer: 'Reviewed.' })
+  const revision = family.entries[0]!.answeredAt!
+  clock.advance(1000)
+  const hidden = await store.archiveEntry(family.id, 0, revision)
+  expect(await store.archiveEntry(family.id, 0, revision)).toEqual(hidden)
+  expect(summaryOf(hidden, store.threadOrDefault(sessionId))).toMatchObject({ state: 'live', move: 'none', unseenAnswer: false })
+  expect(store.archivedItem(family.id)).toBeUndefined()
+  expect(store.archiveCount({ sessionId }).qa).toBe(1)
+  expect(store.archiveCount({ sessionId: SessionId('other') }).qa).toBe(0)
+  expect(await run('read_decisions', { id: 'Q1' }, agent)).toContain('Answer archived')
+  await store.addFollowUp(family.id, { question: 'Which step?', askedIn: 'chat' })
+  expect(await run('answer_question', { id: 'Q1', answer: 'Step 3.' }, agent)).toBe('Q1.1 answered.')
+  const text = exportMarkdown(store, { sessionId, what: 'qa' }, 'America/Los_Angeles')
+  expect(text).toContain('Which run?')
+  expect(text).toContain('Step 3.')
+  expect(text).not.toContain('Reviewed.')
+  expect(store.archiveList({ kind: 'qa' })).toMatchObject({ total: 1, items: [
+    { id: family.id, answerOnly: true, entries: [{ index: 0, answer: 'Reviewed.' }] },
+  ] })
+  await store.archive(family.id)
+  expect(store.archiveList({ kind: 'qa' }).items.map(item => item.answerOnly)).toEqual([undefined])
+  await expect(store.restoreAnswer(family.id)).rejects.toMatchObject({ code: 'DECISIONS_ARCHIVED' })
+  await store.restore(family.id, 'user')
+  expect(store.archiveList({}).items[0]?.answerOnly).toBe(true)
+  clock.advance(1000)
+  await run('answer_question', { id: 'Q1', answer: 'Revised.' }, agent)
+  expect(store.archiveCount({}).qa).toBe(0)
+  expect(exportMarkdown(store, { sessionId, what: 'qa' }, 'America/Los_Angeles')).toContain('Revised.')
+  await expect(store.archiveEntry(family.id, 0, revision)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT' })
+})
+
+it('restores a root answer independently over Remote without a notice', async () => {
+  const f = await deliveryFixture()
+  const { sessionId } = await f.raise()
+  const family = await f.store.askQuestion(sessionId, { question: 'Ready?', askedIn: 'chat' })
+  const request = { itemId: family.id, entryIndex: 0 }
+  await expect(f.service.archiveEntry(request)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT' })
+  const answered = await f.store.answerEntry(family.id, 0, { answer: 'Yes.' }) as QaFamilyRecord
+  await f.service.archiveEntry({ ...request, answeredAt: answered.entries[0]!.answeredAt! })
+  expect(await f.service.archivedCount({ kind: 'qa' })).toMatchObject({ qa: 1 })
+  const restored = await f.service.restore({ itemId: family.id, answerOnly: true })
+  expect(restored).toMatchObject({ entries: answered.entries })
+  expect(await f.store.restoreAnswer(family.id)).toEqual(restored)
+  expect(f.store.thread(sessionId)?.notices ?? []).toEqual([])
+})
+
 it('archives and restores decision and Q&A follow-ups, keeping parents live and excluding them from pending/export/unseen', async () => {
   const f = await fixture()
   const root = (await f.ctx.agents.create({ sessionId })).agent

@@ -953,6 +953,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
+        answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
         archivedAt: z.ZodString;
         archivedReason: z.ZodEnum<{
             user: "user";
@@ -1794,6 +1795,7 @@ export declare const remoteResultSchemas: {
                     }, z.core.$strip>;
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
+            answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
             archivedAt: z.ZodString;
             archivedReason: z.ZodEnum<{
                 user: "user";
@@ -5127,6 +5129,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
+        answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
         archivedAt: z.ZodString;
         archivedReason: z.ZodEnum<{
             user: "user";
@@ -6378,6 +6381,7 @@ export declare const remoteResultSchemas: {
                     }, z.core.$strip>;
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
+            answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
             archivedAt: z.ZodString;
             archivedReason: z.ZodEnum<{
                 user: "user";
@@ -6817,6 +6821,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>;
             }, z.core.$strip>>;
         }, z.core.$strip>>;
+        answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
         archivedAt: z.ZodString;
         archivedReason: z.ZodEnum<{
             user: "user";

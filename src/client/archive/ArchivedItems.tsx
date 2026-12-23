@@ -107,7 +107,7 @@ function QaBody({ record, label, t, labels }: {
 }): ReactElement {
   return (
     <>
-      <QaEntries item={record} label={label} t={t} labels={labels} />
+      <QaEntries item={record} label={label} t={t} labels={labels} inArchive />
       <ArchivedFollowUps item={record} label={label} t={t} labels={labels} />
     </>
   )
@@ -134,6 +134,7 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
 }): ReactElement | null {
   const [expanded, setExpanded] = useState(false)
   const label = `${letter}${record.number}`
+  const rowLabel = record.answerOnly ? t('archive.answer', { label }) : label
   const title = titleOf(record, label)
   const error = state.restoreErrors.get(record.id)
   const openItemFile = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
@@ -146,15 +147,15 @@ function ArchivedRow({ record, letter, page, t, labels, openItem, openFile, open
   return (
     <article className={css.archiveRecord} data-archive-item={record.id}>
       <div className={css.recordHeading}>
-        <button type="button" className={css.recordToggle} aria-label={`${label}. ${title}`} aria-expanded={expanded}
+        <button type="button" className={css.recordToggle} aria-label={`${rowLabel}. ${title}`} aria-expanded={expanded}
           onClick={() => { setExpanded(!expanded) }}>
-          <span className={css.itemLabel}>{label}</span>
+          <span className={css.itemLabel}>{rowLabel}</span>
           {!expanded && <span className={css.itemTitle}>{title}</span>}
         </button>
         {page && openItem !== undefined && (
           <button type="button" className={css.action} onClick={() => { openItem(record.sessionId) }}>{t('page.openThread')}</button>
         )}
-        <button type="button" className={css.action} aria-label={t('archive.restore', { label })}
+        <button type="button" className={css.action} aria-label={t('archive.restore', { label: rowLabel })}
           aria-busy={state.restoring.has(record.id)} disabled={state.restoring.has(record.id)} onClick={(event) => { onRestore(record.id, event.currentTarget) }}>
           {t('archive.restoreShort')}
         </button>

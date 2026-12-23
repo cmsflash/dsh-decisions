@@ -35,7 +35,8 @@ export function useQaFollowUpArchive(
     clearError()
     setPendingIndex(entryIndex)
     try {
-      const result = await actions.archiveEntry({ itemId: current.id, entryIndex })
+      const answeredAt = entryIndex === 0 ? current.entries[0]?.answeredAt : undefined
+      const result = await actions.archiveEntry({ itemId: current.id, entryIndex, ...answeredAt === undefined ? {} : { answeredAt } })
       if (!result.ok) {
         onArchiveError(result.error.code, entryLabel)
         return false

@@ -90,6 +90,7 @@ export declare const remoteRequestSchemas: {
     readonly restore: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;
+        answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
     }, z.core.$strip>;
     readonly archived: z.ZodObject<{
         limit: z.ZodExactOptional<z.ZodNumber>;
@@ -115,6 +116,7 @@ export declare const remoteRequestSchemas: {
     readonly archiveEntry: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodNumber;
+        answeredAt: z.ZodExactOptional<z.ZodString>;
     }, z.core.$strip>;
     readonly markSeen: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
     readonly export: z.ZodObject<{

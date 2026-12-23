@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { verbatim } from '../../host/markdown.ts'
+import { questionVisible, verbatim } from '../../host/markdown.ts'
 import type { ItemRecord, QaFamilyRecord } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
@@ -41,8 +41,7 @@ export type QaViewProps = ConvViewProps & InjectFace<QaViewInjected> & PropsLoca
 /** The families the view lists: those not dropped that still have a question, by number. */
 function listed(items: readonly ItemRecord[]): QaFamilyRecord[] {
   return items
-    .filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live'
-      && item.entries.some(entry => entry.dropped === undefined && entry.archivedAt === undefined))
+    .filter((item): item is QaFamilyRecord => item.kind === 'qa' && item.state === 'live' && item.entries.some(questionVisible))
     .sort((a, b) => a.number - b.number)
 }
 

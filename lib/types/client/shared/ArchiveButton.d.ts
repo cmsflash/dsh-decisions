@@ -5,7 +5,7 @@ import type { DecisionItemId } from '../../host/types.ts';
 /** Props of one item's or follow-up's archive control. */
 export interface ArchiveButtonProps {
     readonly itemId: DecisionItemId;
-    /** Positive follow-up index when archiving a follow-up instead of the whole item. */
+    /** Zero archives the root answer, positive indices archive follow-ups. */
     readonly entryIndex?: number | undefined;
     readonly label: string;
     readonly t: TranslateNS<'decisions'>;

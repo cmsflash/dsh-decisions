@@ -11,7 +11,7 @@ import css from './ArchiveButton.module.css'
 /** Props of one item's or follow-up's archive control. */
 export interface ArchiveButtonProps {
   readonly itemId: DecisionItemId
-  /** Positive follow-up index when archiving a follow-up instead of the whole item. */
+  /** Zero archives the root answer, positive indices archive follow-ups. */
   readonly entryIndex?: number | undefined
   readonly label: string
   readonly t: TranslateNS<'decisions'>
@@ -51,7 +51,7 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
     if (control === null) return
     const root = archiveRootOf(control)
     const scope = isEntry ? (control.closest<HTMLElement>('[data-follow-ups], [data-item-id], [data-page-item]') ?? root) : root
-    const next = nextControl(control, scope, isEntry ? '[data-archive-entry-control]' : '[data-archive-control]')
+    const next = props.entryIndex === 0 ? scope : nextControl(control, scope, isEntry ? '[data-archive-entry-control]:not([data-answer-only])' : '[data-archive-control]')
     const advance = !isEntry && root.hasAttribute('data-qa-view') && next !== undefined
       && (control.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     const { left, right, top, bottom } = control.getBoundingClientRect()
@@ -80,6 +80,8 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
     <button ref={button} type="button" className={css.control}
       data-archive-control={isEntry ? undefined : props.itemId}
       data-archive-entry-control={isEntry ? `${props.itemId}:${props.entryIndex}` : undefined}
+      data-answer-only={props.entryIndex === 0 ? '' : undefined}
+      title={props.t('archive.action', { label: props.label })}
       aria-label={props.t('archive.action', { label: props.label })} aria-busy={props.pending} disabled={props.pending}
       onClick={(event) => { event.preventDefault(); event.stopPropagation(); void click() }}>
       <IconArchiveOutlineRegular />

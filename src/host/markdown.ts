@@ -35,6 +35,7 @@ export interface EntryMarkdown {
   readonly index: number
   readonly question: string
   readonly answer: string
+  readonly answerHidden?: true
 }
 
 /** A decision in the pieces of the old file, in file order. */
@@ -198,6 +199,11 @@ export function decisionText(markdown: DecisionMarkdown): string {
   ])
 }
 
+/** A root remains visible even when its answer is archived. */
+export function questionVisible(entry: QaEntry): boolean {
+  return entry.dropped === undefined && (entry.index === 0 || entry.archivedAt === undefined)
+}
+
 /**
  * Write a Q&A family.
  * @param item - the family.
@@ -206,9 +212,10 @@ export function decisionText(markdown: DecisionMarkdown): string {
  * @returns one entry per question that was not dropped, in order.
  */
 export function familyMarkdown(item: QaFamilyRecord, label: string, words: ItemWords): EntryMarkdown[] {
-  return item.entries.filter(entry => entry.dropped === undefined && entry.archivedAt === undefined).map(entry => entryMarkdown(
-    entry, entry.index === 0 ? label : `${label}.${entry.index}`, words, entry.origin ?? (entry.index === 0 ? item.links.origin : undefined),
-  ))
+  return item.entries.filter(questionVisible).map(entry => ({
+    ...entryMarkdown(entry, entry.index === 0 ? label : `${label}.${entry.index}`, words, entry.origin ?? (entry.index === 0 ? item.links.origin : undefined)),
+    ...entry.archivedAt === undefined ? {} : { answerHidden: true as const },
+  }))
 }
 
 /**
@@ -217,5 +224,5 @@ export function familyMarkdown(item: QaFamilyRecord, label: string, words: ItemW
  * @returns the family as `decisions/export` writes it.
  */
 export function familyText(entries: readonly EntryMarkdown[]): string {
-  return joined(entries.flatMap(entry => [entry.question, entry.answer]))
+  return joined(entries.flatMap(entry => [entry.question, entry.answerHidden ? undefined : entry.answer]))
 }

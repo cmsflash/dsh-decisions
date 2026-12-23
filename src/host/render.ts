@@ -96,7 +96,7 @@ function entryLines(item: DecisionRecord | QaFamilyRecord, letter: string, entri
   const number = item.number
   return entries.flatMap((entry) => {
     const dropped = entry.dropped === undefined ? '' : ` Dropped ${formatInstant(entry.dropped.at, timeZone)}${dropWords(item, entry.index)}.`
-    const archived = entry.archivedAt === undefined ? '' : ` Archived ${formatInstant(entry.archivedAt, timeZone)} (user).`
+    const archived = entry.archivedAt === undefined ? '' : ` ${entry.index === 0 ? 'Answer archived' : 'Archived'} ${formatInstant(entry.archivedAt, timeZone)} (user).`
     const answer = entry.answer ?? (entry.dispatchedTo === undefined ? 'Not answered yet.' : `Dispatched to "${entry.dispatchedTo}".`)
     return [
       `${formatLabel(letter, number, entry.index)} (${formatInstant(entry.askedAt, timeZone)}${relayedFrom(entry.origin)}). ${entry.question}${imagesNote(entry.images)}${dropped}${archived}`,

@@ -43,6 +43,22 @@ function bench() {
 
 afterEach(() => { vi.restoreAllMocks() })
 
+it('targets only the root answer when restoring its archive row', async () => {
+  const b = bench()
+  const row = { ...archivedQa(1), answerOnly: true as const }
+  b.archivedCount.mockResolvedValue(ok({ ...counts(0), qa: 1 }))
+  b.archived.mockResolvedValue(ok(page([row])))
+  b.restore.mockResolvedValue(ok(row))
+  const list = b.source.of(globalScope)
+  const stop = list.subscribe(() => {})
+  await vi.waitFor(() => { expect(list.getSnapshot().supported).toBe(true) })
+  b.source.open(globalScope)
+  await vi.waitFor(() => { expect(list.getSnapshot().items).toEqual([row]) })
+  expect(await b.source.restore(globalScope, row.id)).toBe(true)
+  expect(b.restore).toHaveBeenCalledWith({ itemId: row.id, answerOnly: true })
+  stop()
+})
+
 it('skips redundant count fetches when a scope is re-subscribed with an unchanged catalog', async () => {
   const b = bench()
   b.archivedCount.mockResolvedValue(ok(counts(2)))

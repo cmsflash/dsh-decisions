@@ -117,6 +117,7 @@ declare const en: {
     'archive.restore': string;
     'archive.restoreShort': string;
     'archive.action': string;
+    'archive.answer': string;
     'archive.failed': string;
     'archive.failedWithCode': string;
     'archive.restoreFailed': string;

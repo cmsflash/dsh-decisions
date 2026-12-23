@@ -275,7 +275,8 @@ export function createArchiveSource(ctx: Context, catalog: CatalogSource): Archi
       publish(entry, { ...entry.state, restoring, restoreErrors })
       let message: string | undefined
       try {
-        const result = await ctx.remote.decisions.restore({ itemId })
+        const answerOnly = entry.state.items.find(item => item.id === itemId)?.answerOnly
+        const result = await ctx.remote.decisions.restore({ itemId, ...answerOnly ? { answerOnly } : {} })
         if (!result.ok) message = result.error.code ?? 'gateway/internal'
       } catch (error: unknown) {
         message = archiveFailureCode(error) ?? 'gateway/internal'

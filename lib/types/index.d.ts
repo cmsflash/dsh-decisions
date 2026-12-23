@@ -72,7 +72,7 @@ export declare class Decisions extends TypertRemoteService {
     archivedCount(request: ArchiveCountRequest): Promise<ArchiveCounts>;
     /** Explicitly archive a live item for the user. */
     archive(request: ArchiveRequest): Promise<ArchivedItemRecord>;
-    /** Explicitly archive one follow-up entry for the user. */
+    /** Archive a follow-up or just the reviewed answer to a root question. */
     archiveEntry(request: ArchiveEntryRequest): Promise<DecisionRecord | QaFamilyRecord>;
     /**
      * Read a thread's answered, dropped and closed items.
