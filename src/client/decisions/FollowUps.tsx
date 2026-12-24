@@ -7,7 +7,7 @@ import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
 import { ArchivedFollowUps, type RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { EntryText } from '../shared/images.tsx'
 import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { answeredEntries } from '../shared/words.ts'
@@ -74,7 +74,7 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
             )}
             <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
               images={source.images} answerImages={source.answerImages}
-              answer={hasAnswer ? presentedEntryAnswer(entry, source) : undefined} />
+              answer={hasAnswer ? entry.answer : undefined} />
             {shouldShowWaitingStatus(hasAnswer, source.delivery, running, props.threadArchived === true) && (
               <WaitingStatus stage={source.delivery?.stage} running={running} t={t} />
             )}

@@ -7,7 +7,6 @@ import type { DecisionRecord, QaEntry, QaFamilyRecord } from '../../host/types.t
 import { formatTime } from '../decisions/format.ts'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
-import { presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
 import { EntryText } from '../shared/images.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { decisionWords, qaWords } from '../shared/words.ts'
@@ -75,7 +74,7 @@ function ArchivedFollowUpRow({ item, entry, label, t, labels, restoring, error, 
         <div className={css.expanded}>
           <EntryText question={written.question} images={entry.images} answerImages={entry.answerImages}
             sessionId={item.sessionId} labels={labels}
-            answer={hasAnswer ? presentedEntryAnswer(written, entry) : undefined} />
+            answer={hasAnswer ? written.answer : undefined} />
         </div>
       )}
     </article>

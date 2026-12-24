@@ -217,7 +217,7 @@
       "format": "esm"
     },
     "src/host/markdown.ts": {
-      "bytes": 10175,
+      "bytes": 12028,
       "imports": [],
       "format": "esm"
     },
@@ -237,7 +237,7 @@
       "imports": []
     },
     "src/client/shared/ItemMarkdown.tsx": {
-      "bytes": 5648,
+      "bytes": 4353,
       "imports": [
         {
           "path": "react",
@@ -253,11 +253,6 @@
           "path": "dsh:/packages/util/workspace-path/src/index.ts",
           "kind": "import-statement",
           "original": "@deepseek-ai/dsh-util-workspace-path"
-        },
-        {
-          "path": "src/host/markdown.ts",
-          "kind": "import-statement",
-          "original": "../../host/markdown.ts"
         },
         {
           "path": "src/client/shared/ItemMarkdown.module.css",
@@ -512,7 +507,7 @@
       "imports": []
     },
     "src/client/qa/QaEntries.tsx": {
-      "bytes": 5162,
+      "bytes": 5094,
       "imports": [
         {
           "path": "react",
@@ -567,7 +562,7 @@
       "imports": []
     },
     "src/client/archive/ArchivedFollowUps.tsx": {
-      "bytes": 6689,
+      "bytes": 6601,
       "imports": [
         {
           "path": "react",
@@ -593,11 +588,6 @@
           "path": "src/client/shared/ArchiveButton.tsx",
           "kind": "import-statement",
           "original": "../shared/ArchiveButton.tsx"
-        },
-        {
-          "path": "src/client/shared/ItemMarkdown.tsx",
-          "kind": "import-statement",
-          "original": "../shared/ItemMarkdown.tsx"
         },
         {
           "path": "src/client/shared/images.tsx",
@@ -628,7 +618,7 @@
       "format": "esm"
     },
     "src/client/archive/ArchivedItems.tsx": {
-      "bytes": 13672,
+      "bytes": 13415,
       "imports": [
         {
           "path": "react",
@@ -786,7 +776,7 @@
       "format": "esm"
     },
     "src/client/decisions/FollowUps.tsx": {
-      "bytes": 4984,
+      "bytes": 4939,
       "imports": [
         {
           "path": "src/client/archive/ArchivedFollowUps.tsx",
@@ -904,7 +894,7 @@
       "format": "esm"
     },
     "src/client/decisions/DecisionItem.tsx": {
-      "bytes": 9432,
+      "bytes": 9342,
       "imports": [
         {
           "path": "react",
@@ -1953,7 +1943,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 177868
+      "bytes": 178279
     },
     "lib/client.js": {
       "imports": [
@@ -2349,7 +2339,7 @@
           "bytesInOutput": 8447
         },
         "src/host/markdown.ts": {
-          "bytesInOutput": 4478
+          "bytesInOutput": 5914
         },
         "src/client/shared/images.tsx": {
           "bytesInOutput": 14202
@@ -2358,7 +2348,7 @@
           "bytesInOutput": 843
         },
         "src/client/shared/ItemMarkdown.tsx": {
-          "bytesInOutput": 2564
+          "bytesInOutput": 2189
         },
         "src/client/shared/ItemMarkdown.module.css": {
           "bytesInOutput": 163
@@ -2367,7 +2357,7 @@
           "bytesInOutput": 445
         },
         "src/client/archive/ArchivedItems.tsx": {
-          "bytesInOutput": 12022
+          "bytesInOutput": 11821
         },
         "src/client/decisions/marker-state.ts": {
           "bytesInOutput": 432
@@ -2385,7 +2375,7 @@
           "bytesInOutput": 1853
         },
         "src/client/qa/QaEntries.tsx": {
-          "bytesInOutput": 4101
+          "bytesInOutput": 4055
         },
         "src/client/shared/ArchiveButton.tsx": {
           "bytesInOutput": 3305
@@ -2418,7 +2408,7 @@
           "bytesInOutput": 350
         },
         "src/client/archive/ArchivedFollowUps.tsx": {
-          "bytesInOutput": 5536
+          "bytesInOutput": 5514
         },
         "src/client/archive/archive.module.css": {
           "bytesInOutput": 682
@@ -2427,7 +2417,7 @@
           "bytesInOutput": 274
         },
         "src/client/decisions/DecisionItem.tsx": {
-          "bytesInOutput": 7171
+          "bytesInOutput": 7116
         },
         "src/client/decisions/OptionBox.tsx": {
           "bytesInOutput": 2599
@@ -2439,7 +2429,7 @@
           "bytesInOutput": 267
         },
         "src/client/decisions/FollowUps.tsx": {
-          "bytesInOutput": 3009
+          "bytesInOutput": 2986
         },
         "src/client/shared/timeZone.ts": {
           "bytesInOutput": 94
@@ -2544,7 +2534,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 345166
+      "bytes": 345880
     }
   }
 }

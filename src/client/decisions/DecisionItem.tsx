@@ -2,10 +2,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.ts'
+import { decisionMarkdown, joined } from '../../host/markdown.ts'
 import type { DecisionRecord } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
-import { ItemMarkdown, labelledMarkdown } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
@@ -143,7 +143,7 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
       <ItemMarkdown text={joined([
         markdown.heading,
         markdown.comment,
-        labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)),
+        markdown.context,
         collapseReveal === undefined ? `**${words.options}**` : undefined,
       ])} labels={labels} headed />
       {collapseReveal !== undefined && (

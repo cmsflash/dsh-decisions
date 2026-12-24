@@ -288,3 +288,17 @@ it('does not turn a logged call into an item archive record or an archive action
   expect(document.querySelector('[data-archive-item="dui_log"]')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Restore D1' })).toBeNull()
 })
+
+it('renders bold Context. and leading tables inside an expanded archived decision', () => {
+  const table = '| Column | Value |\n| --- | --- |\n| One | 1 |'
+  const record = archivedDecision(1, { context: table })
+  bench(archiveState({ total: 1, status: 'ready', items: [record] }))
+  fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'D1. Decision 1' }))
+  const row = document.querySelector('[data-archive-item="dui_1"]')!
+  expect([...row.querySelectorAll('strong')].map(el => el.textContent)).toContain('Context.')
+  const rendered = row.querySelector('table')!
+  expect(rendered).toBeTruthy()
+  expect([...rendered.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['Column', 'Value'])
+  expect([...rendered.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['One', '1'])
+})

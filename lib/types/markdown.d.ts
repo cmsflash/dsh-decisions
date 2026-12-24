@@ -48,6 +48,13 @@ export interface DecisionMarkdown {
     readonly recommendation: string;
 }
 /**
+ * Keep short labels inline, while giving a field that starts with a block construct room to open its block.
+ * @param label - the field's Markdown label, normally bold.
+ * @param content - field content with title hierarchies already stripped.
+ * @returns content on the same line, or below a blank line before a leading block construct.
+ */
+export declare function labelledMarkdown(label: string, content: string): string;
+/**
  * Write the headings inside an item's text as bold lines, as the old files allow no heading inside an item.
  * @param text - Markdown of one field.
  * @returns the text with every heading line outside a code fence made a bold line.

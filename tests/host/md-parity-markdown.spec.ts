@@ -2,7 +2,7 @@
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { expect, it } from 'vitest'
 import {
-  decisionMarkdown, decisionText, draftReplies, entryMarkdown, familyMarkdown, familyText, joined, verbatim, withoutHeadings,
+  decisionMarkdown, decisionText, draftReplies, entryMarkdown, familyMarkdown, familyText, joined, labelledMarkdown, verbatim, withoutHeadings,
   type ItemWords,
 } from '../../src/host/markdown.ts'
 import { formatInstant } from '../../src/host/time.ts'
@@ -136,4 +136,55 @@ it('writes a typed question verbatim and an imported one as the old file\'s Mark
   expect(entryMarkdown(followUp(1, { question: typed }), undefined, words).question).toBe(`**Q (${TIME}).** \\# of \\*\\*pods\\*\\* \\> 3?`)
   expect(entryMarkdown(followUp(1, { question: typed, askedIn: 'chat' }), 'Q1', words).question).toBe(`**Q1 (${TIME}).** \\# of \\*\\*pods\\*\\* \\> 3?`)
   expect(entryMarkdown(followUp(1, { question: typed, askedIn: 'import' }), 'Q1', words).question).toBe(`**Q1 (${TIME}).** **of **pods** > 3?**`)
+})
+
+it('places a blank line between a dot header and leading block constructs while keeping inline prose on the same line', () => {
+  const pipedTable = '| Metric | Value |\n| --- | ---: |\n| Latency | 12ms |'
+  const pipeLessTable = 'Metric | Value\n--- | ---\nLatency | 12ms'
+  const oneColTable = '| Metric |\n---\n| Latency |'
+  expect(labelledMarkdown('**A.**', pipedTable)).toBe(`**A.**\n\n${pipedTable}`)
+  expect(labelledMarkdown('**A.**', `\n\n${pipedTable}`)).toBe(`**A.**\n\n${pipedTable}`)
+  expect(labelledMarkdown('**A.**', pipeLessTable)).toBe(`**A.**\n\n${pipeLessTable}`)
+  expect(labelledMarkdown('**A.**', oneColTable)).toBe(`**A.**\n\n${oneColTable}`)
+  expect(labelledMarkdown('**A.**', '```ts\nconst x = 1\n```')).toBe('**A.**\n\n```ts\nconst x = 1\n```')
+  expect(labelledMarkdown('**A.**', '~~~\nraw\n~~~')).toBe('**A.**\n\n~~~\nraw\n~~~')
+  expect(labelledMarkdown('**A.**', '- first\n- second')).toBe('**A.**\n\n- first\n- second')
+  expect(labelledMarkdown('**A.**', '1. first\n2. second')).toBe('**A.**\n\n1. first\n2. second')
+  expect(labelledMarkdown('**A.**', '> quoted')).toBe('**A.**\n\n> quoted')
+  expect(labelledMarkdown('**A.**', '---')).toBe('**A.**\n\n---')
+  expect(labelledMarkdown('**A.**', '$$\nx = 1\n$$')).toBe('**A.**\n\n$$\nx = 1\n$$')
+  expect(labelledMarkdown('**A.**', 'Heading\n---')).toBe('**A.**\n\nHeading\n---')
+
+  expect(labelledMarkdown('**A.**', '')).toBe('**A.** ')
+  expect(labelledMarkdown('**A.**', 'Plain answer.')).toBe('**A.** Plain answer.')
+  expect(labelledMarkdown('**A.**', '```foo``` is inline code.')).toBe('**A.** ```foo``` is inline code.')
+  expect(labelledMarkdown('**A.**', '**Bold** and *italic* stay inline.')).toBe('**A.** **Bold** and *italic* stay inline.')
+  expect(labelledMarkdown('**A.**', '1.5x faster and -3.2% cost.')).toBe('**A.** 1.5x faster and -3.2% cost.')
+
+  const item = decision({
+    comment: { author: 'Rin', date: 'Nov 27', url: 'https://example.com/c/1', text: pipedTable },
+    context: pipedTable,
+    options: [
+      { letter: 'A', text: pipedTable, draftReply: pipedTable },
+      { letter: 'B', text: '- one\n- two', draftReply: '> Quoted reply' },
+    ],
+    followUps: [followUp(1, { question: pipedTable, askedIn: 'import', answer: pipedTable })],
+    recommendation: { option: 'A', reason: pipedTable },
+  })
+  const md = decisionMarkdown(item, 'D8', words)
+  expect(md.comment).toBe(`**Comment.** [Rin, Nov 27](<https://example.com/c/1>):\n\n${pipedTable}`)
+  expect(md.context).toBe(`**Context.**\n\n${pipedTable}`)
+  expect(md.options).toBe(`**Options.**\n- (A)\n\n  | Metric | Value |\n  | --- | ---: |\n  | Latency | 12ms |\n- (B)\n\n  - one\n  - two`)
+  expect(md.drafts).toBe(`**Draft reply.**\n- (A)\n\n  | Metric | Value |\n  | --- | ---: |\n  | Latency | 12ms |\n- (B)\n\n  > Quoted reply`)
+  expect(md.followUps[0]).toEqual({
+    index: 1,
+    question: `**Q (${TIME}).**\n\n${pipedTable}`,
+    answer: `**A.**\n\n${pipedTable}`,
+  })
+  expect(md.recommendation).toBe(`**Recommendation.** (A):\n\n${pipedTable}`)
+
+  const singleDraft = decisionMarkdown(decision({
+    options: [{ letter: 'A', text: 'Ship', draftReply: pipedTable }],
+  }), 'D8', words)
+  expect(singleDraft.drafts).toBe(`**Draft reply.** (A)\n\n${pipedTable}`)
 })

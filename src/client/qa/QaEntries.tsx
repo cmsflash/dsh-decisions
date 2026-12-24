@@ -5,7 +5,7 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { familyMarkdown } from '../../host/markdown.ts'
 import type { QaFamilyRecord } from '../../host/types.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { ItemMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { EntryText, ImageStrip } from '../shared/images.tsx'
 import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
 import { answeredEntries, qaWords } from '../shared/words.ts'
@@ -73,13 +73,13 @@ export function QaEntries(props: QaEntriesProps): ReactElement {
             <EntryText question={entry.question} images={source.images}
               answerImages={visible && answerLabel === undefined ? source.answerImages : undefined}
               sessionId={props.item.sessionId} labels={props.labels}
-              answer={visible && answerLabel === undefined ? presentedEntryAnswer(entry, source) : undefined} />
+              answer={visible && answerLabel === undefined ? entry.answer : undefined} />
             {answerLabel !== undefined && (
               <div className={css.qaEntryWithControl}>
                 <ArchiveButton itemId={props.item.id} entryIndex={0} label={answerLabel} t={props.t}
                   pending={props.archiveEntry!.pendingIndex === 0} onArchive={() => props.archiveEntry!.run(0, answerLabel)}
                   onEmpty={props.archiveEntry!.onEmpty} />
-                <ItemMarkdown text={presentedEntryAnswer(entry, source)} labels={props.labels} />
+                <ItemMarkdown text={entry.answer} labels={props.labels} />
                 <ImageStrip sessionId={props.item.sessionId} images={source.answerImages} />
               </div>
             )}

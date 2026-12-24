@@ -456,3 +456,23 @@ it('keeps a fenced option literal and outside Mermaid enhancement', async () => 
   expect(diagramCount(option)).toBe(0)
   expect(observer.render).not.toHaveBeenCalled()
 })
+
+it('renders tables and lists that start a decision context, comment, draft, follow-up answer, or recommendation', () => {
+  const table = '| Metric | Value |\n| --- | --- |\n| Latency | 12ms |'
+  bench(ready(thread(decision(1, {
+    comment: { author: 'Rin', date: 'Nov 27', url: 'https://example.com/c/1', text: table },
+    context: table,
+    options: [{ letter: 'A', text: 'Ship', draftReply: table }],
+    followUps: [followUp(1, { answer: table, answeredAt: '2026-11-28T12:00:00.000Z' })],
+    recommendation: { option: 'A', reason: '- Fast\n- Safe' },
+  }))))
+  const row = document.querySelector('[data-decision="D1"]')!
+  const tables = [...row.querySelectorAll('table')]
+  expect(tables).toHaveLength(4)
+  for (const rendered of tables) {
+    expect([...rendered.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['Metric', 'Value'])
+    expect([...rendered.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['Latency', '12ms'])
+  }
+  const listItems = [...row.querySelectorAll('ul:not([class*="options"]) li')].map(item => item.textContent)
+  expect(listItems).toEqual(['Fast', 'Safe'])
+})

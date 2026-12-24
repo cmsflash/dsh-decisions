@@ -53,6 +53,32 @@ export interface DecisionMarkdown {
 
 const FENCE = /^\s*(?:```|~~~)/u
 const HEADING = /^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/u
+const BLOCK_LINE = /^[ \t]*(?:`{3,}[^`\r\n]*$|~{3,}|>|[-*+][ \t]+|\d{1,9}[.)][ \t]+|\$\$[ \t]*$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:\*[ \t]*){3,}$)/u
+const TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/u
+const SETEXT_UNDERLINE = /^[ \t]*(?:=+|-+)[ \t]*$/u
+
+function startsWithBlock(content: string): boolean {
+  const trimmed = content.replace(/^(?:[ \t]*\r?\n)+/u, '')
+  if (trimmed === '') return false
+  const lines = trimmed.split(/\r?\n/u, 2)
+  const first = lines[0]!
+  if (BLOCK_LINE.test(first)) return true
+  const second = lines[1]
+  if (second === undefined) return false
+  if (first.includes('|') && TABLE_DELIMITER.test(second)) return true
+  return SETEXT_UNDERLINE.test(second)
+}
+
+/**
+ * Keep short labels inline, while giving a field that starts with a block construct room to open its block.
+ * @param label - the field's Markdown label, normally bold.
+ * @param content - field content with title hierarchies already stripped.
+ * @returns content on the same line, or below a blank line before a leading block construct.
+ */
+export function labelledMarkdown(label: string, content: string): string {
+  if (!startsWithBlock(content)) return `${label} ${content}`
+  return `${label}\n\n${content.replace(/^(?:[ \t]*\r?\n)+/u, '')}`
+}
 
 /**
  * Write the headings inside an item's text as bold lines, as the old files allow no heading inside an item.
@@ -97,7 +123,12 @@ export function verbatim(text: string): string {
 }
 
 function bullet(lead: string, text: string): string {
-  return `- ${lead}${withoutHeadings(text).replace(/\n(?=[^\n])/gu, '\n  ')}`
+  const body = withoutHeadings(text)
+  if (lead !== '' && startsWithBlock(body)) {
+    const trimmed = body.replace(/^(?:[ \t]*\r?\n)+/u, '')
+    return `- ${lead.trimEnd()}\n\n  ${trimmed.replace(/\n(?=[^\n])/gu, '\n  ')}`
+  }
+  return `- ${lead}${body.replace(/\n(?=[^\n])/gu, '\n  ')}`
 }
 
 /**
@@ -134,10 +165,15 @@ export function entryMarkdown(entry: QaEntry, label: string | undefined, words: 
   const answer = entry.answer === undefined
     ? (entry.dispatchedTo === undefined ? words.pending : words.dispatched(entry.dispatchedTo))
     : withoutHeadings(entry.answer)
+  const questionLabel = `**${words.question(label, time)}**`
   return {
     index: entry.index,
-    question: `**${words.question(label, time)}** ${entry.askedIn === 'import' ? withoutHeadings(entry.question) : verbatim(entry.question)}`,
-    answer: `**${words.answer}** ${answer}`,
+    question: entry.askedIn === 'import'
+      ? labelledMarkdown(questionLabel, withoutHeadings(entry.question))
+      : `${questionLabel} ${verbatim(entry.question)}`,
+    answer: entry.answer === undefined
+      ? `**${words.answer}** ${answer}`
+      : labelledMarkdown(`**${words.answer}**`, answer),
   }
 }
 
@@ -153,7 +189,11 @@ export function decisionMarkdown(item: DecisionRecord, label: string, words: Ite
   const replies = draftReplies(item)
   const leads = replies.map(draft => draftLead(draft.letters, draft.text))
   let drafts: string | undefined
-  if (replies.length === 1) drafts = `**${words.draftReply}** ${leads[0] as string}${withoutHeadings((replies[0] as { text: string }).text)}`
+  if (replies.length === 1) {
+    const lead = leads[0] as string
+    const prefix = lead === '' ? `**${words.draftReply}**` : `**${words.draftReply}** ${lead.trimEnd()}`
+    drafts = labelledMarkdown(prefix, withoutHeadings((replies[0] as { text: string }).text))
+  }
   if (replies.length > 1) drafts = [`**${words.draftReply}**`, ...replies.map((draft, index) => bullet(leads[index] as string, draft.text))].join('\n')
   let comment: string | undefined
   if (item.comment !== undefined) {
@@ -162,17 +202,17 @@ export function decisionMarkdown(item: DecisionRecord, label: string, words: Ite
     const shown = url === undefined
       ? `${source} (${verbatim(item.comment.url)})`
       : `[${source}](<${url.replaceAll('<', '%3C').replaceAll('>', '%3E')}>)`
-    comment = `**${words.comment}** ${shown}: ${withoutHeadings(item.comment.text)}`
+    comment = labelledMarkdown(`**${words.comment}** ${shown}:`, withoutHeadings(item.comment.text))
   }
   return {
     heading: `## ${label}. ${item.title}`,
     comment,
-    context: `**${words.context}** ${withoutHeadings(item.context)}`,
+    context: labelledMarkdown(`**${words.context}**`, withoutHeadings(item.context)),
     options: [`**${words.options}**`, ...item.options.map(option => bullet(`(${option.letter}) `, option.text))].join('\n'),
     drafts,
     followUpsLabel: `**${words.followUps}**`,
     followUps: item.followUps.filter(entry => entry.dropped === undefined && entry.archivedAt === undefined).map(entry => entryMarkdown(entry, undefined, words)),
-    recommendation: `**${words.recommendation}** (${item.recommendation.option}): ${withoutHeadings(item.recommendation.reason)}`,
+    recommendation: labelledMarkdown(`**${words.recommendation}** (${item.recommendation.option}):`, withoutHeadings(item.recommendation.reason)),
   }
 }
 

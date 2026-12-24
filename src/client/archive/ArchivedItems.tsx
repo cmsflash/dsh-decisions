@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactEle
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { decisionMarkdown, joined, withoutHeadings } from '../../host/markdown.ts'
+import { decisionMarkdown, joined } from '../../host/markdown.ts'
 import type {
   ArchivedDecisionRecord, ArchivedItemRecord, ArchivedQaFamilyRecord, DecisionItemId,
 } from '../../host/types.ts'
@@ -11,7 +11,7 @@ import type { ArchiveListState, ArchiveScope } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
 import { markerText } from '../decisions/AnswerMarker.tsx'
 import { standingAnswer } from '../decisions/marker-state.ts'
-import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope, labelledMarkdown, presentedEntryAnswer } from '../shared/ItemMarkdown.tsx'
+import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { ArchivedFollowUps } from './ArchivedFollowUps.tsx'
 import { focusRestoredHeading } from '../shared/archive-focus.ts'
@@ -71,7 +71,7 @@ function DecisionBody({ record, label, t, labels }: {
       {withImages(record.followUps) ? (
         <>
           <ItemMarkdown labels={labels} headed text={joined([
-            written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
+            written.heading, written.comment, written.context, written.options, written.drafts,
             written.followUpsLabel,
           ])} />
           {written.followUps.map((entry) => {
@@ -79,16 +79,16 @@ function DecisionBody({ record, label, t, labels }: {
             return (
               <EntryText key={entry.index} question={entry.question} images={source.images} answerImages={source.answerImages}
                 sessionId={record.sessionId} labels={labels}
-                answer={answered.has(entry.index) ? presentedEntryAnswer(entry, source) : undefined} />
+                answer={answered.has(entry.index) ? entry.answer : undefined} />
             )
           })}
           <ItemMarkdown labels={labels} text={written.recommendation} />
         </>
       ) : (
         <ItemMarkdown labels={labels} headed text={joined([
-          written.heading, written.comment, labelledMarkdown(words.context, withoutHeadings(record.context)), written.options, written.drafts,
+          written.heading, written.comment, written.context, written.options, written.drafts,
           written.followUps.length === 0 ? undefined : written.followUpsLabel,
-          ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? presentedEntryAnswer(entry, record.followUps.find(source => source.index === entry.index)!) : undefined]),
+          ...written.followUps.flatMap(entry => [entry.question, answered.has(entry.index) ? entry.answer : undefined]),
           written.recommendation,
         ])} />
       )}

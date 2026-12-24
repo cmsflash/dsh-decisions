@@ -336,3 +336,20 @@ it('keeps unsent follow-up drafts across view unmounts and clears them after sen
   bench(ready(thread(item)))
   expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow up on Q1…' }).value).toBe('')
 })
+
+it('renders a Q&A answer that starts with a table instead of stitching it onto the A. header', () => {
+  const table = '| Column | Result |\n| --- | --- |\n| Alpha | Pass |'
+  bench(ready(thread(qaFamily(1, {
+    entries: [
+      qaEntry(0, { answer: table }),
+      qaEntry(1, { question: 'And without outer pipes?', answer: 'Col A | Col B\n--- | ---\n1 | 2' }),
+    ],
+  }))))
+  const family = document.querySelector('[data-qa="Q1"]')!
+  const tables = [...family.querySelectorAll('table')]
+  expect(tables).toHaveLength(2)
+  expect([...tables[0]!.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['Column', 'Result'])
+  expect([...tables[0]!.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['Alpha', 'Pass'])
+  expect([...tables[1]!.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['Col A', 'Col B'])
+  expect([...tables[1]!.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['1', '2'])
+})
