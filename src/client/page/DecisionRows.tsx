@@ -16,6 +16,7 @@ import css from './page.module.css'
 import { openAge } from './model.ts'
 import { EMPTY_THREAD_BODIES, pageMarkdownLabels, type PageItemFace } from './shared.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { ReadAloudButton } from '../shared/read-aloud.tsx'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import { captureCollapseOrigin, playCollapseMotion, type CollapseMotionOrigin } from './collapse-motion.ts'
 
@@ -96,6 +97,9 @@ export function ExpandedDecision(props: ExpandedDecisionProps): ReactElement {
     content = (
       <>
         <div className={css.archivedNotice}>{props.t('page.archivedAnswer')}</div>
+        <div className={css.archivedItemControls}>
+          <ReadAloudButton sessionId={record.sessionId} itemId={record.id} label={summary.label} />
+        </div>
         {withImages(record.followUps) ? (
           <>
             <ItemMarkdown labels={labels} headed text={joined([
@@ -262,6 +266,7 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
     } finally {
       setArchivePending(false)
     }
+    props.requests.readAloud?.stopItem(summary.sessionId, summary.id)
     setRemoved(true)
     return true
   }

@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '../../host/remote-contribution.ts'
 import type { ArchiveSource, DecisionsActions } from '../contract.ts'
 import { createImageSupport } from './images.ts'
+import { createReadAloudSupport } from './read-aloud.ts'
 
 /**
  * Bind the view actions to the `decisions` Remote.
@@ -15,6 +16,7 @@ export function createActions(ctx: Context, archives: Pick<ArchiveSource, 'suppo
   const remote = ctx.remote.decisions
   return {
     images: createImageSupport(ctx),
+    readAloud: createReadAloudSupport(ctx),
     get archiveSupported() { return archives.supported },
     archive: request => remote.archive(request),
     archiveEntry: request => remote.archiveEntry(request),

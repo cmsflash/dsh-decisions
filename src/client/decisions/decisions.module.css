@@ -125,13 +125,20 @@
   min-width: 0;
 }
 
-/* Floated, so the heading wraps before the control instead of running under it. */
-.item[data-archivable] > [data-archive-control] {
+/* Floated cluster, so the heading wraps before the controls instead of running under them. */
+.itemControls {
   position: relative;
   z-index: 1;
   float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-top: 2px;
   margin-left: 8px;
+}
+
+.itemControls:empty {
+  display: none;
 }
 
 .item[data-archivable] h2 {
@@ -155,12 +162,19 @@
   clear: right;
 }
 
-/* Floated, so the follow-up question wraps before the control instead of running under it. */
-.followUpWithControl > [data-archive-entry-control] {
+/* Floated cluster, so the follow-up question wraps before the controls instead of running under them. */
+.entryControls {
   position: relative;
   z-index: 1;
   float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: 8px;
+}
+
+.entryControls:empty {
+  display: none;
 }
 
 /* The bordered list of option rows under the "Options." label, with the text box as its last row. */
@@ -324,12 +338,12 @@
 }
 
 @media (pointer: coarse) {
-  .item[data-archivable] > [data-archive-control] {
+  .itemControls {
     margin-top: -8px;
     margin-bottom: -8px;
   }
 
-  .followUpWithControl > [data-archive-entry-control] {
+  .entryControls {
     margin-top: -10px;
     margin-bottom: -10px;
   }

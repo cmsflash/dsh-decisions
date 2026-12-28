@@ -20,6 +20,7 @@ import { hasArchivedItems } from '../archive/state.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { ImagesProvider } from '../shared/images.tsx'
+import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 
 /** What the page area injects into its root panel. */
 export interface DecisionsPageInjected {
@@ -101,6 +102,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const titleOf = (sessionId: SessionId): string => pageThreadTitle(sessions, sessionId)
   return (
     <ImagesProvider support={props.requests.images} t={t}>
+      <ReadAloudProvider support={props.requests.readAloud} t={t}>
       <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
         <header className={css.pageHeader} data-page-header="">
           <div className={css.pageHeaderInner}>
@@ -172,6 +174,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
           </div>
         </div>
       </section>
+      </ReadAloudProvider>
     </ImagesProvider>
   )
 }

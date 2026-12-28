@@ -121,7 +121,21 @@
   clear: right;
 }
 
-/* Floated, so the first question line wraps before the control instead of running under it. */
+/* Floated, so the first question line wraps before the controls instead of running under them. */
+.qaEntryControls {
+  position: relative;
+  z-index: 1;
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.qaEntryControls:empty {
+  display: none;
+}
+
 .qaEntryWithControl > [data-archive-control],
 .qaEntryWithControl > [data-archive-entry-control] {
   position: relative;
@@ -131,6 +145,7 @@
 }
 
 @media (pointer: coarse) {
+  .qaEntryControls,
   .qaEntryWithControl > [data-archive-control],
   .qaEntryWithControl > [data-archive-entry-control] {
     margin-top: -10px;

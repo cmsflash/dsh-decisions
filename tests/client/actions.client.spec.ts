@@ -20,7 +20,7 @@ it('sends each request to its Remote method and returns the result as given', as
     if (typeof action !== 'function') throw new Error(`no action ${name}`)
     return await Reflect.apply(action, actions, [request])
   }
-  expect(Object.keys(actions)).toEqual(['images', 'archiveSupported', ...methods])
+  expect(Object.keys(actions)).toEqual(['images', 'readAloud', 'archiveSupported', ...methods])
   expect(actions.archiveSupported).toBe(false)
   onTestFinished(archives.start())
   await vi.waitFor(() => { expect(actions.archiveSupported).toBe(true) })

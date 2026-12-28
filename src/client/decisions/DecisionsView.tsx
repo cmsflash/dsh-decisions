@@ -10,6 +10,7 @@ import type {
   AreaDeps, ArchiveListState, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps,
 } from '../contract.ts'
 import { ImagesProvider } from '../shared/images.tsx'
+import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { listedOpenDecisions } from '../data/catalog.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
@@ -164,6 +165,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   }
   return (
     <ImagesProvider support={requests.images} t={t}>
+      <ReadAloudProvider support={requests.readAloud} t={t}>
       <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
         <div ref={archiveFocus.root} className={css.root} data-decisions-view="">
           <div className={css.scroll}>
@@ -182,6 +184,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
           </div>
         </div>
       </ItemMarkdownScope>
+      </ReadAloudProvider>
     </ImagesProvider>
   )
 }

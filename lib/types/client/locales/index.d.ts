@@ -135,6 +135,12 @@ declare const en: {
     'images.failed': string;
     'images.loadFailed': string;
     'images.unreadable': string;
+} & {
+    'readAloud.play': string;
+    'readAloud.pause': string;
+    'readAloud.resume': string;
+    'readAloud.loading': string;
+    'readAloud.failed': string;
 };
 /** Every key of the namespace. */
 export type DecisionsKey = keyof typeof en;

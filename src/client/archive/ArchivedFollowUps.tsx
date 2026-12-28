@@ -8,6 +8,7 @@ import { formatTime } from '../decisions/format.ts'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { archiveRootOf } from '../shared/ArchiveButton.tsx'
 import { EntryText } from '../shared/images.tsx'
+import { ReadAloudButton } from '../shared/read-aloud.tsx'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { decisionWords, qaWords } from '../shared/words.ts'
 import css from './archive.module.css'
@@ -72,6 +73,11 @@ function ArchivedFollowUpRow({ item, entry, label, t, labels, restoring, error, 
       {error !== null && <div className={css.notice} role="alert">{archiveFailureMessage(t, error, entryLabel, 'restore')}</div>}
       {expanded && (
         <div className={css.expanded}>
+          {entry.answer !== undefined && (
+            <div className={css.itemControls}>
+              <ReadAloudButton sessionId={item.sessionId} itemId={item.id} entryIndex={entry.index} label={entryLabel} />
+            </div>
+          )}
           <EntryText question={written.question} images={entry.images} answerImages={entry.answerImages}
             sessionId={item.sessionId} labels={labels}
             answer={hasAnswer ? written.answer : undefined} />

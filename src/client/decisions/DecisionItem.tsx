@@ -10,6 +10,7 @@ import { usePersistedDraft } from '../shared/drafts.ts'
 import { swallowClicks } from '../shared/swallowClicks.ts'
 import { useHeldTop } from '../shared/useHeldTop.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { ReadAloudButton, useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { decisionWords } from '../shared/words.ts'
 import { AnswerMarker } from './AnswerMarker.tsx'
@@ -108,6 +109,10 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   useEffect(() => () => { cancelSwallow.current() }, [])
   const notice = ui.notice !== null && <div className={css.notice} role="alert">{ui.notice === 'archive-failed' ? archiveFailureMessage(t, ui.noticeText, ui.noticeLabel ?? label, 'archive') : ui.noticeText ?? t(NOTICE_KEY[ui.notice])}</div>
   const archivable = props.requests.archiveSupported && props.threadArchived !== true
+  const readAloud = useReadAloudSupport()
+  const stopSpeech = (): void => {
+    readAloud?.stopItem(item.sessionId, item.id, item.followUps.map(entry => entry.index))
+  }
   const archivingIndex = ui.pending?.startsWith('archiveFollowUp:') ? Number(ui.pending.slice('archiveFollowUp:'.length)) : undefined
   const shell = (state: string, children: ReactNode): ReactElement => (
     <article ref={article} className={css.item} data-decision={label} data-item-id={item.id} data-state={state}
@@ -129,17 +134,21 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
   }
   return shell('open', (
     <>
-      {props.requests.archiveSupported && props.threadArchived !== true && (
-        <ArchiveButton itemId={item.id} label={label} t={t} pending={ui.pending === 'archive'}
-          onArchive={async () => {
-            const archived = await operations.archive()
-            if (archived) {
-              setArchived(true)
-              props.onRemoved?.()
-            }
-            return archived
-          }} onEmpty={props.onEmptyArchive} />
-      )}
+      <div className={css.itemControls} data-item-controls="">
+        <ReadAloudButton sessionId={item.sessionId} itemId={item.id} label={label} />
+        {props.requests.archiveSupported && props.threadArchived !== true && (
+          <ArchiveButton itemId={item.id} label={label} t={t} pending={ui.pending === 'archive'}
+            onArchive={async () => {
+              const archived = await operations.archive()
+              if (archived) {
+                stopSpeech()
+                setArchived(true)
+                props.onRemoved?.()
+              }
+              return archived
+            }} onEmpty={props.onEmptyArchive} />
+        )}
+      </div>
       <ItemMarkdown text={joined([
         markdown.heading,
         markdown.comment,
@@ -157,11 +166,13 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
         imagesKey={`decision.option.${item.id}.images`}
         onOption={(letter) => {
           sent()
+          stopSpeech()
           collapseReveal?.start(article.current as HTMLElement, { kind: 'option', letter })
           void operations.answerOption(letter).then((recorded) => { if (!recorded) collapseReveal?.cancel() })
         }}
         onText={async (text, images) => {
           sent()
+          stopSpeech()
           collapseReveal?.start(article.current as HTMLElement, { kind: 'text' })
           const recorded = await operations.answerText(text, images)
           if (recorded) setOptionDraft('')
@@ -179,7 +190,11 @@ export function DecisionItem(props: DecisionItemProps): ReactElement | null {
         }}
         archive={archivable ? {
           pendingIndex: archivingIndex,
-          onArchive: operations.archiveFollowUp,
+          onArchive: async (entryIndex, entryLabel) => {
+            const archived = await operations.archiveFollowUp(entryIndex, entryLabel)
+            if (archived) readAloud?.stopEntry(item.sessionId, item.id, entryIndex)
+            return archived
+          },
           onRestore: operations.restoreFollowUp,
         } : undefined} />
       <ItemMarkdown text={markdown.recommendation} labels={labels} />

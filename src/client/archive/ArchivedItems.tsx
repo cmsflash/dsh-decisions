@@ -20,6 +20,7 @@ import { archiveRootOf } from '../shared/ArchiveButton.tsx'
 import { archiveFailureMessage } from '../shared/archive-failure.ts'
 import { answeredEntries, decisionWords } from '../shared/words.ts'
 import { EntryText, ImageStrip, withImages } from '../shared/images.tsx'
+import { ReadAloudButton } from '../shared/read-aloud.tsx'
 import css from './archive.module.css'
 import { EMPTY } from './state.ts'
 
@@ -68,6 +69,9 @@ function DecisionBody({ record, label, t, labels }: {
   const answer = record.state === 'answered' ? standingAnswer(record) : undefined
   return (
     <>
+      <div className={css.itemControls}>
+        <ReadAloudButton sessionId={record.sessionId} itemId={record.id} label={label} />
+      </div>
       {withImages(record.followUps) ? (
         <>
           <ItemMarkdown labels={labels} headed text={joined([

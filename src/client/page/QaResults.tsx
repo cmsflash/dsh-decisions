@@ -49,6 +49,7 @@ function QaFamilyResult({ item, label, face }: {
     } finally {
       setPending(false)
     }
+    face.requests.readAloud?.stopItem(current.sessionId, current.id, current.entries.map(entry => entry.index))
     setRemoved(true)
     return true
   }

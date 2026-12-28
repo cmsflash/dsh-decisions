@@ -7,6 +7,7 @@ import type { AttachedImage, DecisionRecord } from '../../host/types.ts'
 import { ArchivedFollowUps, type RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
+import { ReadAloudButton } from '../shared/read-aloud.tsx'
 import { ItemMarkdown } from '../shared/ItemMarkdown.tsx'
 import { EntryText } from '../shared/images.tsx'
 import { shouldShowWaitingStatus, WaitingStatus } from '../shared/WaitingStatus.tsx'
@@ -63,14 +64,20 @@ export function FollowUps(props: FollowUpsProps): ReactElement {
         const entryLabel = `${label}.${entry.index}`
         const source = item.followUps.find(candidate => candidate.index === entry.index)!
         const hasAnswer = answered.has(entry.index)
+        const speakable = source.answer !== undefined
         return (
-          <div key={entry.index} className={archive !== undefined ? css.followUpWithControl : css.followUp}
+          <div key={entry.index} className={archive !== undefined || speakable ? css.followUpWithControl : css.followUp}
             data-follow-up={entry.index} data-follow-up-item={`${item.id}:${entry.index}`}>
-            {archive !== undefined && (
-              <ArchiveButton itemId={item.id} entryIndex={entry.index} label={entryLabel} t={t}
-                pending={archive.pendingIndex === entry.index}
-                onArchive={() => archive.onArchive(entry.index, entryLabel)}
-                onEmpty={focus.focusArchive} />
+            {(archive !== undefined || speakable) && (
+              <div className={css.entryControls}>
+                {speakable && <ReadAloudButton sessionId={item.sessionId} itemId={item.id} entryIndex={entry.index} label={entryLabel} />}
+                {archive !== undefined && (
+                  <ArchiveButton itemId={item.id} entryIndex={entry.index} label={entryLabel} t={t}
+                    pending={archive.pendingIndex === entry.index}
+                    onArchive={() => archive.onArchive(entry.index, entryLabel)}
+                    onEmpty={focus.focusArchive} />
+                )}
+              </div>
             )}
             <EntryText question={entry.question} sessionId={item.sessionId} labels={props.labels}
               images={source.images} answerImages={source.answerImages}

@@ -15,6 +15,7 @@ import type {
   QuestionResult, ThreadSummary, ThreadView,
 } from '../host/types.ts'
 import type { ImageSupport } from './data/images.ts'
+import type { ReadAloudSupport } from './data/read-aloud.ts'
 
 /** Ids of the two conversation views. */
 export type DecisionsViewId = 'decisions' | 'qa'
@@ -105,6 +106,8 @@ export interface ArchiveSource {
 export interface DecisionsActions {
   /** Attaching and showing images; absent where the views run without the application's services. */
   readonly images?: ImageSupport | undefined
+  /** Optional read-aloud client bridge; absent when `@dsh-external/dsh-read-aloud` is not mounted. */
+  readonly readAloud?: ReadAloudSupport | undefined
   /** Whether the current connection supports live archive controls and opt-in item reads. */
   readonly archiveSupported: boolean
   archive(request: ArchiveRequest): Promise<RemoteResult<ArchivedItemRecord>>

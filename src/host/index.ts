@@ -21,6 +21,7 @@ import { decisionsDomain } from './spec.ts'
 import { DecisionStore } from './store.ts'
 import { threadView } from './summary.ts'
 import { nowInstant } from './time.ts'
+import { registerDecisionsReadAloud } from './read-aloud.ts'
 import { registerTools } from './tools/index.ts'
 import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
@@ -102,6 +103,7 @@ export class Decisions extends TypertRemoteService {
       ctx: this.ctx, store, skill: this.config.skill, timeZone: this.timeZone,
       userSpokeSince: (agent, since) => userSpokeSince(this.ctx, agent, since),
     })
+    registerDecisionsReadAloud(this.ctx, store)
     this.delivery = delivery
   }
 
