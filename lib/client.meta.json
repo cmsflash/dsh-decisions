@@ -446,7 +446,7 @@
       "format": "esm"
     },
     "src/client/shared/archive-focus.ts": {
-      "bytes": 5068,
+      "bytes": 5188,
       "imports": [
         {
           "path": "react",
@@ -461,7 +461,7 @@
       "imports": []
     },
     "src/client/shared/ArchiveButton.tsx": {
-      "bytes": 4833,
+      "bytes": 4830,
       "imports": [
         {
           "path": "react",
@@ -2043,7 +2043,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 185300
+      "bytes": 185297
     },
     "lib/client.js": {
       "imports": [
@@ -2502,7 +2502,7 @@
           "bytesInOutput": 5196
         },
         "src/client/shared/ArchiveButton.tsx": {
-          "bytesInOutput": 3305
+          "bytesInOutput": 3300
         },
         "src/client/shared/useHeldTop.ts": {
           "bytesInOutput": 2830
@@ -2511,7 +2511,7 @@
           "bytesInOutput": 692
         },
         "src/client/shared/archive-focus.ts": {
-          "bytesInOutput": 3115
+          "bytesInOutput": 3131
         },
         "src/client/shared/ArchiveButton.module.css": {
           "bytesInOutput": 134
@@ -2661,7 +2661,7 @@
           "bytesInOutput": 1330
         }
       },
-      "bytes": 362466
+      "bytes": 362477
     }
   }
 }

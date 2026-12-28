@@ -31,13 +31,14 @@ export function focusRestoredHeading(itemId: DecisionItemId): boolean {
 /**
  * Focus the heading of one live follow-up entry without adding a tab stop.
  * @param entry - the follow-up container.
+ * @param options - prevent focus scrolling when the caller keeps the viewport in place.
  * @returns whether a question heading existed and received focus.
  */
-export function focusEntryHeading(entry: HTMLElement): boolean {
+export function focusEntryHeading(entry: HTMLElement, options?: FocusOptions): boolean {
   const heading = entry.querySelector<HTMLElement>('strong')
   if (heading === null) return false
   heading.tabIndex = -1
-  heading.focus()
+  heading.focus(options)
   return document.activeElement === heading
 }
 

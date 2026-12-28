@@ -213,6 +213,34 @@ it.each([true, false])('keeps focus outside an archived row when the next contro
   expect(onEmpty).not.toHaveBeenCalled()
 })
 
+it('focuses the preceding item or follow-up without scrolling when archiving the last one', async () => {
+  const onArchive = vi.fn(async () => true)
+  const onEmpty = vi.fn()
+  render(<div data-qa-view="">
+    <article data-item-id={qaFamily(1).id}><h2>Q1</h2><ArchiveButton itemId={qaFamily(1).id} label="Q1" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></article>
+    <article data-item-id={qaFamily(2).id}><h2>Q2</h2><ArchiveButton itemId={qaFamily(2).id} label="Q2" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></article>
+    <article data-item-id={qaFamily(3).id}><h2>Q3</h2><ArchiveButton itemId={qaFamily(3).id} label="Q3" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></article>
+  </div>)
+  const prevHeading = screen.getByRole('heading', { name: 'Q2' })
+  const itemFocus = vi.spyOn(prevHeading, 'focus')
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q3' }))
+  await vi.waitFor(() => { expect(document.activeElement).toBe(prevHeading) })
+  expect(itemFocus).toHaveBeenCalledWith({ preventScroll: true })
+  cleanup()
+
+  render(<article data-item-id={qaFamily(1).id}>
+    <section data-qa-entry="Q1.1"><strong>Q1.1</strong><ArchiveButton itemId={qaFamily(1).id} entryIndex={1} label="Q1.1" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></section>
+    <section data-qa-entry="Q1.2"><strong>Q1.2</strong><ArchiveButton itemId={qaFamily(1).id} entryIndex={2} label="Q1.2" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></section>
+    <section data-qa-entry="Q1.3"><strong>Q1.3</strong><ArchiveButton itemId={qaFamily(1).id} entryIndex={3} label="Q1.3" t={t} pending={false} onArchive={onArchive} onEmpty={onEmpty} /></section>
+  </article>)
+  const prevEntry = screen.getByText('Q1.2')
+  const entryFocus = vi.spyOn(prevEntry, 'focus')
+  fireEvent.click(screen.getByRole('button', { name: 'Archive Q1.3' }))
+  await vi.waitFor(() => { expect(document.activeElement).toBe(prevEntry) })
+  expect(entryFocus).toHaveBeenCalledWith({ preventScroll: true })
+  expect(onEmpty).not.toHaveBeenCalled()
+})
+
 it.each(['decision', 'qa'] as const)('omits archive content for unsupported or absent hooks in the %s view and global page', kind => {
   const b = viewBench(kind)
   const props = { ...b.props, useArchive: undefined }

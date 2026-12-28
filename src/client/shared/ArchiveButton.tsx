@@ -30,7 +30,7 @@ function nextControl(button: HTMLElement, root: HTMLElement, selector: string): 
   const controls = [...root.querySelectorAll<HTMLElement>(selector)]
   const current = controls.indexOf(button)
   if (current === -1) return undefined
-  return [...controls.slice(current + 1), ...controls.slice(0, current)].find(control => control !== button)
+  return controls[current + 1] ?? controls[current - 1]
 }
 
 /**
@@ -71,9 +71,9 @@ export function ArchiveButton(props: ArchiveButtonProps): ReactElement {
       if (control.isConnected) afterRemoval.current = align
       else align()
     } else if (isEntry) {
-      focusEntryHeading(next.closest<HTMLElement>('[data-follow-up], [data-qa-entry]') ?? next)
+      focusEntryHeading(next.closest<HTMLElement>('[data-follow-up], [data-qa-entry]') ?? next, { preventScroll: true })
     } else {
-      focusItemHeading(next.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? next)
+      focusItemHeading(next.closest<HTMLElement>('[data-item-id], [data-page-item]') ?? next, { preventScroll: true })
     }
   }
   return (

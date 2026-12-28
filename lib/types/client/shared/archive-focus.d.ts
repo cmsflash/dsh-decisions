@@ -16,9 +16,10 @@ export declare function focusRestoredHeading(itemId: DecisionItemId): boolean;
 /**
  * Focus the heading of one live follow-up entry without adding a tab stop.
  * @param entry - the follow-up container.
+ * @param options - prevent focus scrolling when the caller keeps the viewport in place.
  * @returns whether a question heading existed and received focus.
  */
-export declare function focusEntryHeading(entry: HTMLElement): boolean;
+export declare function focusEntryHeading(entry: HTMLElement, options?: FocusOptions): boolean;
 /**
  * Focus a restored follow-up once its live entry exists.
  * @param itemId - owning item id.

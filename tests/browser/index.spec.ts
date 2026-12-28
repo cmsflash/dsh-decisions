@@ -1348,6 +1348,35 @@ describe('Decisions browser suite', () => {
     }
   })
 
+  it('keeps the Q&A view from jumping to the top when archiving the last question', async () => {
+    await seeded({ questions: [
+      importedQuestion(1, 'First question?', 'First answer. '.repeat(300)),
+      importedQuestion(2, 'Second question?', 'Second answer. '.repeat(300)),
+      importedQuestion(3, 'Third question?', 'Third answer. '.repeat(300)),
+      importedQuestion(4, 'Last question?', 'Short tail.'),
+    ] })
+    const page = fixture.page
+    await fixture.openTab('Q&A')
+    const scrollTopOf = () => page.evaluate(() => {
+      const target = document.querySelector<HTMLElement>('[data-qa-view]')
+      let total = 0
+      for (let el = target?.querySelector<HTMLElement>('[data-qa]')?.parentElement ?? null; el !== null; el = el.parentElement) {
+        total += el.scrollTop
+      }
+      return total
+    })
+    const archive4 = page.getByRole('button', { name: 'Archive Q4', exact: true })
+    await archive4.evaluate(button => button.scrollIntoView({ block: 'center' }))
+    const before = await scrollTopOf()
+    const lastHeight = await page.locator('[data-qa="Q4"]').evaluate(el => el.getBoundingClientRect().height)
+    expect(before).toBeGreaterThan(500)
+    await archive4.click()
+    await archive4.waitFor({ state: 'detached' })
+    const after = await scrollTopOf()
+    expect(after).toBeGreaterThan(before - lastHeight - 80)
+    await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[data-qa]')?.getAttribute('data-qa'))).toBe('Q3')
+  })
+
   it('drops a question family, finds it in Q&A archive and restores it by number', async () => {
     const { sessionId } = await seeded({ questions: [importedQuestion(1, 'Drop this family?')] })
     const page = fixture.page
