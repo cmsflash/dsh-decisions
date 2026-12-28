@@ -15,6 +15,11 @@ export interface ReadAloudHostService {
         readonly sessionId: SessionId;
         readonly key: string;
     }, signal: AbortSignal) => Promise<SpokenContent | undefined>) => () => void;
+    pregenerateSource?: (request: {
+        readonly sessionId: SessionId;
+        readonly source: string;
+        readonly key: string;
+    }) => void;
 }
 /**
  * Resolve spoken Markdown for one decision core or one answered follow-up / Q&A entry.
@@ -27,9 +32,10 @@ export declare function resolveDecisionSpeech(store: Pick<DecisionStore, 'item' 
     readonly key: string;
 }): SpokenContent | undefined;
 /**
- * Optionally register the `'decisions'` reading source whenever `@dsh-external/dsh-read-aloud` provides `ctx.readAloud`.
+ * Optionally register the `'decisions'` reading source whenever `@dsh-external/dsh-read-aloud` provides `ctx.readAloud`,
+ * and pre-generate audio for newly raised/rewritten open decisions and answered follow-ups/Q&As.
  * @param ctx - Host plugin context.
  * @param store - the opened decision store.
  */
-export declare function registerDecisionsReadAloud(ctx: Context, store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread'>): void;
+export declare function registerDecisionsReadAloud(ctx: Context, store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread' | 'onChange'>): void;
 //# sourceMappingURL=read-aloud.d.ts.map

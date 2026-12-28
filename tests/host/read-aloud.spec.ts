@@ -123,3 +123,84 @@ it('optionally registers the decisions source on ctx.readAloud and disposes clea
   expect(disposed).toHaveBeenCalledTimes(1)
   await ctx.fiber.dispose()
 })
+
+it('triggers pregenerateSource on open decision raises/rewrites and answered follow-ups/Q&As, skipping closed, unanswered, dropped, archived, and log items', async () => {
+  const { store } = await openStore()
+  const ctx = new Context()
+  const pregenerateSource = vi.fn()
+  const registerSource = vi.fn(() => vi.fn())
+  registerDecisionsReadAloud(ctx, store)
+  ctx.provide('readAloud' as never, { registerSource, pregenerateSource } satisfies ReadAloudHostService)
+  await new Promise(resolve => setTimeout(resolve, 0))
+
+  // Raising an open decision triggers :core pregeneration.
+  const decision = await store.raiseDecision(one, content({ title: 'Ship Voxtral?' }), {})
+  expect(pregenerateSource).toHaveBeenCalledWith({
+    sessionId: one, source: READ_ALOUD_SOURCE, key: `${decision.id}:core`,
+  })
+  pregenerateSource.mockClear()
+
+  // Rewriting an open decision triggers :core again.
+  await store.rewriteDecision(decision.id, { title: 'Ship Voxtral 3.1?' }, {})
+  expect(pregenerateSource).toHaveBeenCalledWith({
+    sessionId: one, source: READ_ALOUD_SOURCE, key: `${decision.id}:core`,
+  })
+  pregenerateSource.mockClear()
+
+  // Unanswered follow-up does not pregenerate that follow-up entry; answering it does.
+  await store.addFollowUp(decision.id, { question: 'Why Voxtral?', askedIn: 'view', askedAt: START })
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${decision.id}:entry:1` }))
+  pregenerateSource.mockClear()
+
+  await store.answerEntry(decision.id, 1, { answer: 'Number two on Speech Arena.' })
+  expect(pregenerateSource).toHaveBeenCalledWith({
+    sessionId: one, source: READ_ALOUD_SOURCE, key: `${decision.id}:entry:1`,
+  })
+  pregenerateSource.mockClear()
+
+  // Archiving a decision follow-up excludes it from pregeneration.
+  await store.archiveEntry(decision.id, 1)
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${decision.id}:entry:1` }))
+  pregenerateSource.mockClear()
+
+  // Answering the decision stops :core pregeneration while keeping live item in store.
+  await store.recordAnswer(decision.id, { words: 'A', options: ['A'], givenIn: 'view', at: START })
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${decision.id}:core` }))
+  pregenerateSource.mockClear()
+
+  // Q&A asked with an answer pregenerates entry:0; unanswered follow-up does not; answered follow-up does.
+  const qa = await store.askQuestion(one, { question: 'Cost?', askedIn: 'chat', askedAt: START, answer: '$13 per million.' })
+  expect(pregenerateSource).toHaveBeenCalledWith({
+    sessionId: one, source: READ_ALOUD_SOURCE, key: `${qa.id}:entry:0`,
+  })
+  pregenerateSource.mockClear()
+
+  await store.addFollowUp(qa.id, { question: 'Opus?', askedIn: 'view', askedAt: START })
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${qa.id}:entry:1` }))
+  pregenerateSource.mockClear()
+
+  await store.answerEntry(qa.id, 1, { answer: 'Yes.' })
+  expect(pregenerateSource).toHaveBeenCalledWith({
+    sessionId: one, source: READ_ALOUD_SOURCE, key: `${qa.id}:entry:1`,
+  })
+  pregenerateSource.mockClear()
+
+  // Dropping a follow-up excludes it from pregeneration; archiving entry:0's answer excludes entry:0.
+  await store.drop(qa.id, 'user', 1, { words: 'Drop Q1.1', at: START })
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${qa.id}:entry:1` }))
+  pregenerateSource.mockClear()
+
+  await store.archiveEntry(qa.id, 0, qa.entries[0]!.answeredAt)
+  expect(pregenerateSource).not.toHaveBeenCalledWith(expect.objectContaining({ key: `${qa.id}:entry:0` }))
+  pregenerateSource.mockClear()
+
+  // Log entries and whole-item archives do not pregenerate.
+  await store.log(one, { entryKind: 'call', title: 'Logged', text: 'Done.', at: START })
+  await store.archive(decision.id)
+  expect(pregenerateSource).not.toHaveBeenCalled()
+
+  // Disposing unsubscribes from store.onChange.
+  await ctx.fiber.dispose()
+  await store.raiseDecision(one, content({ title: 'After dispose' }), {})
+  expect(pregenerateSource).not.toHaveBeenCalled()
+})

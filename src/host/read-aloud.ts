@@ -2,8 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { draftReplies, withoutHeadings } from './markdown.ts'
-import type { DecisionStore } from './store.ts'
-import type { DecisionItemId, DecisionRecord, QaEntry, QaFamilyRecord } from './types.ts'
+import type { DecisionStore, StoreChange } from './store.ts'
+import type { DecisionItemId, DecisionRecord, ItemRecord, QaEntry, QaFamilyRecord } from './types.ts'
 
 /** Source name registered on `ctx.readAloud`. */
 export const READ_ALOUD_SOURCE = 'decisions'
@@ -20,6 +20,9 @@ export interface ReadAloudHostService {
     name: string,
     resolver: (request: { readonly sessionId: SessionId; readonly key: string }, signal: AbortSignal) => Promise<SpokenContent | undefined>,
   ) => () => void
+  pregenerateSource?: (
+    request: { readonly sessionId: SessionId; readonly source: string; readonly key: string },
+  ) => void
 }
 
 const KEY_PATTERN = /^([^:]+):(core|entry:(\d+))$/u
@@ -90,22 +93,48 @@ export function resolveDecisionSpeech(
   return undefined
 }
 
+function pregenerableKeysOf(item: ItemRecord): readonly string[] {
+  if (item.kind === 'log') return []
+  const keys: string[] = []
+  if (item.kind === 'decision' && item.state === 'open') keys.push(`${item.id}:core`)
+  const entries = item.kind === 'decision' ? item.followUps : item.entries
+  for (const entry of entries) {
+    if (entry.answer !== undefined && entry.dropped === undefined && entry.archivedAt === undefined) {
+      keys.push(`${item.id}:entry:${entry.index}`)
+    }
+  }
+  return keys
+}
+
 /**
- * Optionally register the `'decisions'` reading source whenever `@dsh-external/dsh-read-aloud` provides `ctx.readAloud`.
+ * Optionally register the `'decisions'` reading source whenever `@dsh-external/dsh-read-aloud` provides `ctx.readAloud`,
+ * and pre-generate audio for newly raised/rewritten open decisions and answered follow-ups/Q&As.
  * @param ctx - Host plugin context.
  * @param store - the opened decision store.
  */
 export function registerDecisionsReadAloud(
   ctx: Context,
-  store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread'>,
+  store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread' | 'onChange'>,
 ): void {
   ctx.inject(['readAloud' as never], (scope: Context) => {
     const readAloud = scope.get('readAloud' as never) as ReadAloudHostService | undefined
     const register = readAloud?.registerSource
     if (typeof register !== 'function') return
-    scope.effect(
-      () => register.call(readAloud, READ_ALOUD_SOURCE, async request => resolveDecisionSpeech(store, request)),
-      'decisions: read-aloud source',
-    )
+    const pregenerate = readAloud?.pregenerateSource
+    scope.effect(() => {
+      const unregister = register.call(readAloud, READ_ALOUD_SOURCE, async request => resolveDecisionSpeech(store, request))
+      const unsubscribe = typeof pregenerate === 'function'
+        ? store.onChange((change: StoreChange) => {
+            if (change.item === undefined) return
+            for (const key of pregenerableKeysOf(change.item)) {
+              pregenerate.call(readAloud, { sessionId: change.item.sessionId, source: READ_ALOUD_SOURCE, key })
+            }
+          })
+        : undefined
+      return () => {
+        unsubscribe?.()
+        unregister()
+      }
+    }, 'decisions: read-aloud source')
   })
 }
