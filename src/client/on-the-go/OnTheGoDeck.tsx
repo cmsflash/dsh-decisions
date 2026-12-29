@@ -178,21 +178,19 @@ function PlayControl({
   if (variant === 'orb') {
     return (
       <div className={dimmed ? `${css.orbStage} ${css.dimmed}` : css.orbStage}>
-        <div className={css.orbCluster}>
-          <button
-            type="button"
-            className={status === 'playing' ? `${css.playOrb} ${css.playOrbPlaying}` : css.playOrb}
-            disabled={unavailable}
-            aria-label={label}
-            aria-pressed={status === 'playing'}
-            data-otg-play={preview ? undefined : 'orb'}
-            tabIndex={preview ? -1 : undefined}
-            onClick={toggle}
-          >
-            <span className={css.iconXl}>{icon}</span>
-          </button>
-          {cornerAction}
-        </div>
+        {cornerAction}
+        <button
+          type="button"
+          className={status === 'playing' ? `${css.playOrb} ${css.playOrbPlaying}` : css.playOrb}
+          disabled={unavailable}
+          aria-label={label}
+          aria-pressed={status === 'playing'}
+          data-otg-play={preview ? undefined : 'orb'}
+          tabIndex={preview ? -1 : undefined}
+          onClick={toggle}
+        >
+          <span className={css.iconXl}>{icon}</span>
+        </button>
         <span className={css.orbLabel}>{label}</span>
       </div>
     )
