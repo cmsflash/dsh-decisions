@@ -9,6 +9,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   AreaDeps, ArchiveListState, CatalogState, DecisionsActions, ExtensionEntry, ThreadBodiesState, ViewExtensionProps,
 } from '../contract.ts'
+import { DictationProvider } from '../shared/dictation.tsx'
 import { ImagesProvider } from '../shared/images.tsx'
 import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
@@ -166,6 +167,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
   return (
     <ImagesProvider support={requests.images} t={t}>
       <ReadAloudProvider support={requests.readAloud} t={t}>
+      <DictationProvider transcribe={requests.transcribe} t={t}>
       <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
         <div ref={archiveFocus.root} className={css.root} data-decisions-view="">
           <div className={css.scroll}>
@@ -184,6 +186,7 @@ export function DecisionsView(props: DecisionsViewProps): ReactElement {
           </div>
         </div>
       </ItemMarkdownScope>
+      </DictationProvider>
       </ReadAloudProvider>
     </ImagesProvider>
   )

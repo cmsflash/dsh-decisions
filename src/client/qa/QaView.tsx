@@ -8,6 +8,7 @@ import type { ItemRecord, QaFamilyRecord } from '../../host/types.ts'
 import type { ThreadBodiesState } from '../contract.ts'
 import { formatTime } from '../decisions/format.ts'
 import type { DecisionsViewInjected } from '../decisions/DecisionsView.tsx'
+import { DictationProvider } from '../shared/dictation.tsx'
 import { ImagesProvider } from '../shared/images.tsx'
 import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 import { ItemDocument, ItemMarkdown, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
@@ -134,6 +135,7 @@ export function QaView(props: QaViewProps): ReactElement {
   return (
     <ImagesProvider support={requests.images} t={t}>
       <ReadAloudProvider support={requests.readAloud} t={t}>
+      <DictationProvider transcribe={requests.transcribe} t={t}>
       <ItemMarkdownScope openFile={props.openFile} openExternalLink={props.openExternalLink}>
         <div ref={archiveFocus.root} className={css.root} data-qa-view="">
           <div className={css.scroll}>
@@ -146,6 +148,7 @@ export function QaView(props: QaViewProps): ReactElement {
           </div>
         </div>
       </ItemMarkdownScope>
+      </DictationProvider>
       </ReadAloudProvider>
     </ImagesProvider>
   )

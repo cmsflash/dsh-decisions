@@ -2,6 +2,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { AttachedImage } from '../../host/types.ts'
+import { useInlineDictation } from './dictation.tsx'
 import { usePersistedDraft } from './drafts.ts'
 import { useImageInput } from './images.tsx'
 import css from './InlineInput.module.css'
@@ -34,8 +35,9 @@ export function InlineInput(props: {
   const [text, setText] = usePersistedDraft(props.draftKey)
   const images = useImageInput(`${props.draftKey}.images`, props.sessionId)
   const [pending, setPending] = useState(false)
-  const blocked = pending || images.blocking || (text.trim() === '' && images.images.length === 0)
   const area = useRef<HTMLTextAreaElement>(null)
+  const dictation = useInlineDictation({ area, value: text, onChange: setText, disabled: pending })
+  const blocked = pending || images.blocking || dictation.blocking || (text.trim() === '' && images.images.length === 0)
   useAutoGrow(area, text)
   const send = (): void => {
     if (blocked) return
@@ -61,11 +63,13 @@ export function InlineInput(props: {
         aria-label={props.placeholder} disabled={pending} {...images.areaProps}
         onChange={(event) => { setText(event.target.value) }} onKeyDown={onKeyDown} />
       {images.button}
+      {dictation.button}
       <button type="button" className={css.send} aria-label={props.sendLabel} disabled={blocked} onClick={send}>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
           <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      {dictation.notice}
     </div>
   )
 }

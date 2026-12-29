@@ -36,7 +36,13 @@ it('disables and re-enables the client plugin, removing and returning its views,
   ctx.provide('layout', {} as never)
   ctx.provide('sidebarRight', {} as never)
   await ctx.plugin({ apply: installRenderer }).await()
-  ctx.slots.register({ name: 'root', children: { 'conversation.view': { kind: 'list', scope: 'root' } } } as never, () => null)
+  ctx.slots.register({
+    name: 'root',
+    children: {
+      'conversation.view': { kind: 'list', scope: 'root' },
+      'conversation.input.activity': { kind: 'single', scope: 'root' },
+    },
+  } as never, () => null)
   const appliedAt = new Set<string>()
 
   const dispose = await ctx.plugin({ inject, apply: clientApply })
@@ -46,11 +52,14 @@ it('disables and re-enables the client plugin, removing and returning its views,
   appliedAt.add(ctx.slots.entries('conversation.view')[1]?.options.id ?? '')
   appliedAt.add(ctx.slots.entries('conversation.view')[2]?.options.id ?? '')
   expect(appliedAt).toEqual(new Set(['decisions', 'qa', 'on-the-go']))
+  expect(ctx.slots.entries('conversation.input.activity')).toHaveLength(1)
+  expect(ctx.slots.entries('conversation.input.activity')[0]?.inject?.()).toBeDefined()
   expect(modes.map(mode => mode.id)).toEqual(['decisions-qa'])
   const catalog = ctx.locale.bind('decisions')('qa.liveCount', { count: 0 })
   expect(catalog).toBe('Live questions: 0')
   await dispose.dispose()
   expect(ctx.slots.entries('conversation.view')).toEqual([])
+  expect(ctx.slots.entries('conversation.input.activity')).toEqual([])
   expect(ctx.locale.bind('decisions')('qa.liveCount', { count: 0 })).toBe('qa.liveCount')
   expect(releases.map(mode => mode.id)).toEqual(['decisions-qa'])
   expect(unmount).toHaveBeenCalledOnce()

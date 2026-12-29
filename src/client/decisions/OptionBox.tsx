@@ -4,6 +4,7 @@ import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { AttachedImage } from '../../host/types.ts'
 import boxCss from '../shared/InlineInput.module.css'
+import { useInlineDictation } from '../shared/dictation.tsx'
 import { useImageInput } from '../shared/images.tsx'
 import { useAutoGrow } from '../shared/useAutoGrow.ts'
 
@@ -40,9 +41,10 @@ export interface OptionBoxProps {
 export function OptionBox(props: OptionBoxProps): ReactElement {
   const text = props.value.trim()
   const images = useImageInput(props.imagesKey, props.sessionId)
-  const sending = props.sending === true
-  const blocked = props.busy || images.blocking || (text === '' && images.images.length === 0)
   const area = useRef<HTMLTextAreaElement>(null)
+  const dictation = useInlineDictation({ area, value: props.value, onChange: props.onChange, disabled: props.busy })
+  const sending = props.sending === true
+  const blocked = props.busy || images.blocking || dictation.blocking || (text === '' && images.images.length === 0)
   useAutoGrow(area, props.value)
   return (
     <form className={boxCss.box} data-box={props.box} data-sending={sending ? 'true' : undefined}
@@ -63,6 +65,7 @@ export function OptionBox(props: OptionBoxProps): ReactElement {
           event.currentTarget.form?.requestSubmit()
         }} />
       {images.button}
+      {dictation.button}
       <button type="submit" className={boxCss.send} aria-label={props.sendLabel} disabled={blocked}>
         {sending && props.box === 'answer'
           ? <IconLoadingOutlineRegular className={boxCss.spinner} />
@@ -72,6 +75,7 @@ export function OptionBox(props: OptionBoxProps): ReactElement {
             </svg>
           )}
       </button>
+      {dictation.notice}
     </form>
   )
 }

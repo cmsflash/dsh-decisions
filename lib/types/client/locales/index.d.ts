@@ -203,6 +203,17 @@ declare const en: {
     'otg.globalModeLabel': string;
     'otg.globalDecisions': string;
     'otg.globalQa': string;
+} & {
+    'dictate.start': string;
+    'dictate.stop': string;
+    'dictate.cancel': string;
+    'dictate.dismiss': string;
+    'dictate.retry': string;
+    'dictate.insert': string;
+    'dictate.noMic': string;
+    'dictate.emptySpeech': string;
+    'dictate.failed': string;
+    'dictate.conflict': string;
 };
 /** Every key of the namespace. */
 export type DecisionsKey = keyof typeof en;

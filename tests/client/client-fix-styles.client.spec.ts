@@ -49,8 +49,10 @@ it('finds the stylesheets of every area', () => {
     'client/decisions/decisions.module.css', 'client/on-the-go/on-the-go.module.css',
     'client/page/page.module.css', 'client/qa/qa.module.css',
     'client/shared/ArchiveButton.module.css',
+    'client/shared/ComposerVoiceInput.module.css',
     'client/shared/InlineInput.module.css', 'client/shared/ItemMarkdown.module.css',
     'client/shared/ReadAloudButton.module.css', 'client/shared/WaitingStatus.module.css',
+    'client/shared/dictation.module.css',
     'client/shared/images.module.css',
   ])
   expect(sheets.every(sheet => sheet.rules.length > 0)).toBe(true)

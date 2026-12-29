@@ -5,11 +5,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { VIEW_ORDER, type AreaMount } from '../contract.ts'
+import { ComposerVoiceInput, type ComposerVoiceInputInjected } from '../shared/ComposerVoiceInput.tsx'
 import { createOpenFile } from '../shared/openFile.ts'
 import { OnTheGoView, type OnTheGoViewInjected } from './OnTheGoView.tsx'
 
 /**
- * Register the thread-level On the Go conversation view tab for the plugin lifetime.
+ * Register the thread-level On the Go conversation view tab and composer dictation activity for the plugin lifetime.
  * @param ctx - plugin context.
  * @param deps - shared data sources and actions.
  */
@@ -32,4 +33,11 @@ export const mountOnTheGoArea: AreaMount = (ctx, deps) => {
       requests: deps.actions,
     }),
   }, OnTheGoView))
+  const voiceInjected: ComposerVoiceInputInjected = { transcribe: deps.actions.transcribe! }
+  ctx.slots.inject('conversation.input.activity', () => ctx.slots.register({
+    name: 'conversation.input.activity',
+    priority: 100,
+    locale: 'decisions',
+    inject: () => voiceInjected,
+  }, ComposerVoiceInput))
 }

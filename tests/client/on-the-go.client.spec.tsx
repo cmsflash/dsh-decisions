@@ -784,12 +784,13 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       extensions: {} as never,
       openItem: vi.fn(),
     })
-    expect(registered).toHaveLength(1)
+    expect(registered).toHaveLength(2)
     expect(registered[0]!.label()).toBe('On the Go')
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     registered[0]!.inject(SID).openExternalLink('https://example.com')
     expect(openSpy).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer')
     openSpy.mockRestore()
+    expect(registered[1]!.inject(SID)).toBeDefined()
   })
 
   it('covers swipe navigation, PlayControl statuses, custom/follow-up dictation, archived & error states, and GlobalOnTheGo loading/empty', async () => {

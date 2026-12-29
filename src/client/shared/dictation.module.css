@@ -1,0 +1,87 @@
+/* Inline voice dictation button and error notice inside OptionBox and InlineInput. */
+.micButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: none;
+  color: var(--dsw-alias-label-secondary);
+  cursor: pointer;
+}
+
+.micButton:hover:not(:disabled) {
+  color: var(--dsw-alias-label-primary);
+}
+
+.micButton:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: default;
+}
+
+.micButton:focus-visible,
+.dismiss:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.spinner {
+  display: block;
+  width: 15px;
+  height: 15px;
+  animation: dictate-spin 1s linear infinite;
+}
+
+@keyframes dictate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.error {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0 6px;
+  color: var(--dsw-alias-state-error-primary);
+  font: var(--dsw-font-xs-13);
+}
+
+.dismiss {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .micButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dismiss {
+    width: 32px;
+    height: 32px;
+  }
+}

@@ -22,6 +22,7 @@ import { hasArchivedItems } from '../archive/state.ts'
 import { quietThreads } from '../on-the-go/model.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
+import { DictationProvider } from '../shared/dictation.tsx'
 import { ImagesProvider } from '../shared/images.tsx'
 import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 
@@ -114,6 +115,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   return (
     <ImagesProvider support={props.requests.images} t={t}>
       <ReadAloudProvider support={props.requests.readAloud} t={t}>
+      <DictationProvider transcribe={props.requests.transcribe} t={t}>
       <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="" data-page-view={view}>
         <header className={css.pageHeader} data-page-header="">
           <div className={css.pageHeaderInner}>
@@ -201,6 +203,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
           </div>
         </div>
       </section>
+      </DictationProvider>
       </ReadAloudProvider>
     </ImagesProvider>
   )
