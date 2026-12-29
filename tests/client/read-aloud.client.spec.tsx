@@ -135,6 +135,48 @@ it('stays hidden when readAloudClient is absent or incompatible, and appears/dis
   await ctx.fiber.dispose()
 })
 
+it('pauseAll delegates to readAloudClient.pauseAll when present and falls back to toggleSource for older clients', async () => {
+  const ctx = new Context()
+  const support = createReadAloudSupport(ctx)
+  // No client yet: no-op
+  support.pauseAll?.(SID)
+
+  const pauseAllSpy = vi.fn()
+  const fakeNew = fakeReadAloudClient()
+  ctx.provide('readAloudClient' as never, { ...fakeNew.client, pauseAll: pauseAllSpy })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  support.pauseAll?.(SID)
+  expect(pauseAllSpy).toHaveBeenCalledOnce()
+  await ctx.fiber.dispose()
+
+  // Fallback client without pauseAll: toggles active decisions source when playing or loading, ignores idle/other/missing sessionId
+  const ctxOld = new Context()
+  const supportOld = createReadAloudSupport(ctxOld)
+  const fakeOld = fakeReadAloudClient()
+  ctxOld.provide('readAloudClient' as never, fakeOld.client)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  supportOld.pauseAll?.()
+  expect(fakeOld.toggleSource).not.toHaveBeenCalled()
+  supportOld.pauseAll?.(SID)
+  expect(fakeOld.toggleSource).not.toHaveBeenCalled()
+
+  const dKey = decisionReadAloudKey(decision(1).id)
+  fakeOld.publish({ activeMessageId: fakeOld.client.sourceKey(READ_ALOUD_SOURCE, dKey), status: 'playing', truncated: false })
+  supportOld.pauseAll?.(SID)
+  expect(fakeOld.toggleSource).toHaveBeenCalledWith(SID, READ_ALOUD_SOURCE, dKey)
+
+  fakeOld.toggleSource.mockClear()
+  fakeOld.publish({ activeMessageId: fakeOld.client.sourceKey(READ_ALOUD_SOURCE, dKey), status: 'loading', truncated: false })
+  supportOld.pauseAll?.(SID)
+  expect(fakeOld.toggleSource).toHaveBeenCalledWith(SID, READ_ALOUD_SOURCE, dKey)
+
+  fakeOld.toggleSource.mockClear()
+  fakeOld.publish({ activeMessageId: 'assistant-msg-1', status: 'playing', truncated: false })
+  supportOld.pauseAll?.(SID)
+  expect(fakeOld.toggleSource).not.toHaveBeenCalled()
+  await ctxOld.fiber.dispose()
+})
+
 it('stops playback reactively when catalog items resolve/drop/archive or thread body entries drop/archive', async () => {
   const stopItem = vi.fn()
   const stopEntry = vi.fn()

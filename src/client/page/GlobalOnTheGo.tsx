@@ -30,13 +30,36 @@ function BodyCollector({ sessionId, face, onBody }: {
   return null
 }
 
+type GlobalOnTheGoMode = 'decisions' | 'qa'
+const GLOBAL_OTG_MODE_STORAGE_KEY = 'dsh.decisions.otg.mode.v1'
+
+function readGlobalOtgMode(): GlobalOnTheGoMode {
+  try {
+    return sessionStorage.getItem(GLOBAL_OTG_MODE_STORAGE_KEY) === 'qa' ? 'qa' : 'decisions'
+  } catch {
+    return 'decisions'
+  }
+}
+
+function writeGlobalOtgMode(next: GlobalOnTheGoMode): void {
+  try {
+    sessionStorage.setItem(GLOBAL_OTG_MODE_STORAGE_KEY, next)
+  } catch {
+    // Storage refusal only drops cross-reload mode persistence; in-memory state stays updated.
+  }
+}
+
 /** Render Global On the Go with the giant Decisions / Q&A top toggle (D3: A). */
 export function GlobalOnTheGo({
   decisionSessionIds, qaSessionIds, decisionCount, qaCount, titleOf, face,
 }: GlobalOnTheGoProps): ReactElement {
   const { t } = face
-  const [mode, setMode] = useState<'decisions' | 'qa'>('decisions')
+  const [mode, setMode] = useState<GlobalOnTheGoMode>(readGlobalOtgMode)
   const [views, setViews] = useState<ReadonlyMap<SessionId, ThreadView>>(() => new Map())
+  const selectMode = (next: GlobalOnTheGoMode): void => {
+    setMode(next)
+    writeGlobalOtgMode(next)
+  }
 
   const activeSessionIds = mode === 'decisions' ? decisionSessionIds : qaSessionIds
 
@@ -72,7 +95,7 @@ export function GlobalOnTheGo({
           className={mode === 'decisions' ? `${css.modeBtn} ${css.modeBtnActive}` : css.modeBtn}
           aria-pressed={mode === 'decisions'}
           data-otg-mode="decisions"
-          onClick={() => { setMode('decisions') }}
+          onClick={() => { selectMode('decisions') }}
         >
           <span>{t('otg.globalDecisions')}</span>
           <span className={css.modeCount}>{decisionCount}</span>
@@ -82,7 +105,7 @@ export function GlobalOnTheGo({
           className={mode === 'qa' ? `${css.modeBtn} ${css.modeBtnActive}` : css.modeBtn}
           aria-pressed={mode === 'qa'}
           data-otg-mode="qa"
-          onClick={() => { setMode('qa') }}
+          onClick={() => { selectMode('qa') }}
         >
           <span>{t('otg.globalQa')}</span>
           <span className={css.modeCount}>{qaCount}</span>

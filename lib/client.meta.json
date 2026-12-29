@@ -116,7 +116,7 @@
       "format": "esm"
     },
     "src/client/data/read-aloud.ts": {
-      "bytes": 7029,
+      "bytes": 7720,
       "imports": [],
       "format": "esm"
     },
@@ -242,12 +242,47 @@
       "imports": [],
       "format": "esm"
     },
+    "src/client/shared/ReadAloudButton.module.css": {
+      "bytes": 1469,
+      "imports": []
+    },
+    "src/client/shared/read-aloud.tsx": {
+      "bytes": 5875,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/data/read-aloud.ts",
+          "kind": "import-statement",
+          "original": "../data/read-aloud.ts"
+        },
+        {
+          "path": "src/client/shared/ReadAloudButton.module.css",
+          "kind": "import-statement",
+          "original": "./ReadAloudButton.module.css"
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/shared/dictation.module.css": {
       "bytes": 1558,
       "imports": []
     },
     "src/client/shared/dictation.tsx": {
-      "bytes": 14800,
+      "bytes": 14927,
       "imports": [
         {
           "path": "react",
@@ -263,6 +298,11 @@
           "path": "src/client/on-the-go/recorder.ts",
           "kind": "import-statement",
           "original": "../on-the-go/recorder.ts"
+        },
+        {
+          "path": "src/client/shared/read-aloud.tsx",
+          "kind": "import-statement",
+          "original": "./read-aloud.tsx"
         },
         {
           "path": "src/client/shared/dictation.module.css",
@@ -369,41 +409,6 @@
           "path": "src/client/shared/images.module.css",
           "kind": "import-statement",
           "original": "./images.module.css"
-        },
-        {
-          "path": "react/jsx-runtime",
-          "kind": "import-statement",
-          "external": true
-        }
-      ],
-      "format": "esm"
-    },
-    "src/client/shared/ReadAloudButton.module.css": {
-      "bytes": 1469,
-      "imports": []
-    },
-    "src/client/shared/read-aloud.tsx": {
-      "bytes": 5875,
-      "imports": [
-        {
-          "path": "react",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "src/client/data/read-aloud.ts",
-          "kind": "import-statement",
-          "original": "../data/read-aloud.ts"
-        },
-        {
-          "path": "src/client/shared/ReadAloudButton.module.css",
-          "kind": "import-statement",
-          "original": "./ReadAloudButton.module.css"
         },
         {
           "path": "react/jsx-runtime",
@@ -1344,7 +1349,7 @@
       "imports": []
     },
     "src/client/shared/ComposerVoiceInput.tsx": {
-      "bytes": 5035,
+      "bytes": 5135,
       "imports": [
         {
           "path": "react",
@@ -1426,6 +1431,11 @@
       ],
       "format": "esm"
     },
+    "src/client/on-the-go/chime.ts": {
+      "bytes": 3322,
+      "imports": [],
+      "format": "esm"
+    },
     "src/client/on-the-go/icons.tsx": {
       "bytes": 3824,
       "imports": [
@@ -1447,7 +1457,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 60487,
+      "bytes": 61782,
       "imports": [
         {
           "path": "react",
@@ -1490,6 +1500,11 @@
           "original": "../shared/words.ts"
         },
         {
+          "path": "src/client/on-the-go/chime.ts",
+          "kind": "import-statement",
+          "original": "./chime.ts"
+        },
+        {
           "path": "src/client/on-the-go/icons.tsx",
           "kind": "import-statement",
           "original": "./icons.tsx"
@@ -1523,7 +1538,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoView.tsx": {
-      "bytes": 3063,
+      "bytes": 3200,
       "imports": [
         {
           "path": "react",
@@ -1564,7 +1579,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/mount.ts": {
-      "bytes": 1900,
+      "bytes": 1977,
       "imports": [
         {
           "path": "src/client/contract.ts",
@@ -1711,7 +1726,7 @@
       "format": "esm"
     },
     "src/client/page/GlobalOnTheGo.tsx": {
-      "bytes": 4380,
+      "bytes": 5048,
       "imports": [
         {
           "path": "react",
@@ -1855,7 +1870,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 12492,
+      "bytes": 13129,
       "imports": [
         {
           "path": "react",
@@ -2450,7 +2465,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 256360
+      "bytes": 259674
     },
     "lib/client.js": {
       "imports": [
@@ -2500,6 +2515,21 @@
           "external": true
         },
         {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "require-call",
           "external": true
@@ -2531,21 +2561,6 @@
         },
         {
           "path": "react/jsx-runtime",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react/jsx-runtime",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
           "kind": "require-call",
           "external": true
         },
@@ -2910,7 +2925,7 @@
           "bytesInOutput": 2360
         },
         "src/client/data/read-aloud.ts": {
-          "bytesInOutput": 3871
+          "bytesInOutput": 4485
         },
         "src/client/data/actions.ts": {
           "bytesInOutput": 1000
@@ -2952,10 +2967,16 @@
           "bytesInOutput": 6447
         },
         "src/client/shared/dictation.tsx": {
-          "bytesInOutput": 11671
+          "bytesInOutput": 11793
         },
         "src/client/on-the-go/recorder.ts": {
           "bytesInOutput": 3793
+        },
+        "src/client/shared/read-aloud.tsx": {
+          "bytesInOutput": 4369
+        },
+        "src/client/shared/ReadAloudButton.module.css": {
+          "bytesInOutput": 346
         },
         "src/client/shared/dictation.module.css": {
           "bytesInOutput": 200
@@ -2974,12 +2995,6 @@
         },
         "src/client/shared/images.module.css": {
           "bytesInOutput": 445
-        },
-        "src/client/shared/read-aloud.tsx": {
-          "bytesInOutput": 4391
-        },
-        "src/client/shared/ReadAloudButton.module.css": {
-          "bytesInOutput": 346
         },
         "src/client/archive/ArchivedItems.tsx": {
           "bytesInOutput": 12111
@@ -3105,13 +3120,13 @@
           "bytesInOutput": 626
         },
         "src/client/shared/ComposerVoiceInput.tsx": {
-          "bytesInOutput": 4374
+          "bytesInOutput": 4422
         },
         "src/client/shared/ComposerVoiceInput.module.css": {
           "bytesInOutput": 443
         },
         "src/client/on-the-go/OnTheGoView.tsx": {
-          "bytesInOutput": 1905
+          "bytesInOutput": 1935
         },
         "src/host/text-summary.ts": {
           "bytesInOutput": 474
@@ -3123,7 +3138,10 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 61060
+          "bytesInOutput": 61981
+        },
+        "src/client/on-the-go/chime.ts": {
+          "bytesInOutput": 1971
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 5320
@@ -3135,10 +3153,10 @@
           "bytesInOutput": 1836
         },
         "src/client/on-the-go/mount.ts": {
-          "bytesInOutput": 959
+          "bytesInOutput": 1046
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 11776
+          "bytesInOutput": 12274
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 13371
@@ -3153,7 +3171,7 @@
           "bytesInOutput": 7415
         },
         "src/client/page/GlobalOnTheGo.tsx": {
-          "bytesInOutput": 4321
+          "bytesInOutput": 4783
         },
         "src/client/page/QaResults.tsx": {
           "bytesInOutput": 6881
@@ -3204,7 +3222,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 529925
+      "bytes": 534690
     }
   }
 }

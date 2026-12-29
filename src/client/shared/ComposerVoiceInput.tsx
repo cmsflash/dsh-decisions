@@ -14,6 +14,7 @@ import css from './ComposerVoiceInput.module.css'
 export interface ComposerVoiceInputInjected {
   readonly transcribe: NonNullable<DecisionsActions['transcribe']>
   readonly startRecorder?: StartRecorder | undefined
+  readonly onStartDictation?: (() => void) | undefined
 }
 
 /** Props of {@link ComposerVoiceInput}. */
@@ -28,7 +29,7 @@ export type ComposerVoiceInputProps = Pick<
  * Expands the toolbar slot only to surface recoverable transcription or draft-conflict errors.
  */
 export function ComposerVoiceInput({
-  sessionId, inputActions, activeInputActions, composerModeId, locked, onActiveChange, transcribe, startRecorder, t,
+  sessionId, inputActions, activeInputActions, composerModeId, locked, onActiveChange, transcribe, startRecorder, onStartDictation, t,
 }: ComposerVoiceInputProps): ReactElement {
   const targetActions = activeInputActions ?? inputActions
   const targetRef = useRef(targetActions)
@@ -42,6 +43,7 @@ export function ComposerVoiceInput({
     startRecorder,
     resetKey: `${sessionId}:${composerModeId ?? ''}`,
     onStart: () => {
+      onStartDictation?.()
       setPending('')
       spanRef.current = targetRef.current.captureInsertion()
     },

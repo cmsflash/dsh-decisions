@@ -3,6 +3,7 @@ import { type ReactElement } from 'react';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { DecisionsActions } from '../contract.ts';
+import { type PlayDictationCue } from './chime.ts';
 import { type OnTheGoPage } from './model.ts';
 import { type StartRecorder } from './recorder.ts';
 /** Props of {@link OnTheGoDeck}. */
@@ -21,6 +22,7 @@ export interface OnTheGoDeckProps {
     }) => void) | undefined;
     readonly openExternalLink: (url: string) => void;
     readonly startRecorder?: StartRecorder | undefined;
+    readonly playCue?: PlayDictationCue | undefined;
 }
 /**
  * Render one unified On the Go topic page at a time with adaptive layout, animated swipe paging, read-aloud, and inline live-waveform dictation.

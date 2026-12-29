@@ -4,6 +4,7 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client';
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { CatalogState, DecisionsActions, ThreadBodiesState } from '../contract.ts';
+import type { PlayDictationCue } from './chime.ts';
 import type { StartRecorder } from './recorder.ts';
 /** What the On the Go area injects into one thread's tab. */
 export interface OnTheGoViewInjected {
@@ -17,6 +18,7 @@ export interface OnTheGoViewInjected {
     readonly openExternalLink: (url: string) => void;
     readonly requests: DecisionsActions;
     readonly startRecorder?: StartRecorder | undefined;
+    readonly playCue?: PlayDictationCue | undefined;
 }
 /** Full props of {@link OnTheGoView}. */
 export type OnTheGoViewProps = ConvViewProps & InjectFace<OnTheGoViewInjected> & PropsLocale<'decisions'>;

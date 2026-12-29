@@ -17,6 +17,7 @@ import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } fro
 import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
+import { createBrowserDictationCues, type DictationAudioCues, type DictationCueKind, type PlayDictationCue } from './chime.ts'
 import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
 import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
@@ -40,6 +41,7 @@ export interface OnTheGoDeckProps {
   readonly openFile?: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
   readonly openExternalLink: (url: string) => void
   readonly startRecorder?: StartRecorder | undefined
+  readonly playCue?: PlayDictationCue | undefined
 }
 
 type DictationKind = 'custom' | 'followUp' | 'chat' | 'ask'
@@ -124,8 +126,14 @@ interface ActiveGesture {
   readonly pointerId: number
   readonly startX: number
   readonly startY: number
+  readonly startControl: HTMLElement | null
   lock: 'pending' | 'horizontal' | 'vertical'
   readonly samples: SwipeSample[]
+}
+
+interface SuppressedClick {
+  readonly until: number
+  readonly control: HTMLElement | null
 }
 
 const NOOP_SUBSCRIBE = (): (() => void) => () => {}
@@ -136,6 +144,7 @@ const MAX_VELOCITY_SAMPLES = 8
 const LONG_PRESS_MS = 420
 const LONG_PRESS_CLICK_SUPPRESS_MS = 400
 const METER_INTERVAL_MS = 65
+const SWIPE_CLICK_SUPPRESS_MS = 400
 
 type OptionAudioStatus = 'loading' | 'playing' | 'paused'
 
@@ -847,17 +856,32 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const gestureRef = useRef<ActiveGesture | null>(null)
   const swipeRef = useRef<SwipeState>(swipe)
   const dismissalRef = useRef<DismissalState | null>(dismissal)
-  const suppressClickKeyRef = useRef<string | null>(null)
-  const suppressTimerRef = useRef<number | undefined>(undefined)
+  const suppressClickRef = useRef<SuppressedClick | null>(null)
   const snapTimerRef = useRef<number | null>(null)
   const resolveTimerRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
 
   const dictationRef = useRef<InlineDictation | null>(dictation)
   const recorderRef = useRef<ActiveRecorder | null>(null)
+  const cuesRef = useRef<DictationAudioCues | null>(null)
   const dictateGenRef = useRef(0)
   const dictateClockRef = useRef<number | undefined>(undefined)
   const dictateMeterRef = useRef<number | undefined>(undefined)
+
+  const primeCues = (): void => {
+    if (props.playCue !== undefined) return
+    cuesRef.current ??= createBrowserDictationCues()
+    cuesRef.current.prime()
+  }
+
+  const emitCue = (kind: DictationCueKind): void => {
+    if (props.playCue !== undefined) {
+      props.playCue(kind)
+      return
+    }
+    cuesRef.current ??= createBrowserDictationCues()
+    cuesRef.current.play(kind)
+  }
 
   const setSwipe = (next: SwipeState): void => {
     swipeRef.current = next
@@ -907,11 +931,12 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   useEffect(() => () => {
     clearTimers()
-    window.clearTimeout(suppressTimerRef.current)
     dictateGenRef.current += 1
     stopDictationTimers()
     recorderRef.current?.cancel()
     recorderRef.current = null
+    cuesRef.current?.dispose()
+    cuesRef.current = null
   }, [])
 
   const readAloudSupport = useReadAloudSupport()
@@ -1141,6 +1166,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     stopDictationTimers()
     recorderRef.current?.cancel()
     recorderRef.current = null
+    readAloudSupport?.pauseAll?.(activePage.sessionId)
+    primeCues()
     setError(null)
     setDictation({ target, page: activePage, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
     const startFn = props.startRecorder ?? startBrowserRecorder
@@ -1164,6 +1191,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         stopDictationTimers()
         setDictation(null)
         setError(t('otg.dictate.noMic'))
+        emitCue('error')
       },
     )
   }
@@ -1174,6 +1202,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     const gen = dictateGenRef.current
     recorderRef.current = null
     stopDictationTimers()
+    primeCues()
     setDictation({ ...current, phase: 'transcribing' })
     try {
       const clip = await active.stop()
@@ -1181,6 +1210,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (requests.transcribe === undefined) {
         setDictation(null)
         setError(t('otg.dictate.failed'))
+        emitCue('error')
         return
       }
       const result = await requests.transcribe({ audioBase64: clip.audioBase64, mimeType: clip.mimeType })
@@ -1188,23 +1218,31 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (!result.ok) {
         setDictation(null)
         setError(t('otg.dictate.failed'))
+        emitCue('error')
         return
       }
       const spoken = result.value.text.trim()
       if (spoken === '') {
         setDictation(null)
         setError(t('otg.dictate.emptySpeech'))
+        emitCue('error')
         return
       }
       setDictation({ ...current, phase: 'sending' })
       const sent = await submitDictation(current, spoken)
       setDictation(null)
-      if (!sent) setError(t('otg.sendFailed'))
+      if (!sent) {
+        setError(t('otg.sendFailed'))
+        emitCue('error')
+        return
+      }
+      emitCue('committed')
     } catch (error) {
       // Recorder stop failure or unexpected transport error surfaces as the localized retry notice.
       void error
       setDictation(null)
       setError(t('otg.dictate.failed'))
+      emitCue('error')
     }
   }
 
@@ -1227,17 +1265,19 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
-    suppressClickKeyRef.current = null
+    suppressClickRef.current = null
     if (pages.length < 2 || showPeek || dictation !== null || dismissal !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
       finishAnimation(swipeRef.current.targetDelta, clamped, swipeRef.current.targetKey)
       return
     }
+    const startControl = (event.target as Element).closest<HTMLElement>('button, a')
     gestureRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
+      startControl,
       lock: 'pending',
       samples: [{ x: event.clientX, t: event.timeStamp }],
     }
@@ -1253,7 +1293,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (axis === 'pending') return
       gesture.lock = axis
       if (axis === 'vertical') return
-      suppressClickKeyRef.current = activePage.key
+      suppressClickRef.current = { until: Number.POSITIVE_INFINITY, control: gesture.startControl }
       trySetPointerCapture(event.currentTarget, event.pointerId)
     }
     gesture.samples.push({ x: event.clientX, t: event.timeStamp })
@@ -1274,26 +1314,27 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     gestureRef.current = null
     if (gesture.lock !== 'horizontal') return
     tryReleasePointerCapture(event.currentTarget, event.pointerId)
-    window.clearTimeout(suppressTimerRef.current)
-    suppressTimerRef.current = window.setTimeout(() => {
-      suppressClickKeyRef.current = null
-      suppressTimerRef.current = undefined
-    }, 0)
+    suppressClickRef.current = { until: performance.now() + SWIPE_CLICK_SUPPRESS_MS, control: gesture.startControl }
+    if (pages.length < 2 || swipeRef.current.phase === 'idle') {
+      finishAnimation(0, clamped)
+      return
+    }
     const dx = event.clientX - gesture.startX
     const width = event.currentTarget.getBoundingClientRect().width
     const velocity = computeVelocity(gesture.samples)
     const targetDelta = cancelled
       ? 0
       : decideSwipeTarget(dx, velocity, width, clamped > 0, clamped < pages.length - 1)
-    const fallbackNeighbor = swipeRef.current.phase === 'idle' ? 0 : swipeRef.current.neighbor
-    startSnap(targetDelta, fallbackNeighbor, width)
+    startSnap(targetDelta, swipeRef.current.neighbor, width)
   }
 
   const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
-    if (suppressClickKeyRef.current !== activePage.key) return
-    suppressClickKeyRef.current = null
-    window.clearTimeout(suppressTimerRef.current)
-    suppressTimerRef.current = undefined
+    const suppressed = suppressClickRef.current
+    if (suppressed === null) return
+    suppressClickRef.current = null
+    if (performance.now() > suppressed.until) return
+    const sameControl = suppressed.control !== null && suppressed.control.contains(event.target as Node)
+    if (swipeRef.current.phase === 'idle' && !sameControl) return
     event.preventDefault()
     event.stopPropagation()
   }

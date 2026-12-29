@@ -9,6 +9,7 @@ import { ReadAloudProvider } from '../shared/read-aloud.tsx'
 import { threadOnTheGoPages } from './model.ts'
 import { OnTheGoDeck } from './OnTheGoDeck.tsx'
 import css from './on-the-go.module.css'
+import type { PlayDictationCue } from './chime.ts'
 import type { StartRecorder } from './recorder.ts'
 
 /** What the On the Go area injects into one thread's tab. */
@@ -21,6 +22,7 @@ export interface OnTheGoViewInjected {
   readonly openExternalLink: (url: string) => void
   readonly requests: DecisionsActions
   readonly startRecorder?: StartRecorder | undefined
+  readonly playCue?: PlayDictationCue | undefined
 }
 
 /** Full props of {@link OnTheGoView}. */
@@ -57,6 +59,7 @@ export function OnTheGoView(props: OnTheGoViewProps): ReactElement {
             openFile={props.openFile === undefined ? undefined : (_id, p, o) => { props.openFile!(p, o) }}
             openExternalLink={props.openExternalLink}
             startRecorder={props.startRecorder}
+            playCue={props.playCue}
           />
         )}
       </section>

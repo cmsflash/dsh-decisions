@@ -12,6 +12,7 @@ import { dictionaries } from '../../src/client/locales/index.ts'
 import { formatElapsed, quietThreads, shortOptionHint, threadOnTheGoPages } from '../../src/client/on-the-go/model.ts'
 import { mountOnTheGoArea } from '../../src/client/on-the-go/mount.ts'
 import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/OnTheGoView.tsx'
+import { createBrowserDictationCues } from '../../src/client/on-the-go/chime.ts'
 import { startBrowserRecorder, WAVE_BAR_COUNT, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
@@ -22,7 +23,10 @@ import { QuietThreads } from '../../src/client/page/QuietThreads.tsx'
 import { ReadAloudProvider } from '../../src/client/shared/read-aloud.tsx'
 import { itemId, SID } from './view-read-fixtures.client.ts'
 
-afterEach(() => { cleanup() })
+afterEach(() => {
+  cleanup()
+  sessionStorage.clear()
+})
 
 const AT = '2026-12-28T20:00:00.000Z'
 const SID2 = SessionId('session-two')
@@ -829,7 +833,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     render(<QuietThreads rows={[]} statuses={sel => sel(new Map() as never)} onOpen={vi.fn()} t={t} />)
     expect(screen.getByText(/Every active root thread/i)).toBeTruthy()
 
-    const registered: { label: () => string; inject: (id: SessionId) => { openExternalLink: (u: string) => void; openFile?: (p: string) => void } }[] = []
+    const pauseAll = vi.fn()
+    const registered: { label: () => string; inject: (id: SessionId) => { openExternalLink: (u: string) => void; openFile?: (p: string) => void; onStartDictation?: () => void } }[] = []
     const ctx = {
       locale: { bind: () => t },
       slots: {
@@ -842,7 +847,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       catalog: { state: createSnapshotStore({ status: 'ready', threads: new Map(), itemsBySession: new Map() }), start: () => () => {} },
       archives: {} as never,
       bodies: { of: () => createSnapshotStore({ status: 'ready', view: undefined }), refresh: vi.fn() },
-      actions: makeActions(),
+      actions: makeActions({ readAloud: { client: createSnapshotStore(undefined), stopItem: vi.fn(), stopEntry: vi.fn(), pauseAll } }),
       extensions: {} as never,
       openItem: vi.fn(),
     })
@@ -852,7 +857,10 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     registered[0]!.inject(SID).openExternalLink('https://example.com')
     expect(openSpy).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer')
     openSpy.mockRestore()
-    expect(registered[1]!.inject(SID)).toBeDefined()
+    const voice = registered[1]!.inject(SID)
+    expect(voice).toBeDefined()
+    voice.onStartDictation?.()
+    expect(pauseAll).toHaveBeenCalledOnce()
   })
 
   it('covers swipe navigation, PlayControl statuses, custom/follow-up dictation, archived & error states, and GlobalOnTheGo loading/empty', async () => {
@@ -2256,6 +2264,203 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
       rafSpy.mockRestore()
       vi.useRealTimers()
+    }
+  })
+
+  it('pauses read-aloud on dictation start, plays commit/error audio cues, suppresses delayed swipe clicks on threadJump, and persists DecisionsPage view/mode', async () => {
+    // 1. Web Audio cue player: absent AudioContext, working AudioContext (prime/resume/play/dispose), constructor error, schedule error
+    vi.stubGlobal('AudioContext', undefined)
+    const silentCues = createBrowserDictationCues()
+    silentCues.prime()
+    silentCues.play('committed')
+    silentCues.dispose()
+
+    const resume = vi.fn(() => Promise.reject(new Error('autoplay')))
+    const close = vi.fn(() => Promise.reject(new Error('close failed')))
+    const starts: number[] = []
+    class FakeAudioCtx {
+      state: AudioContextState = 'suspended'
+      currentTime = 1
+      destination = {}
+      resume = resume
+      close = close
+      createOscillator() {
+        return {
+          type: 'sine',
+          frequency: { setValueAtTime: vi.fn() },
+          connect: vi.fn(),
+          start: vi.fn((when: number) => { starts.push(when) }),
+          stop: vi.fn(),
+        }
+      }
+      createGain() {
+        return {
+          gain: {
+            setValueAtTime: vi.fn(),
+            linearRampToValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+        }
+      }
+    }
+    vi.stubGlobal('AudioContext', FakeAudioCtx)
+    const cues = createBrowserDictationCues()
+    cues.prime()
+    expect(resume).toHaveBeenCalledOnce()
+    cues.play('committed')
+    cues.play('error')
+    expect(starts).toHaveLength(4)
+    cues.dispose()
+    expect(close).toHaveBeenCalledOnce()
+
+    class ThrowingCtx {
+      constructor() { throw new Error('blocked') }
+    }
+    vi.stubGlobal('AudioContext', ThrowingCtx)
+    const failedCues = createBrowserDictationCues()
+    failedCues.prime()
+    failedCues.play('error')
+    failedCues.dispose()
+
+    class BrokenScheduleCtx {
+      state: AudioContextState = 'running'
+      currentTime = 0
+      destination = {}
+      close = vi.fn(() => Promise.resolve())
+      createOscillator() { throw new Error('broken') }
+    }
+    vi.stubGlobal('AudioContext', BrokenScheduleCtx)
+    const schedCues = createBrowserDictationCues()
+    schedCues.play('committed')
+    schedCues.dispose()
+    vi.unstubAllGlobals()
+
+    // 2. OTG startDictation pauses read-aloud and emits committed / error cues via playCue
+    const t = makeT()
+    const pauseAll = vi.fn()
+    const playCue = vi.fn()
+    const actions = makeActions({
+      readAloud: {
+        client: createSnapshotStore(undefined),
+        stopItem: vi.fn(),
+        stopEntry: vi.fn(),
+        pauseAll,
+      },
+    })
+    const items: ItemRecord[] = [decisionItem()]
+    const bodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items },
+    })
+    const fakeRec: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    }
+    const { unmount } = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRec}
+        playCue={playCue}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
+    expect(pauseAll).toHaveBeenCalledWith(SID)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(playCue).toHaveBeenCalledWith('committed') })
+    unmount()
+
+    // 3. Delayed synthetic click on threadJump after a horizontal swipe is suppressed even after reduced-motion settles to idle
+    const openItem = vi.fn()
+    const d1 = decisionItem()
+    const d2 = decisionItem({ id: itemId('dui_00000000000000000000000000000099'), number: 2, summary: 'Second decision?' })
+    const globalCatalog: CatalogState = {
+      status: 'ready',
+      threads: new Map([[SID, { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }]]),
+      itemsBySession: new Map([[SID, [
+        { kind: 'decision', id: d1.id, sessionId: SID, number: 1, label: 'D1', title: d1.title, state: 'open', move: 'user', urgency: 'now', raisedAt: AT, updatedAt: AT },
+        { kind: 'decision', id: d2.id, sessionId: SID, number: 2, label: 'D2', title: d2.title, state: 'open', move: 'user', urgency: 'now', raisedAt: AT, updatedAt: AT },
+      ]]]),
+    }
+    const globalBodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1, d2] },
+    })
+    const renderPage = () => render(
+      <DecisionsPage
+        {...PAGE_OWNER}
+        t={t}
+        requests={makeActions()}
+        refresh={vi.fn()}
+        openArchive={vi.fn()}
+        closeArchive={vi.fn()}
+        moreArchive={vi.fn()}
+        restoreArchive={vi.fn(async () => true)}
+        openItem={openItem}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel(globalCatalog)}
+        useBodies={((_id: string, sel: (s: ThreadBodiesState) => unknown) => sel(globalBodies.getSnapshot())) as never}
+        useArchive={((_k: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
+        useSessions={sel => sel({ ids: [SID], byId: { [SID]: { id: SID, title: 'My Thread', displayTitle: 'My Thread', updatedAt: 100 } } } as never)}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    const firstPage = renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'On the Go' }))
+    const jumpBtn = screen.getByRole('button', { name: /Open thread: My Thread/i })
+    fireEvent.pointerDown(jumpBtn, { pointerId: 30, pointerType: 'touch', button: 0, clientX: 200, clientY: 50 })
+    fireEvent.pointerMove(jumpBtn, { pointerId: 30, pointerType: 'touch', clientX: 225, clientY: 50 })
+    fireEvent.pointerUp(jumpBtn, { pointerId: 30, pointerType: 'touch', clientX: 225, clientY: 50 })
+    fireEvent.click(jumpBtn)
+    expect(openItem).not.toHaveBeenCalled()
+
+    // Once the suppression window expires, clicking threadJump works normally
+    const nowSpy = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    try {
+      fireEvent.pointerDown(jumpBtn, { pointerId: 31, pointerType: 'touch', button: 0, clientX: 200, clientY: 50 })
+      fireEvent.pointerMove(jumpBtn, { pointerId: 31, pointerType: 'touch', clientX: 225, clientY: 50 })
+      fireEvent.pointerUp(jumpBtn, { pointerId: 31, pointerType: 'touch', clientX: 225, clientY: 50 })
+      nowSpy.mockReturnValue(2000)
+      fireEvent.click(jumpBtn)
+      expect(openItem).toHaveBeenCalledExactlyOnceWith(SID)
+    } finally {
+      nowSpy.mockRestore()
+    }
+
+    // 4. DecisionsPage view and GlobalOnTheGo mode persist in sessionStorage across remounts (e.g. HMR reload)
+    fireEvent.click(screen.getByRole('button', { name: /Q&A/i }))
+    firstPage.unmount()
+    const remounted = renderPage()
+    expect(document.querySelector('[data-decisions-page]')?.getAttribute('data-page-view')).toBe('on-the-go')
+    expect(document.querySelector('[data-otg-mode="qa"]')?.getAttribute('aria-pressed')).toBe('true')
+    remounted.unmount()
+
+    // Storage failures fall back cleanly to defaults
+    const getItemSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied') })
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied') })
+    try {
+      const fallbackPage = renderPage()
+      expect(document.querySelector('[data-decisions-page]')?.getAttribute('data-page-view')).toBe('decisions')
+      fireEvent.click(screen.getByRole('tab', { name: 'On the Go' }))
+      fireEvent.click(screen.getByRole('button', { name: /Q&A/i }))
+      expect(document.querySelector('[data-otg-mode="qa"]')?.getAttribute('aria-pressed')).toBe('true')
+      fallbackPage.unmount()
+    } finally {
+      getItemSpy.mockRestore()
+      setItemSpy.mockRestore()
     }
   })
 })

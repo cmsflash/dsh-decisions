@@ -7,6 +7,7 @@ import { IconCloseOutlineRegular, IconLoadingOutlineRegular } from '@deepseek-ai
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DecisionsActions } from '../contract.ts'
 import { startBrowserRecorder, type ActiveRecorder, type StartRecorder } from '../on-the-go/recorder.ts'
+import { useReadAloudSupport } from './read-aloud.tsx'
 import css from './dictation.module.css'
 
 /** Phase of one dictation session. */
@@ -303,6 +304,7 @@ export function useInlineDictation(options: {
 }): InlineDictationResult {
   const { area, value, onChange, disabled } = options
   const context = useContext(DictationContext)
+  const readAloud = useReadAloudSupport()
   const valueRef = useRef(value)
   const onChangeRef = useRef(onChange)
   valueRef.current = value
@@ -319,6 +321,7 @@ export function useInlineDictation(options: {
     t: context?.t,
     startRecorder: context?.startRecorder,
     onStart: () => {
+      readAloud?.pauseAll?.()
       const node = area.current
       const end = valueRef.current.length
       const selection: TextareaSelection = node !== null && document.activeElement === node

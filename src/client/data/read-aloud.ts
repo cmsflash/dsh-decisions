@@ -25,6 +25,8 @@ export interface ReadAloudClientLink {
   sourceKey(source: string, key: string): string
   toggleSource(sessionId: string, source: string, key: string): void
   stopSource(sessionId: string, source: string, key: string): void
+  pauseAll?(): void
+  stopAll?(): void
 }
 
 /** Reactive read-aloud handle passed through view actions and `ReadAloudProvider`. */
@@ -32,6 +34,7 @@ export interface ReadAloudSupport {
   readonly client: ObservableSnapshot<ReadAloudClientLink | undefined>
   stopItem(sessionId: SessionId, itemId: DecisionItemId, entryIndices?: readonly number[]): void
   stopEntry(sessionId: SessionId, itemId: DecisionItemId, entryIndex: number): void
+  pauseAll?(sessionId?: SessionId): void
 }
 
 /** Encode one decision core or follow-up/Q&A entry key for the `'decisions'` read-aloud source. */
@@ -95,6 +98,20 @@ export function createReadAloudSupport(ctx: Context): ReadAloudSupport {
     },
     stopEntry(sessionId, itemId, entryIndex) {
       current?.stopSource(sessionId, READ_ALOUD_SOURCE, decisionReadAloudKey(itemId, entryIndex))
+    },
+    pauseAll(sessionId) {
+      if (current === undefined) return
+      if (typeof current.pauseAll === 'function') {
+        current.pauseAll()
+        return
+      }
+      if (sessionId === undefined) return
+      const view = current.state(sessionId).getSnapshot()
+      if (view.status !== 'playing' && view.status !== 'loading') return
+      const prefix = current.sourceKey(READ_ALOUD_SOURCE, '')
+      if (view.activeMessageId !== undefined && view.activeMessageId.startsWith(prefix)) {
+        current.toggleSource(sessionId, READ_ALOUD_SOURCE, view.activeMessageId.slice(prefix.length))
+      }
     },
   }
 }

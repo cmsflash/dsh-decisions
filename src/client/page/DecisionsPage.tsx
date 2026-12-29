@@ -49,6 +49,27 @@ export interface DecisionsPageInjected {
 /** Root and injected props of the global Decisions page. */
 export type DecisionsPageProps = PropsRuntime<'main'> & InjectFace<DecisionsPageInjected> & PropsLocale<'decisions'>
 
+type PageView = 'decisions' | 'qa' | 'on-the-go' | 'quiet'
+const PAGE_VIEW_STORAGE_KEY = 'dsh.decisions.page.view.v1'
+const PAGE_VIEWS: ReadonlySet<string> = new Set<PageView>(['decisions', 'qa', 'on-the-go', 'quiet'])
+
+function readPageView(): PageView {
+  try {
+    const saved = sessionStorage.getItem(PAGE_VIEW_STORAGE_KEY)
+    return saved !== null && PAGE_VIEWS.has(saved) ? saved as PageView : 'decisions'
+  } catch {
+    return 'decisions'
+  }
+}
+
+function writePageView(next: PageView): void {
+  try {
+    sessionStorage.setItem(PAGE_VIEW_STORAGE_KEY, next)
+  } catch {
+    // Storage refusal only drops cross-reload tab persistence; in-memory state stays updated.
+  }
+}
+
 function namedGroups(groups: readonly DecisionGroup[], sessions: SessionListState): DecisionGroup[] {
   return groups.map(group => ({
     ...group,
@@ -67,12 +88,13 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const catalog = props.useCatalog(state => state)
   const sessions = props.useSessions(state => state)
   const workspaces = props.useWorkspaces(state => state)
-  const [view, setView] = useState<'decisions' | 'qa' | 'on-the-go' | 'quiet'>('decisions')
+  const [view, setView] = useState<PageView>(readPageView)
   const [filter, setFilter] = useState<DecisionFilter>('waiting')
   const [qaQuery, setQaQuery] = usePersistedDraft('page.qa.query')
   const scrollRef = useRef<HTMLDivElement>(null)
-  const selectView = (next: 'decisions' | 'qa' | 'on-the-go' | 'quiet'): void => {
+  const selectView = (next: PageView): void => {
     setView(next)
+    writePageView(next)
     scrollRef.current!.scrollTop = 0
   }
   const archived = useMemo(() => new Set(workspaces.archivedSessionIds), [workspaces.archivedSessionIds])

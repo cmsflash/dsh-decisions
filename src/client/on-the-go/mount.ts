@@ -33,7 +33,10 @@ export const mountOnTheGoArea: AreaMount = (ctx, deps) => {
       requests: deps.actions,
     }),
   }, OnTheGoView))
-  const voiceInjected: ComposerVoiceInputInjected = { transcribe: deps.actions.transcribe! }
+  const voiceInjected: ComposerVoiceInputInjected = {
+    transcribe: deps.actions.transcribe!,
+    onStartDictation: () => { deps.actions.readAloud?.pauseAll?.() },
+  }
   ctx.slots.inject('conversation.input.activity', () => ctx.slots.register({
     name: 'conversation.input.activity',
     priority: 100,

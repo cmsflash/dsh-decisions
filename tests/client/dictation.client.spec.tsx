@@ -576,5 +576,16 @@ describe('ComposerVoiceInput', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel dictation' }).disabled).toBe(false)
     await act(async () => { rec11.resolveStart() })
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Stop and transcribe' }).disabled).toBe(false)
+
+    // Starting composer dictation invokes onStartDictation (which pauses active read-aloud)
+    const onStartDictation = vi.fn()
+    const rec12 = createControlledRecorder()
+    view.rerender(
+      <ComposerVoiceInput sessionId={SID} inputActions={chat.actions} locked={false} onActiveChange={onActiveChange}
+        transcribe={transcribe} startRecorder={rec12.startRecorder} onStartDictation={onStartDictation} t={t} />,
+    )
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Dictate' }))
+    expect(onStartDictation).toHaveBeenCalledOnce()
   })
 })
