@@ -16,7 +16,7 @@ import { createBrowserDictationCues } from '../../src/client/on-the-go/chime.ts'
 import { startBrowserRecorder, WAVE_BAR_COUNT, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
 import {
   classifyMove, computeVelocity, CONTINUOUS_PLAY_DELAY_MS, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
-  RESOLVE_CONFIRM_MS, RESOLVE_SLIDE_MS,
+  DISMISS_ENTER_MS, DISMISS_EXIT_MS,
 } from '../../src/client/on-the-go/swipe.ts'
 import { DecisionsPage, type DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
 import { QuietThreads } from '../../src/client/page/QuietThreads.tsx'
@@ -49,6 +49,11 @@ function fireTransformTransitionEnd(element: HTMLElement, propertyName = 'transf
   const event = new Event('transitionend', { bubbles: true })
   Object.defineProperty(event, 'propertyName', { value: propertyName })
   fireEvent(element, event)
+}
+
+function fireAnimationEnd(element: HTMLElement): void {
+  const type = typeof window.AnimationEvent === 'function' ? 'animationend' : 'webkitAnimationEnd'
+  fireEvent(element, new Event(type, { bubbles: true }))
 }
 
 const CONV_OWNER = {} as OnTheGoViewProps
@@ -2000,13 +2005,8 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
     }
   }
 
-  it('plays confirmation on the resolved decision then swipes in the next decision on transitionend', async () => {
+  it('fades non-chosen elements and lifts resolved decision upward, then slides in the next decision from the right on animationend', async () => {
     vi.useFakeTimers()
-    const rafCallbacks: FrameRequestCallback[] = []
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallbacks.push(cb)
-      return rafCallbacks.length
-    })
     try {
       const d1 = decisionItem({ number: 1, summary: 'First decision?' })
       const d2 = decisionItem({
@@ -2033,47 +2033,40 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       view.updateItems([d2])
       expect(screen.getByText('First decision?')).toBeTruthy()
 
-      // RPC succeeds -> enters confirming phase with green tile + checkmark pill
+      // RPC succeeds -> enters exiting phase: summary + chosen option stay visible, rest fades, slide exits upward
       await act(async () => {
         resolveAnswer({ ok: true, value: { outcome: 'recorded', answerId: 'dua_1' as never, item: d1 } })
         await Promise.resolve()
       })
-      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
-      expect(document.querySelector('[data-otg-option="A"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · A')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('exiting')
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('up')
+      expect(document.querySelector('[data-otg-slide-committing="true"]')).toBeTruthy()
+      expect(document.querySelector('[data-otg-option="A"]')?.getAttribute('data-otg-option-chosen')).toBe('true')
+      expect(document.querySelector('[data-otg-option="B"]')?.getAttribute('data-otg-option-chosen')).toBeNull()
       expect(screen.queryByRole('status')).toBeNull()
 
-      // After RESOLVE_CONFIRM_MS -> enters sliding phase with D2 mounted in next slot
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('sliding')
-      const nextSlide = document.querySelector('[data-otg-slide="next"]')!
-      expect(nextSlide.textContent).toContain('Second decision?')
-      expect(rafCallbacks).toHaveLength(1)
-
-      // Next animation frame starts the horizontal slide (-406px)
-      act(() => { rafCallbacks.shift()!(16) })
-      const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
-      expect(track.style.transform).toBe('translate3d(-406px, 0, 0)')
-
-      // transitionend finishes cleanly onto D2
-      fireTransformTransitionEnd(track)
+      // After DISMISS_EXIT_MS -> enters entering phase with D2 sliding in from the right into empty space
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('entering')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-enter-from')).toBe('right')
+      const enteringSlide = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringSlide.getAttribute('data-otg-enter-from')).toBe('right')
+      expect(enteringSlide.textContent).toContain('Second decision?')
+      // Child animationend is ignored; entering slide's own animationend settles onto D2
+      fireAnimationEnd(enteringSlide.firstElementChild as HTMLElement)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('entering')
+      fireAnimationEnd(enteringSlide)
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
       expect(document.querySelector('[data-otg-slide="active"]')?.textContent).toContain('Second decision?')
     } finally {
-      rafSpy.mockRestore()
       vi.useRealTimers()
     }
   })
 
-  it('swipes in Q&A, decision follow-ups, custom dictated resolutions, and empty state cleanly', async () => {
+  it('slides in next Q&A from right, previous item from left when resolving last item, custom option upward, and empty view when solo', async () => {
     vi.useFakeTimers()
-    const rafCallbacks: FrameRequestCallback[] = []
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallbacks.push(cb)
-      return rafCallbacks.length
-    })
     try {
-      // 1. Decision -> Q&A (finished by fallback timer when transitionend does not fire)
+      // 1. Decision -> Q&A from right (finished by fallback timer when animationend does not fire)
       const d1 = decisionItem({ number: 1, summary: 'Only decision?' })
       const q1 = qaItem()
       const actions = makeActions()
@@ -2083,17 +2076,17 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       fireEvent.click(screen.getByRole('button', { name: /B/ }))
       view.updateItems([q1])
       await act(async () => { await Promise.resolve() })
-      expect(document.querySelector('[data-otg-option="B"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · B')
+      expect(document.querySelector('[data-otg-option="B"]')?.getAttribute('data-otg-option-chosen')).toBe('true')
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('up')
 
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Is Slack MCP skill outdated?')
-      act(() => { rafCallbacks.shift()!(16) })
-      act(() => { vi.advanceTimersByTime(RESOLVE_SLIDE_MS + 70) })
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      expect(document.querySelector('[data-otg-slide="entering"]')?.getAttribute('data-otg-enter-from')).toBe('right')
+      expect(document.querySelector('[data-otg-slide="entering"]')?.textContent).toContain('Is Slack MCP skill outdated?')
+      act(() => { vi.advanceTimersByTime(DISMISS_ENTER_MS + 70) })
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-root')
       view.unmount()
 
-      // 2. Last decision -> decision follow-up of an earlier decision via custom voice dictation
+      // 2. Last decision -> previous item (decision follow-up) slides in from the LEFT via custom voice dictation
       const dEarly = decisionItem({ number: 1, summary: 'Earlier decision?' })
       const dLast = decisionItem({
         id: itemId('dui_00000000000000000000000000000011'),
@@ -2124,32 +2117,35 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       await act(async () => { await Promise.resolve() })
       fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
       await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
-      expect(document.querySelector('[data-otg-action="custom"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Resolved')
+      expect(document.querySelector('[data-otg-action="custom"]')?.getAttribute('data-otg-option-chosen')).toBe('true')
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('up')
 
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Does closing delete remote branches?')
-      act(() => { rafCallbacks.shift()!(16) })
-      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      const enteringLeft = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringLeft.getAttribute('data-otg-enter-from')).toBe('left')
+      expect(enteringLeft.textContent).toContain('Does closing delete remote branches?')
+      fireAnimationEnd(enteringLeft)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
       view2.unmount()
 
-      // 3. Final remaining decision -> swipes in empty state cleanly
+      // 3. Final remaining decision -> exits upward then settles empty view cleanly
       const dSolo = decisionItem({ number: 3, summary: 'Final solo decision?', followUps: [] })
       const view3 = renderLiveView([dSolo], makeActions())
       mockViewportWidth(390)
       fireEvent.click(screen.getByRole('button', { name: /A/ }))
       view3.updateItems([])
       await act(async () => { await Promise.resolve() })
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · A')
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Nothing open in On the Go')
-      act(() => { rafCallbacks.shift()!(16) })
-      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('up')
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      const enteringEmpty = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringEmpty.getAttribute('data-otg-enter-from')).toBe('empty')
+      expect(enteringEmpty.textContent).toContain('Nothing open in On the Go')
+      fireAnimationEnd(enteringEmpty)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
       expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
       view3.unmount()
     } finally {
-      rafSpy.mockRestore()
       vi.useRealTimers()
     }
   })
@@ -2181,25 +2177,20 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       mockViewportWidth(390)
       fireEvent.click(screen.getByRole('button', { name: /A/ }))
       await act(async () => { await Promise.resolve() })
-      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('exiting')
       view2.unmount()
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS + RESOLVE_SLIDE_MS + 100) })
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS + DISMISS_ENTER_MS + 100) })
     } finally {
       Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
       vi.useRealTimers()
     }
   })
 
-  it('animates OTG archival via the shared dismissal path across follow-ups, Q&A root answers, empty state, failure, and reduced motion', async () => {
+  it('drops OTG question/follow-up downward then slides in next from right, previous from left, or empty view, with failure and reduced-motion handling', async () => {
     vi.useFakeTimers()
-    const rafCallbacks: FrameRequestCallback[] = []
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      rafCallbacks.push(cb)
-      return rafCallbacks.length
-    })
     const origMatchMedia = window.matchMedia
     try {
-      // 1. Archive a Q&A root answer (Q1) while Q1.1 exists -> only Q1 leaves and Q1.1 swipes in
+      // 1. Drop Q&A root answer (Q1) while Q1.1 exists -> Q1 drops downward, Q1.1 slides in from right
       const q1 = qaItem()
       const q1ArchivedRoot = qaItem({
         entries: [{ ...q1.entries[0]!, archivedAt: AT }, q1.entries[1]!],
@@ -2210,35 +2201,54 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
       view.updateItems([q1ArchivedRoot])
       await act(async () => { await Promise.resolve() })
-      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('exiting')
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-dismiss-kind')).toBe('archive')
-      expect(document.querySelector('[data-otg-action="drop"]')?.getAttribute('data-otg-action-confirmed')).toBe('true')
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Archived')
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('down')
       expect(screen.queryByRole('status')).toBeNull()
 
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('sliding')
-      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('What about redirect port?')
-      act(() => { rafCallbacks.shift()!(16) })
-      const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
-      expect(track.style.transform).toBe('translate3d(-406px, 0, 0)')
-      fireTransformTransitionEnd(track)
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('entering')
+      const enteringNext = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringNext.getAttribute('data-otg-enter-from')).toBe('right')
+      expect(enteringNext.textContent).toContain('What about redirect port?')
+      fireAnimationEnd(enteringNext)
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-followup')
       expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
 
-      // 2. Archive final Q&A follow-up (Q1.1) -> swipes in empty state cleanly
+      // 2. Drop final solo Q&A follow-up (Q1.1) -> drops downward then settles empty view cleanly
       fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
       view.updateItems([])
       await act(async () => { await Promise.resolve() })
-      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Archived')
-      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
-      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Nothing open in On the Go')
-      act(() => { rafCallbacks.shift()!(16) })
-      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('down')
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      const enteringEmpty = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringEmpty.getAttribute('data-otg-enter-from')).toBe('empty')
+      expect(enteringEmpty.textContent).toContain('Nothing open in On the Go')
+      fireAnimationEnd(enteringEmpty)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
       expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
       view.unmount()
 
-      // 3. Failed archive RPC clears dismissal and surfaces error without leaving the card
+      // 3. Drop the last item when a previous item exists -> drops downward, previous slides in from LEFT
+      const viewLast = renderLiveView([q1], makeActions())
+      fireEvent.keyDown(document.querySelector<HTMLElement>('[data-on-the-go-deck]')!, { key: 'ArrowRight' })
+      expect(screen.getByText('What about redirect port?')).toBeTruthy()
+      mockViewportWidth(390)
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
+      const q1DroppedFollowUp = qaItem({ entries: [q1.entries[0]!, { ...q1.entries[1]!, dropped: { at: AT, by: 'user' } }] })
+      viewLast.updateItems([q1DroppedFollowUp])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit')).toBe('down')
+      act(() => { vi.advanceTimersByTime(DISMISS_EXIT_MS) })
+      const enteringPrev = document.querySelector<HTMLElement>('[data-otg-slide="entering"]')!
+      expect(enteringPrev.getAttribute('data-otg-enter-from')).toBe('left')
+      expect(enteringPrev.textContent).toContain('Is Slack MCP skill outdated?')
+      fireAnimationEnd(enteringPrev)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-root')
+      viewLast.unmount()
+
+      // 4. Failed archive RPC clears dismissal and surfaces error without leaving the card
       const failDrop = makeActions({
         drop: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })),
       })
@@ -2250,7 +2260,7 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       expect(screen.getByRole('alert').textContent).toContain('Could not drop')
       viewFail.unmount()
 
-      // 4. Reduced motion skips archive hold & slide
+      // 5. Reduced motion skips drop exit & enter
       Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: true }), configurable: true })
       const viewReduced = renderLiveView([q1], makeActions())
       mockViewportWidth(390)
@@ -2262,7 +2272,6 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       viewReduced.unmount()
     } finally {
       Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
-      rafSpy.mockRestore()
       vi.useRealTimers()
     }
   })

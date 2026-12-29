@@ -87,14 +87,6 @@ export function CloseIcon(): ReactElement {
   )
 }
 
-export function CheckIcon(): ReactElement {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <polyline points="5 12.5 10 17.5 19 7" />
-    </svg>
-  )
-}
-
 export function DetachedPersonIcon(): ReactElement {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" aria-hidden="true">

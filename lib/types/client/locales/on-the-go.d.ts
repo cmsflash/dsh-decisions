@@ -62,9 +62,6 @@ export declare const en: {
     'otg.agentDetached': string;
     'otg.agentNoQuestion': string;
     'otg.agentNoAnswer': string;
-    'otg.resolved': string;
-    'otg.resolvedOption': string;
-    'otg.archivedConfirm': string;
 };
 /** Keys shared by every dictionary of the area. */
 export type OnTheGoKey = keyof typeof en;

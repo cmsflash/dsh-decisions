@@ -2339,16 +2339,20 @@ describe('Decisions browser suite', () => {
     // Observe resolving phase transitions via MutationObserver so short phases are never missed
     await page.evaluate(() => {
       const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
-      const log: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] = []
+      const log: { phase: string | null; exit: string | null; chosen: string | null; enterFrom: string | null; enterKind: string | null; enterText: string | null }[] = []
       const record = () => {
         const phase = deck.getAttribute('data-otg-resolving')
-        const banner = deck.querySelector('[data-otg-resolved-banner]')?.textContent ?? null
-        const nextSlide = deck.querySelector('[data-otg-slide="next"] [data-otg-slide-kind]')
+        const exit = deck.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit') ?? null
+        const chosen = deck.querySelector('[data-otg-option-chosen="true"]')?.getAttribute('data-otg-option') ?? null
+        const enterSlide = deck.querySelector('[data-otg-slide="entering"]')
+        const enterKind = enterSlide?.querySelector('[data-otg-slide-kind]')?.getAttribute('data-otg-slide-kind') ?? null
         log.push({
           phase,
-          banner,
-          nextKind: nextSlide?.getAttribute('data-otg-slide-kind') ?? null,
-          nextText: nextSlide?.textContent ?? null,
+          exit,
+          chosen,
+          enterFrom: enterSlide?.getAttribute('data-otg-enter-from') ?? null,
+          enterKind,
+          enterText: enterSlide?.textContent ?? null,
         })
       }
       const obs = new MutationObserver(record)
@@ -2357,35 +2361,35 @@ describe('Decisions browser suite', () => {
       ;(window as unknown as { __otgObs: MutationObserver }).__otgObs = obs
     })
 
-    // 1. Resolve D1 -> animates confirmation then swipes in D2
+    // 1. Resolve D1 -> fades non-chosen chrome, exits upward, then slides in D2 from right
     await page.locator('[data-otg-option="A"]').click()
     await expect.poll(() => page.locator('[data-otg-summary]').textContent()).toContain('Enable follow-up swipe next')
     await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
 
     const log1 = await page.evaluate(() => {
-      const w = window as unknown as { __otgLog: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] }
+      const w = window as unknown as { __otgLog: { phase: string | null; exit: string | null; chosen: string | null; enterFrom: string | null; enterKind: string | null; enterText: string | null }[] }
       const copy = [...w.__otgLog]
       w.__otgLog.length = 0
       return copy
     })
-    expect(log1.some(entry => entry.phase === 'confirming' && entry.banner?.includes('Resolved · A'))).toBe(true)
-    expect(log1.some(entry => entry.phase === 'sliding' && entry.nextKind === 'decision' && entry.nextText?.includes('Enable follow-up swipe next'))).toBe(true)
+    expect(log1.some(entry => entry.phase === 'exiting' && entry.exit === 'up' && entry.chosen === 'A')).toBe(true)
+    expect(log1.some(entry => entry.phase === 'entering' && entry.enterFrom === 'right' && entry.enterKind === 'decision' && entry.enterText?.includes('Enable follow-up swipe next'))).toBe(true)
 
-    // 2. Resolve D2 -> animates confirmation then swipes in Q1 (Q&A)
+    // 2. Resolve D2 -> exits upward then slides in Q1 (Q&A) from right
     await page.locator('[data-otg-option="B"]').click()
     await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-kind')).toBe('qa-root')
     await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
 
     const log2 = await page.evaluate(() => {
-      const w = window as unknown as { __otgLog: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[]; __otgObs: MutationObserver }
+      const w = window as unknown as { __otgLog: { phase: string | null; exit: string | null; chosen: string | null; enterFrom: string | null; enterKind: string | null; enterText: string | null }[]; __otgObs: MutationObserver }
       w.__otgObs.disconnect()
       return [...w.__otgLog]
     })
-    expect(log2.some(entry => entry.phase === 'confirming' && entry.banner?.includes('Resolved · B'))).toBe(true)
-    expect(log2.some(entry => entry.phase === 'sliding' && entry.nextKind === 'qa-root' && entry.nextText?.includes('How fast is the swipe-in?'))).toBe(true)
+    expect(log2.some(entry => entry.phase === 'exiting' && entry.exit === 'up' && entry.chosen === 'B')).toBe(true)
+    expect(log2.some(entry => entry.phase === 'entering' && entry.enterFrom === 'right' && entry.enterKind === 'qa-root' && entry.enterText?.includes('How fast is the swipe-in?'))).toBe(true)
   }, 90_000)
 
-  it('animates On the Go archival with confirmation beat and next-item swipe-in', async () => {
+  it('animates On the Go drop downward and slides in the next item from the right', async () => {
     await seeded({
       questions: [
         importedQuestion(1, 'First answered question?', 'Yes, archive this root answer.'),
@@ -2398,15 +2402,17 @@ describe('Decisions browser suite', () => {
 
     await page.evaluate(() => {
       const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
-      const log: { phase: string | null; kind: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] = []
+      const log: { phase: string | null; kind: string | null; exit: string | null; enterFrom: string | null; enterKind: string | null; enterText: string | null }[] = []
       const record = () => {
-        const nextSlide = deck.querySelector('[data-otg-slide="next"] [data-otg-slide-kind]')
+        const enterSlide = deck.querySelector('[data-otg-slide="entering"]')
+        const enterKind = enterSlide?.querySelector('[data-otg-slide-kind]')?.getAttribute('data-otg-slide-kind') ?? null
         log.push({
           phase: deck.getAttribute('data-otg-resolving'),
           kind: deck.getAttribute('data-otg-dismiss-kind'),
-          banner: deck.querySelector('[data-otg-resolved-banner]')?.textContent ?? null,
-          nextKind: nextSlide?.getAttribute('data-otg-slide-kind') ?? null,
-          nextText: nextSlide?.textContent ?? null,
+          exit: deck.querySelector('[data-otg-slide="active"]')?.getAttribute('data-otg-exit') ?? null,
+          enterFrom: enterSlide?.getAttribute('data-otg-enter-from') ?? null,
+          enterKind,
+          enterText: enterSlide?.textContent ?? null,
         })
       }
       const obs = new MutationObserver(record)
@@ -2420,12 +2426,12 @@ describe('Decisions browser suite', () => {
     await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
 
     const log = await page.evaluate(() => {
-      const w = window as unknown as { __otgArchiveLog: { phase: string | null; kind: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[]; __otgArchiveObs: MutationObserver }
+      const w = window as unknown as { __otgArchiveLog: { phase: string | null; kind: string | null; exit: string | null; enterFrom: string | null; enterKind: string | null; enterText: string | null }[]; __otgArchiveObs: MutationObserver }
       w.__otgArchiveObs.disconnect()
       return [...w.__otgArchiveLog]
     })
-    expect(log.some(entry => entry.phase === 'confirming' && entry.kind === 'archive' && entry.banner === 'Archived')).toBe(true)
-    expect(log.some(entry => entry.phase === 'sliding' && entry.kind === 'archive' && entry.nextKind === 'qa-root' && entry.nextText?.includes('Second live question?'))).toBe(true)
+    expect(log.some(entry => entry.phase === 'exiting' && entry.kind === 'archive' && entry.exit === 'down')).toBe(true)
+    expect(log.some(entry => entry.phase === 'entering' && entry.kind === 'archive' && entry.enterFrom === 'right' && entry.enterKind === 'qa-root' && entry.enterText?.includes('Second live question?'))).toBe(true)
   }, 90_000)
 
   it('keeps On the Go slide and active dictation uninterrupted when live feed updates insert items ahead', async () => {

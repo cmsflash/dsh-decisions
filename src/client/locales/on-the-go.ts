@@ -63,9 +63,6 @@ export const en = {
   'otg.agentDetached': 'Detached report',
   'otg.agentNoQuestion': 'No human message yet',
   'otg.agentNoAnswer': 'Waiting for assistant reply…',
-  'otg.resolved': 'Resolved',
-  'otg.resolvedOption': 'Resolved · {letter}',
-  'otg.archivedConfirm': 'Archived',
 }
 
 /** Keys shared by every dictionary of the area. */
@@ -134,9 +131,6 @@ export const zh: Record<OnTheGoKey, string> = {
   'otg.agentDetached': '独立汇报',
   'otg.agentNoQuestion': '暂无人工消息',
   'otg.agentNoAnswer': '等待助手回复…',
-  'otg.resolved': '已决策',
-  'otg.resolvedOption': '已决策 · {letter}',
-  'otg.archivedConfirm': '已归档',
 }
 
 /** Other shipped locales fall back to English strings for On the Go until translated. */
