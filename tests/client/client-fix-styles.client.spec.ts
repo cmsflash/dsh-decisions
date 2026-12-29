@@ -46,7 +46,8 @@ const sheets = stylesheets().map(path => ({ path, rules: rules(readFileSync(path
 it('finds the stylesheets of every area', () => {
   expect(sheets.map(sheet => sheet.path.slice(SOURCE.length + 1)).sort()).toEqual([
     'client/archive/archive.module.css',
-    'client/decisions/decisions.module.css', 'client/page/page.module.css', 'client/qa/qa.module.css',
+    'client/decisions/decisions.module.css', 'client/on-the-go/on-the-go.module.css',
+    'client/page/page.module.css', 'client/qa/qa.module.css',
     'client/shared/ArchiveButton.module.css',
     'client/shared/InlineInput.module.css', 'client/shared/ItemMarkdown.module.css',
     'client/shared/ReadAloudButton.module.css', 'client/shared/WaitingStatus.module.css',

@@ -19,6 +19,7 @@ import { createThreadBodies } from './data/threads.ts'
 import { mountDecisionsArea } from './decisions/mount.ts'
 import { createViewExtensions } from './extensions.ts'
 import { dictionaries, type DecisionsKey } from './locales/index.ts'
+import { mountOnTheGoArea } from './on-the-go/mount.ts'
 import { mountPageArea } from './page/mount.ts'
 import { mountQaArea } from './qa/mount.ts'
 
@@ -33,7 +34,7 @@ declare module '@deepseek-ai/cordis' {
 /** Registries and services available before this plugin mounts its Remote. */
 export const inject = ['slots', 'locale', 'remote', 'sessions', 'conversation', 'uiWorkspace', 'layout', 'sidebarRight']
 
-const AREAS: readonly AreaMount[] = [mountDecisionsArea, mountQaArea, mountPageArea]
+const AREAS: readonly AreaMount[] = [mountDecisionsArea, mountQaArea, mountOnTheGoArea, mountPageArea]
 
 /**
  * Mount the Remote, then the UI for the same plugin lifetime.

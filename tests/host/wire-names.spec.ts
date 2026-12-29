@@ -19,6 +19,8 @@ const METHODS = [
   ['decisions/cancelAnswer', 'cancelAnswer', ['request']],
   ['decisions/followUp', 'followUp', ['request']],
   ['decisions/ask', 'ask', ['request']],
+  ['decisions/sendChat', 'sendChat', ['request']],
+  ['decisions/transcribe', 'transcribe', ['request']],
   ['decisions/drop', 'drop', ['request']],
   ['decisions/restore', 'restore', ['request']],
   ['decisions/markSeen', 'markSeen', ['sessionId']],

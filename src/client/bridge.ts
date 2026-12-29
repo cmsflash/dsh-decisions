@@ -51,7 +51,11 @@ function waitFor<T>(find: () => T | null | undefined): Promise<T | null> {
   })
 }
 
-const VIEW_ROOT: Readonly<Record<DecisionsViewId, string>> = { decisions: '[data-decisions-view]', qa: '[data-qa-view]' }
+const VIEW_ROOT: Readonly<Record<DecisionsViewId, string>> = {
+  decisions: '[data-decisions-view]',
+  qa: '[data-qa-view]',
+  'on-the-go': '[data-on-the-go-view]',
+}
 
 function itemElement(itemId: DecisionItemId, root: ParentNode = document): HTMLElement | null {
   return [...root.querySelectorAll<HTMLElement>('article[data-item-id]')].find(element => element.getAttribute('data-item-id') === itemId) ?? null

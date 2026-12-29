@@ -10,7 +10,7 @@ import { itemId } from './view-read-fixtures.client.ts'
 it('sends each request to its Remote method and returns the result as given', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  const methods = ['archive', 'archiveEntry', 'archived', 'archivedCount', 'restore', 'answer', 'cancelAnswer', 'followUp', 'ask', 'markSeen', 'enable']
+  const methods = ['archive', 'archiveEntry', 'archived', 'archivedCount', 'restore', 'answer', 'cancelAnswer', 'followUp', 'ask', 'sendChat', 'transcribe', 'markSeen', 'enable']
   const remote = Object.fromEntries(methods.map(name => [name, vi.fn(async () => ({ ok: true, value: name }))]))
   ctx.provide('remote', { decisions: remote })
   const archives = createArchiveSource(ctx, createCatalogSource(ctx))

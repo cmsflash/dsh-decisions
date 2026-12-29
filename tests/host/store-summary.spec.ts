@@ -65,19 +65,19 @@ it('projects each kind of item to its catalog row', async () => {
   const decision = await store.raiseDecision(one, content(), { urgency: { tier: 'now' } })
   expect(summaryOf(decision, thread)).toEqual({
     id: decision.id, sessionId: one, kind: 'decision', number: 1, label: 'T1', title: 'Where the arm64 base images are stored',
-    state: 'open', move: 'user', urgency: 'now', raisedAt: START, updatedAt: START,
+    summary: 'Where the arm64 base images are stored', state: 'open', move: 'user', urgency: 'now', raisedAt: START, updatedAt: START,
   })
   const later = clock.advance(1000)
   const plain = await store.raiseDecision(one, content(), {})
   expect(summaryOf((await store.recordAnswer(plain.id, { words: 'A', options: ['A'], givenIn: 'view' })).item, thread)).toEqual({
     id: plain.id, sessionId: one, kind: 'decision', number: 2, label: 'T2', title: 'Where the arm64 base images are stored',
-    state: 'answered', move: 'thread', raisedAt: later, updatedAt: later,
+    summary: 'Where the arm64 base images are stored', state: 'answered', move: 'thread', raisedAt: later, updatedAt: later,
   })
   const long = `What   is\nISTIO? ${'x'.repeat(200)}`
   const family = await store.askQuestion(one, { question: long, askedIn: 'view' })
   expect(summaryOf(family, thread)).toEqual({
     id: family.id, sessionId: one, kind: 'qa', number: 1, label: 'P1', title: `What is ISTIO? ${'x'.repeat(145)}`,
-    state: 'live', move: 'thread', unseenAnswer: false, raisedAt: later, updatedAt: later,
+    summary: `What is ISTIO? ${'x'.repeat(200)}`, state: 'live', move: 'thread', unseenAnswer: false, raisedAt: later, updatedAt: later,
   })
   const log = await store.log(one, { entryKind: 'call', title: 'Rebased on main', text: 'Rebased.', at: START })
   expect(summaryOf(log, thread)).toEqual({

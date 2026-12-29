@@ -30,6 +30,7 @@ const links = z.object({
 
 const decisionContent = z.object({
   title: z.string().min(1),
+  summary: z.string().min(1).exactOptional(),
   comment: z.object({ author: z.string(), date: z.string(), url: z.string(), text: z.string() }).strip().exactOptional(),
   context: z.string(),
   options: z.array(z.object({
@@ -44,6 +45,7 @@ const decisionContent = z.object({
 const qaEntry = z.object({
   index: z.number().int().min(0),
   question: z.string(),
+  summary: z.string().min(1).exactOptional(),
   images,
   askedAt: z.string(),
   askedIn: givenIn,
@@ -173,6 +175,7 @@ const itemSummary = z.object({
   number,
   label: z.string(),
   title: z.string(),
+  summary: z.string().exactOptional(),
   state: z.enum(['open', 'answered', 'dropped', 'closed', 'live', 'logged']),
   move: z.enum(['user', 'thread', 'report', 'none']),
   urgency: urgencyTier.exactOptional(),
@@ -217,6 +220,8 @@ export const remoteResultSchemas = {
   cancelAnswer,
   followUp,
   ask,
+  sendChat: z.object({ outcome: z.enum(['sent', 'archived']) }).strip(),
+  transcribe: z.object({ text: z.string() }).strip(),
   drop: readableItemRecord,
   restore: itemRecord,
   archived: z.object({

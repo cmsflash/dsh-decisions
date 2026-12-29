@@ -13,6 +13,7 @@ import { apply as clientApply } from '../../src/client/index.ts'
 const areas = vi.hoisted(() => ({ calls: [] as { area: string; deps: unknown }[] }))
 vi.mock('../../src/client/decisions/mount.ts', () => ({ mountDecisionsArea: (_ctx: unknown, deps: unknown) => { areas.calls.push({ area: 'decisions', deps }) } }))
 vi.mock('../../src/client/qa/mount.ts', () => ({ mountQaArea: (_ctx: unknown, deps: unknown) => { areas.calls.push({ area: 'qa', deps }) } }))
+vi.mock('../../src/client/on-the-go/mount.ts', () => ({ mountOnTheGoArea: (_ctx: unknown, deps: unknown) => { areas.calls.push({ area: 'on-the-go', deps }) } }))
 vi.mock('../../src/client/page/mount.ts', () => ({ mountPageArea: (_ctx: unknown, deps: unknown) => { areas.calls.push({ area: 'page', deps }) } }))
 
 const apply = (ctx: Context) => mountDecisions(ctx, { package: '@dsh-external/dsh-decisions', descriptors: [] })
@@ -40,7 +41,7 @@ function host(conversation: object = {}) {
 it('mounts the Remote, registers the copy, gives every area the same dependencies, and removes all of it on unload', async () => {
   const { ctx, unmount, locale } = host()
   const dispose = await clientApply(ctx)
-  expect(areas.calls.map(call => call.area)).toEqual(['decisions', 'qa', 'page'])
+  expect(areas.calls.map(call => call.area)).toEqual(['decisions', 'qa', 'on-the-go', 'page'])
   const deps = areas.calls[0]!.deps as AreaDeps
   for (const call of areas.calls) expect(call.deps).toBe(deps)
   expect(Object.keys(deps)).toEqual(['catalog', 'archives', 'bodies', 'actions', 'extensions', 'openItem'])
@@ -78,5 +79,5 @@ it('ships every key in all eight locales, and puts the tabs between Chat and Tra
     expect(Object.keys(dictionary).sort()).toEqual(keys)
     for (const text of Object.values(dictionary)) expect(text).not.toBe('')
   }
-  expect(VIEW_ORDER).toEqual({ decisions: 4, qa: 6 })
+  expect(VIEW_ORDER).toEqual({ decisions: 4, qa: 6, 'on-the-go': 8 })
 })

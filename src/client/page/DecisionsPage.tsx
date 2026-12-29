@@ -13,10 +13,13 @@ import {
   type DecisionFilter, type DecisionGroup,
 } from './model.ts'
 import css from './page.module.css'
+import { GlobalOnTheGo } from './GlobalOnTheGo.tsx'
 import { QaResults } from './QaResults.tsx'
+import { QuietThreads } from './QuietThreads.tsx'
 import type { PageItemFace } from './shared.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
 import { hasArchivedItems } from '../archive/state.ts'
+import { quietThreads } from '../on-the-go/model.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { ImagesProvider } from '../shared/images.tsx'
@@ -63,11 +66,11 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   const catalog = props.useCatalog(state => state)
   const sessions = props.useSessions(state => state)
   const workspaces = props.useWorkspaces(state => state)
-  const [view, setView] = useState<'decisions' | 'qa'>('decisions')
+  const [view, setView] = useState<'decisions' | 'qa' | 'on-the-go' | 'quiet'>('decisions')
   const [filter, setFilter] = useState<DecisionFilter>('waiting')
   const [qaQuery, setQaQuery] = usePersistedDraft('page.qa.query')
   const scrollRef = useRef<HTMLDivElement>(null)
-  const selectView = (next: 'decisions' | 'qa'): void => {
+  const selectView = (next: 'decisions' | 'qa' | 'on-the-go' | 'quiet'): void => {
     setView(next)
     scrollRef.current!.scrollTop = 0
   }
@@ -77,12 +80,18 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
     { waiting: new Set(), all: new Set(), archived: new Set() })
   const groups = useMemo(() => decisionGroups(catalog, sessions, workspaces.sessionParents ?? {}, archived, filter, seen[filter]),
     [catalog, sessions, workspaces.sessionParents, archived, filter, seen])
+  const allOpenDecisionGroups = useMemo(() => decisionGroups(catalog, sessions, workspaces.sessionParents ?? {}, archived, 'all'),
+    [catalog, sessions, workspaces.sessionParents, archived])
   const archiveGroups = useMemo(() => namedGroups(archivedGroups(catalog, archived, seen.archived), sessions),
     [catalog, archived, sessions, seen])
   const nowSeen = { ...seen, [filter]: seenWith(seen[filter], groups), archived: seenWith(seen.archived, archiveGroups) }
   if (nowSeen[filter] !== seen[filter] || nowSeen.archived !== seen.archived) setSeen(nowSeen)
   const qaIds = useMemo(() => qaSessionIds(catalog, archived), [catalog, archived])
   const liveQa = useMemo(() => qaTotals(catalog, archived), [catalog, archived])
+  const quiet = useMemo(
+    () => quietThreads(catalog, sessions, workspaces.sessionParents ?? {}, workspaces.detachedSessionIds ?? [], archived),
+    [catalog, sessions, workspaces.sessionParents, workspaces.detachedSessionIds, archived],
+  )
   const face: PageItemFace = {
     bodies: props.useBodies, statuses: props.useSessionStatus, requests: props.requests,
     refresh: props.refresh, openItem: props.openItem, openFile: props.openFile, openExternalLink: props.openExternalLink, t,
@@ -118,7 +127,12 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
                 </div>
               )}
               <SegmentedControl id="decisions-page" value={view} onChange={selectView} label={t('page.viewsLabel')}
-                options={[{ value: 'decisions', label: t('view.decisions') }, { value: 'qa', label: t('view.qa') }]} />
+                options={[
+                  { value: 'decisions', label: t('view.decisions') },
+                  { value: 'qa', label: t('view.qa') },
+                  { value: 'on-the-go', label: t('view.onTheGo') },
+                  { value: 'quiet', label: t('page.quiet') },
+                ]} />
             </div>
           </div>
         </header>
@@ -164,12 +178,23 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
                   </details>
                 )}
               </div>
-            ) : (
+            ) : view === 'qa' ? (
               <div id="decisions-page-qa-panel" role="tabpanel" aria-labelledby="decisions-page-qa">
                 <p className={css.qaSummary}>{t('page.qaSummary', { ...liveQa })}</p>
                 <QaResults sessionIds={qaIds} query={qaQuery} titleOf={titleOf} face={face} />
                 {archiveFor('qa')}
               </div>
+            ) : view === 'on-the-go' ? (
+              <GlobalOnTheGo
+                decisionSessionIds={allOpenDecisionGroups.map(group => group.sessionId)}
+                qaSessionIds={qaIds}
+                decisionCount={totals.decisions}
+                qaCount={liveQa.questions}
+                titleOf={titleOf}
+                face={face}
+              />
+            ) : (
+              <QuietThreads rows={quiet} statuses={props.useSessionStatus} onOpen={props.openItem} t={t} />
             )}
           </div>
         </div>

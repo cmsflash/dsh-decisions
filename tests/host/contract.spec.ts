@@ -158,12 +158,12 @@ it('declares each tool with its name and parameters, keeps owner names out of mo
   const { ctx } = await boot({ timeZone: 'America/Los_Angeles' })
   const tools = ctx.tools.getAll().filter(tool => TOOLS.includes(tool.name))
   expect(Object.fromEntries(tools.map(tool => [tool.name, Object.keys((tool.parameters as { properties: object }).properties)]))).toEqual({
-    raise_decision: ['title', 'context', 'options', 'recommendation', 'comment', 'waiting_on', 'urgency', 'replaces', 'origin'],
-    revise_decision: ['id', 'title', 'context', 'options', 'recommendation', 'comment', 'waiting_on', 'urgency', 'origin'],
+    raise_decision: ['title', 'summary', 'context', 'options', 'recommendation', 'comment', 'waiting_on', 'urgency', 'replaces', 'origin'],
+    revise_decision: ['id', 'title', 'summary', 'context', 'options', 'recommendation', 'comment', 'waiting_on', 'urgency', 'origin'],
     record_answer: ['id', 'words', 'options', 'at', 'relayed_from'],
     update_decision: ['id', 'action', 'consequence', 'reason'],
-    answer_question: ['id', 'answer', 'answer_images', 'dispatched_to'],
-    record_question: ['words', 'asked_at', 'under', 'images', 'answer', 'answer_images', 'dispatched_to', 'about', 'origin'],
+    answer_question: ['id', 'summary', 'answer', 'answer_images', 'dispatched_to'],
+    record_question: ['words', 'summary', 'asked_at', 'under', 'images', 'answer', 'answer_images', 'dispatched_to', 'about', 'origin'],
     restore_question: ['id', 'words'], drop_items: ['ids', 'words', 'at'],
     log_call: ['kind', 'title', 'text', 'reason', 'at', 'replaces'],
     read_decisions: ['id', 'state', 'kind', 'scope', 'limit', 'cursor'],

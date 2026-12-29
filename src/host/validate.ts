@@ -1,5 +1,6 @@
 /** Content rules the Host checks before a decision is stored. */
 import type { DecisionContentInput } from './store.ts'
+import { MAX_SUMMARY_WORDS, normalizeSummaryText, summaryWordCount } from './text-summary.ts'
 
 /** The most options the Host can letter, A to Z. */
 export const MAX_OPTIONS = 26
@@ -21,6 +22,13 @@ export function letterOf(index: number): string {
 export function validateDecisionContent(content: DecisionContentInput): string[] {
   const problems: string[] = []
   if (content.title.trim() === '') problems.push('The title is empty.')
+  if (content.summary !== undefined) {
+    const clean = normalizeSummaryText(content.summary)
+    if (clean === '') problems.push('The summary is empty.')
+    else if (summaryWordCount(clean) > MAX_SUMMARY_WORDS) {
+      problems.push(`The summary has ${summaryWordCount(clean)} words; it must be ${MAX_SUMMARY_WORDS} words or fewer.`)
+    }
+  }
   if (content.options.length < 2) problems.push('Give at least two options.')
   if (content.options.length > MAX_OPTIONS) problems.push(`Give at most ${MAX_OPTIONS} options.`)
   const letters = content.options.slice(0, MAX_OPTIONS).map((option, index) => {

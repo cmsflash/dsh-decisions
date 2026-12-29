@@ -40,6 +40,7 @@ export interface DropSaid {
 /** One question to record: a new family, or a follow-up under an item. */
 export interface QuestionInput {
     readonly question: string;
+    readonly summary?: string;
     readonly images?: readonly AttachedImage[];
     /** When the user asked; defaults to now. */
     readonly askedAt?: Instant;
@@ -262,6 +263,7 @@ export declare class DecisionStore {
         answer?: string;
         answerImages?: readonly AttachedImage[];
         dispatchedTo?: string;
+        summary?: string;
     }): Promise<Conversation>;
     /**
      * Store how far a question's message has travelled.

@@ -23,13 +23,15 @@ import { threadView } from './summary.ts'
 import { nowInstant } from './time.ts'
 import { registerDecisionsReadAloud } from './read-aloud.ts'
 import { registerTools } from './tools/index.ts'
+import { transcribeAudio } from './transcribe.ts'
 import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
 import { parseRemoteRequest } from './remote-parse.ts'
 import type {
   AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
   AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest,
-  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView,
+  FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest,
+  SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult,
 } from './types.ts'
 export type * from './types.ts'
 export { DecisionsError, type DecisionsRefusal } from './errors.ts'
@@ -57,6 +59,16 @@ const Config = z.object({
   deliveryRetries: z.number().int().min(0).max(10).default(3),
   /** Milliseconds before the first retry of a failed delivery; each later wait is twice the one before. */
   deliveryRetryDelayMs: z.number().int().min(1).max(600_000).default(2000),
+  /** OpenAI-compatible speech recognition model for On the Go dictation. */
+  sttModel: z.string().min(1).default('mistral/voxtral-mini-latest'),
+  /** Base URL for `/audio/transcriptions`. Omitted: `LITELLM_BASE_URL` env or the gateway default. */
+  sttBaseUrl: z.string().min(1).exactOptional(),
+  /** Environment variable holding the bearer token for speech transcription. */
+  sttApiKeyEnv: z.string().min(1).default('LITELLM_API_KEY'),
+  /** Milliseconds before an STT request aborts. */
+  sttTimeoutMs: z.number().int().min(1000).max(120_000).default(30_000),
+  /** Maximum decoded audio bytes accepted per transcription clip. */
+  sttMaxAudioBytes: z.number().int().min(1024).max(25 * 1024 * 1024).default(10 * 1024 * 1024),
 }).prefault({})
 /** Validated settings after schema defaults. */
 export type Config = z.infer<typeof Config>
@@ -231,6 +243,36 @@ export class Decisions extends TypertRemoteService {
     request = parseRemoteRequest('decisions/ask', remoteRequestSchemas.ask, request)
     await this.knownSession(request.sessionId)
     return await this.delivery.ask(request)
+  }
+
+  /**
+   * Deliver a direct user message to a thread (steered, not wrapped as `QA:`).
+   * @param request - the text and the thread it goes to.
+   * @returns `sent` once the thread's inbox holds the message, or `archived`.
+   */
+  @Remote('sendChat')
+  async sendChat(request: SendChatRequest): Promise<SendChatResult> {
+    request = parseRemoteRequest('decisions/sendChat', remoteRequestSchemas.sendChat, request)
+    await this.knownSession(request.sessionId)
+    return await this.delivery.sendChat(request)
+  }
+
+  /**
+   * Transcribe one audio clip recorded in On the Go mode through the configured STT route.
+   * @param request - base64-encoded audio bytes, MIME type, and optional language hint.
+   * @returns trimmed transcript text.
+   */
+  @Remote('transcribe')
+  async transcribe(request: TranscribeRequest): Promise<TranscribeResult> {
+    request = parseRemoteRequest('decisions/transcribe', remoteRequestSchemas.transcribe, request)
+    const baseUrl = this.config.sttBaseUrl ?? process.env.LITELLM_BASE_URL ?? 'https://litellm-proxy.taildb21e0.ts.net/v1'
+    return await transcribeAudio(request, {
+      model: this.config.sttModel,
+      baseUrl,
+      apiKeyEnv: this.config.sttApiKeyEnv,
+      timeoutMs: this.config.sttTimeoutMs,
+      maxAudioBytes: this.config.sttMaxAudioBytes,
+    })
   }
 
   /**

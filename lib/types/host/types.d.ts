@@ -69,6 +69,8 @@ export interface DecisionOption {
 /** The fields a rewrite replaces as one unit; a rewrite that changes any of them raises `revision`. */
 export interface DecisionContent {
     readonly title: string;
+    /** Short ≤10-word summary for On the Go display. */
+    readonly summary?: string;
     readonly comment?: DecisionComment;
     readonly context: string;
     readonly options: readonly DecisionOption[];
@@ -83,6 +85,8 @@ export interface QaEntry {
     readonly index: number;
     /** The human's words, verbatim. */
     readonly question: string;
+    /** Short ≤10-word summary of `question` for On the Go display. */
+    readonly summary?: string;
     /** Images attached to the question; for view follow-ups, delivered after the words in the same message. */
     readonly images?: readonly AttachedImage[];
     readonly askedAt: Instant;
@@ -294,6 +298,8 @@ export interface ItemSummary {
     readonly label: string;
     /** A decision's or log entry's title; for a question, its first 160 characters on one line. */
     readonly title: string;
+    /** Short ≤10-word summary for On the Go display. */
+    readonly summary?: string;
     readonly state: DecisionRecord['state'] | QaFamilyRecord['state'] | 'logged';
     readonly move: Move;
     readonly urgency?: UrgencyTier;
@@ -428,6 +434,27 @@ export interface AskRequest {
     readonly from: 'view' | 'page';
     readonly clientTimeZone?: string;
 }
+/** `decisions/sendChat`: deliver a direct user chat message to a thread (steered, not wrapped as QA). */
+export interface SendChatRequest {
+    readonly sessionId: SessionId;
+    readonly text: string;
+    readonly from: 'view' | 'page';
+    readonly clientTimeZone?: string;
+}
+/** Result of `sendChat`. */
+export interface SendChatResult {
+    readonly outcome: 'sent' | 'archived';
+}
+/** `decisions/transcribe`: speech-to-text request for one recorded audio clip. */
+export interface TranscribeRequest {
+    readonly audioBase64: string;
+    readonly mimeType: string;
+    readonly language?: string;
+}
+/** Result of `transcribe`. */
+export interface TranscribeResult {
+    readonly text: string;
+}
 /**
  * Result of `ask`. `sent`: the thread's inbox holds the message; the store holds nothing for it, and the questions
  * appear when the thread records them. A message that could not be handed over is an error, never `sent`.
@@ -515,6 +542,7 @@ export interface ImportedQuestion {
 export interface ImportedEntry {
     readonly index: number;
     readonly question: string;
+    readonly summary?: string;
     readonly askedAt?: Instant;
     readonly answer?: string;
     readonly dispatchedTo?: string;

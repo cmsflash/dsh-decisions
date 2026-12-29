@@ -1,5 +1,5 @@
 import type { RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 declare module '@deepseek-ai/dsh-typert-protocol' {
     interface TypertRemoteNamespace$6465636973696f6e73 {
@@ -22,7 +22,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         item: (id: DecisionItemId | ItemRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord | null>>;
         markSeen: (sessionId: SessionId) => Promise<RemoteResult<void>>;
         restore: (request: RestoreRequest) => Promise<RemoteResult<ItemRecord>>;
+        sendChat: (request: SendChatRequest) => Promise<RemoteResult<SendChatResult>>;
         thread: (sessionId: SessionId) => Promise<RemoteResult<ThreadView>>;
+        transcribe: (request: TranscribeRequest) => Promise<RemoteResult<TranscribeResult>>;
     }
     interface TypertRemoteMap {
         'decisions/answer': (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>;
@@ -44,7 +46,9 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         'decisions/item': (id: DecisionItemId | ItemRequest) => Promise<RemoteResult<ItemRecord | ArchivedItemRecord | null>>;
         'decisions/markSeen': (sessionId: SessionId) => Promise<RemoteResult<void>>;
         'decisions/restore': (request: RestoreRequest) => Promise<RemoteResult<ItemRecord>>;
+        'decisions/sendChat': (request: SendChatRequest) => Promise<RemoteResult<SendChatResult>>;
         'decisions/thread': (sessionId: SessionId) => Promise<RemoteResult<ThreadView>>;
+        'decisions/transcribe': (request: TranscribeRequest) => Promise<RemoteResult<TranscribeResult>>;
     }
     interface TypertRemoteNamespaceMap {
         decisions: TypertRemoteNamespace$6465636973696f6e73;

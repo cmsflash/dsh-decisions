@@ -2,6 +2,7 @@
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { describeState } from '../render.ts'
 import type { DecisionContentInput, DecisionExtraInput } from '../store.ts'
+import { checkSummary } from '../text-summary.ts'
 import type { DecisionRecord } from '../types.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
 import { compact, finish, guardCaller, invalid, labelOf } from './shared.ts'
@@ -53,6 +54,7 @@ export const DECISION_FIELDS = { comment, options, recommendation, urgency, orig
 
 const parameters = {
   title: { type: 'string', required: true, description: 'The choice in a few words.' },
+  summary: { type: 'string', description: 'Short summary in 10 words or fewer for On the Go display. Required when title is more than 10 words (optional when title is already 10 words or fewer). Over-length summaries (>10 words) are rejected.' },
   context: { type: 'string', required: true, description: 'Markdown. What is true now, with evidence, and what prompted the item.' },
   options: {
     ...options, required: true,
@@ -80,6 +82,7 @@ interface OptionArg {
 /** The decision fields a raise or a revision may carry, as the tools name them. */
 export interface DecisionFieldArgs {
   readonly title?: string | undefined
+  readonly summary?: string | undefined
   readonly context?: string | undefined
   readonly comment?: DecisionContentInput['comment'] | undefined
   readonly options?: readonly OptionArg[] | undefined
@@ -98,6 +101,7 @@ export interface DecisionFieldArgs {
 export function contentOf(args: DecisionFieldArgs): Partial<DecisionContentInput> {
   return compact({
     title: args.title,
+    summary: args.summary,
     comment: args.comment,
     context: args.context,
     options: args.options?.map(option => compact({ text: option.text, draftReply: option.draft_reply, irreversible: option.irreversible })),
@@ -130,8 +134,10 @@ async function raise(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise<
   const sessionId = guardCaller(deps, exec, RAISE_DECISION).id
   const blank = (['title', 'context'] as const).filter(field => args[field].trim() === '')
   if (blank.length > 0) invalid(`raise_decision needs ${blank.join(' and ')}.`)
+  const checked = checkSummary(args.title, args.summary, 'title')
+  if (!checked.ok) invalid(checked.message)
   const raising = compact({
-    title: args.title, context: args.context, recommendation: args.recommendation, comment: args.comment,
+    title: args.title, summary: checked.summary, context: args.context, recommendation: args.recommendation, comment: args.comment,
     options: args.options.map(option => compact({ text: option.text, draftReply: option.draft_reply, irreversible: option.irreversible })),
   })
   const raised = await store.raiseDecision(sessionId, raising, extraOf(args))

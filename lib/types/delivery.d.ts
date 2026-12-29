@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { DecisionStore } from './store.ts';
-import type { AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, FollowUpRequest, QuestionResult } from './types.ts';
+import type { AnswerRequest, AnswerResult, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, FollowUpRequest, QuestionResult, SendChatRequest, SendChatResult } from './types.ts';
 /** What the delivery reads from the plugin's settings. */
 export interface DeliveryOptions {
     /** How many times a failed delivery is tried again before it is left for the next start. */
@@ -68,6 +68,12 @@ export declare class Delivery {
      * @returns `sent` once the thread's inbox holds the message; a hand-over that fails is a `decisions/not-delivered` error.
      */
     ask(request: AskRequest): Promise<AskResult>;
+    /**
+     * Deliver a direct user chat message to the thread (not wrapped as `QA:`).
+     * @param request - the text and target thread.
+     * @returns `sent` once admitted to the thread's inbox, or `archived`.
+     */
+    sendChat(request: SendChatRequest): Promise<SendChatResult>;
     private attachments;
     /** Refuse images the thread's message could not carry, so that a recorded message is not refused on delivery. */
     private checkImages;

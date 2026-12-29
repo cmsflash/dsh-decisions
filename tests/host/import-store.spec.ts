@@ -91,8 +91,8 @@ it('imports decisions with follow-ups and question families under the letters an
     history: [{ at: START, by: 'host', what: 'imported' }],
   })
   expect(shipped.followUps).toEqual([
-    { index: 1, question: 'Why Friday?', askedAt: '2026-11-20T05:00:00.000Z', askedIn: 'import', answer: 'The freeze.', answeredAt: START },
-    { index: 2, question: 'Who told you?', askedAt: START, askedIn: 'import', dispatchedTo: 'Operations' },
+    { index: 1, question: 'Why Friday?', summary: 'Why Friday?', askedAt: '2026-11-20T05:00:00.000Z', askedIn: 'import', answer: 'The freeze.', answeredAt: START },
+    { index: 2, question: 'Who told you?', summary: 'Who told you?', askedAt: START, askedIn: 'import', dispatchedTo: 'Operations' },
   ])
   expect(store.resolve(one, 'T3.1')?.entryIndex).toBe(1)
   const plain = store.resolve(one, 'T4')?.item as DecisionRecord
@@ -100,12 +100,12 @@ it('imports decisions with follow-ups and question families under the letters an
   const family = store.resolve(one, 'P2')?.item as QaFamilyRecord
   expect(family).toMatchObject({ kind: 'qa', sessionId: one, number: 2, state: 'live', about: '#10342', links: { origin: { thread: 'Atlas rollout', label: 'D4' } }, raisedAt: '2026-11-21T05:00:00.000Z', updatedAt: START })
   expect(family.entries).toEqual([
-    { index: 0, question: 'What is ISTIO?', askedAt: '2026-11-21T05:00:00.000Z', askedIn: 'import', answer: 'A service mesh.', answeredAt: START },
-    { index: 1, question: 'And on ARM?', askedAt: '2026-11-22T05:00:00.000Z', askedIn: 'import', dispatchedTo: 'Sandboxes' },
+    { index: 0, question: 'What is ISTIO?', summary: 'What is ISTIO?', askedAt: '2026-11-21T05:00:00.000Z', askedIn: 'import', answer: 'A service mesh.', answeredAt: START },
+    { index: 1, question: 'And on ARM?', summary: 'And on ARM?', askedAt: '2026-11-22T05:00:00.000Z', askedIn: 'import', dispatchedTo: 'Sandboxes' },
   ])
   const undone = store.resolve(one, 'P1')?.item as QaFamilyRecord
   expect(undone.raisedAt).toBe(START)
-  expect(undone.entries).toEqual([{ index: 0, question: 'How old is this?', askedAt: START, askedIn: 'import' }])
+  expect(undone.entries).toEqual([{ index: 0, question: 'How old is this?', summary: 'How old is this?', askedAt: START, askedIn: 'import' }])
   expect((await store.raiseDecision(one, content(), {})).number).toBe(5)
   expect((await store.askQuestion(one, { question: 'New?', askedIn: 'chat' })).number).toBe(3)
   expect((await store.log(one, { entryKind: 'call', title: 'Rebased', text: 'Rebased.' })).number).toBe(9)

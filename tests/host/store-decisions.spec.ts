@@ -44,7 +44,7 @@ it('raises an open decision at revision 1 with lettered options', async () => {
   })
   expect(decision).toEqual({
     kind: 'decision', id: decision.id, sessionId: one, number: 1,
-    title: 'Where the arm64 base images are stored', context: 'The fix is pushed.',
+    title: 'Where the arm64 base images are stored', summary: 'Where the arm64 base images are stored', context: 'The fix is pushed.',
     options: [{ letter: 'A', text: 'Post the reply.', draftReply: 'Done.', irreversible: true }, { letter: 'B', text: 'Leave it.' }],
     recommendation: { option: 'B', reason: 'Safer.' },
     revision: 1, followUps: [], waitingOn: 'Atlas rollout', state: 'open', answers: [],
@@ -118,7 +118,7 @@ it('keeps what a rewrite replaced and raises the revision only when the content 
   const { store, clock } = await openStore()
   const raised = await store.raiseDecision(one, content(), {})
   const original = {
-    title: raised.title, context: raised.context, options: raised.options, recommendation: raised.recommendation,
+    title: raised.title, summary: raised.summary, context: raised.context, options: raised.options, recommendation: raised.recommendation,
   }
   const second = clock.advance(1000)
   const retitled = await store.rewriteDecision(raised.id, { title: 'Where the images go' }, {})

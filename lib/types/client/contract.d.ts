@@ -8,12 +8,12 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, QaFamilyRecord, RestoreRequest, QuestionResult, ThreadSummary, ThreadView } from '../host/types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, QaFamilyRecord, RestoreRequest, QuestionResult, SendChatRequest, SendChatResult, ThreadSummary, ThreadView, TranscribeRequest, TranscribeResult } from '../host/types.ts';
 import type { ImageSupport } from './data/images.ts';
 import type { ReadAloudSupport } from './data/read-aloud.ts';
-/** Ids of the two conversation views. */
-export type DecisionsViewId = 'decisions' | 'qa';
-/** Tab order of the two views: after Chat, before Trajectory (10). */
+/** Ids of the conversation views registered by this plugin. */
+export type DecisionsViewId = 'decisions' | 'qa' | 'on-the-go';
+/** Tab order of the views: after Chat, before Trajectory (10). */
 export declare const VIEW_ORDER: Readonly<Record<DecisionsViewId, number>>;
 /** The catalog every surface reads: one `decisions/follow` subscription for the whole page. */
 export interface CatalogSource {
@@ -103,6 +103,8 @@ export interface DecisionsActions {
     cancelAnswer(request: CancelAnswerRequest): Promise<RemoteResult<CancelAnswerResult>>;
     followUp(request: FollowUpRequest): Promise<RemoteResult<QuestionResult>>;
     ask(request: AskRequest): Promise<RemoteResult<QuestionResult>>;
+    sendChat?(request: SendChatRequest): Promise<RemoteResult<SendChatResult>>;
+    transcribe?(request: TranscribeRequest): Promise<RemoteResult<TranscribeResult>>;
     markSeen(sessionId: SessionId): Promise<RemoteResult<void>>;
     enable(sessionId: SessionId): Promise<RemoteResult<void>>;
 }

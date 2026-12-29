@@ -18,7 +18,7 @@ import type { DecisionStore } from './store.ts'
 import { nowInstant } from './time.ts'
 import type {
   AnswerRequest, AnswerResult, AskRequest, AskResult, AttachedImage, CancelAnswerRequest, CancelAnswerResult, DecisionAnswer, DecisionAnswerId,
-  DecisionItemId, DecisionRecord, Delivery as DeliveryState, FollowUpRequest, Instant, QaFamilyRecord, QuestionResult,
+  DecisionItemId, DecisionRecord, Delivery as DeliveryState, FollowUpRequest, Instant, QaFamilyRecord, QuestionResult, SendChatRequest, SendChatResult,
 } from './types.ts'
 
 /** What the delivery reads from the plugin's settings. */
@@ -275,6 +275,25 @@ export class Delivery {
     if (await this.attempt(tracked, text, request.clientTimeZone)) return { outcome: 'sent', item: null }
     this.forget(tracked)
     throw new RemoteError('decisions/not-delivered', 'The question was not delivered to the thread. Send it again.', {
+      sessionId: request.sessionId,
+    })
+  }
+
+  /**
+   * Deliver a direct user chat message to the thread (not wrapped as `QA:`).
+   * @param request - the text and target thread.
+   * @returns `sent` once admitted to the thread's inbox, or `archived`.
+   */
+  async sendChat(request: SendChatRequest): Promise<SendChatResult> {
+    this.ready()
+    const text = questionOf(request.text)
+    if (this.archived(request.sessionId)) return { outcome: 'archived' }
+    const requestId = brandString<SessionRequestId>(`dui-${randomUUID()}`)
+    this.asks.set(requestId, { text, delivery: { requestId, stage: 'recorded' } })
+    const tracked = this.track(request.sessionId, requestId, { kind: 'ask' })
+    if (await this.attempt(tracked, text, request.clientTimeZone)) return { outcome: 'sent' }
+    this.forget(tracked)
+    throw new RemoteError('decisions/not-delivered', 'The message was not delivered to the thread. Send it again.', {
       sessionId: request.sessionId,
     })
   }

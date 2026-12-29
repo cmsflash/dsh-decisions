@@ -38,6 +38,13 @@ export const en = {
   'page.qaThreadLoading': 'Loading {thread}…',
   'page.qaLoadingCount': 'Q&A bodies from {count} threads in this batch.',
   'page.qaLoadMore': 'Load {count} more threads',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': '{count} root threads and detached reports with no open decisions or live Q&A.',
+  'page.quietEmpty': 'Every active root thread and detached report has an open decision or live Q&A.',
+  'page.quietRoot': 'Root thread',
+  'page.quietDetached': 'Detached report',
+  'page.quietRunning': 'Running',
+  'page.quietIdle': 'Idle',
 }
 
 /** Keys shared by every dictionary of the area. */
@@ -81,6 +88,13 @@ export const zh: Record<PageKey, string> = {
   'page.qaThreadLoading': '正在加载 {thread}…',
   'page.qaLoadingCount': '本批加载 {count} 个线程的问答正文。',
   'page.qaLoadMore': '再加载 {count} 个线程',
+  'page.quiet': '静默',
+  'page.quietSummary': '{count} 个没有待决策项或进行中问答的根线程与独立 Report。',
+  'page.quietEmpty': '所有活跃根线程与独立 Report 都有待决策项或进行中问答。',
+  'page.quietRoot': '根线程',
+  'page.quietDetached': '独立 Report',
+  'page.quietRunning': '运行中',
+  'page.quietIdle': '空闲',
 }
 
 /** Japanese page copy. */
@@ -121,6 +135,13 @@ export const ja: Record<PageKey, string> = {
   'page.qaThreadLoading': '{thread} を読み込み中…',
   'page.qaLoadingCount': 'このバッチでは {count} スレッドの Q&A 本文を読み込みます。',
   'page.qaLoadMore': 'さらに {count} スレッドを読み込む',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }
 
 /** Spanish page copy. */
@@ -161,6 +182,13 @@ export const es: Record<PageKey, string> = {
   'page.qaThreadLoading': 'Cargando {thread}…',
   'page.qaLoadingCount': 'Contenido de Q&A de {count} hilos en este lote.',
   'page.qaLoadMore': 'Cargar {count} hilos más',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }
 
 /** French page copy. */
@@ -201,6 +229,13 @@ export const fr: Record<PageKey, string> = {
   'page.qaThreadLoading': 'Chargement de {thread}…',
   'page.qaLoadingCount': 'Contenu Q&A de {count} fils dans ce lot.',
   'page.qaLoadMore': 'Charger {count} fils supplémentaires',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }
 
 /** German page copy. */
@@ -241,6 +276,13 @@ export const de: Record<PageKey, string> = {
   'page.qaThreadLoading': '{thread} wird geladen…',
   'page.qaLoadingCount': 'Q&A-Inhalte von {count} Threads in diesem Stapel.',
   'page.qaLoadMore': '{count} weitere Threads laden',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }
 
 /** Russian page copy. */
@@ -281,6 +323,13 @@ export const ru: Record<PageKey, string> = {
   'page.qaThreadLoading': 'Загрузка {thread}…',
   'page.qaLoadingCount': 'Тексты Q&A из {count} тредов в этой партии.',
   'page.qaLoadMore': 'Загрузить ещё {count} тредов',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }
 
 /** Portuguese page copy. */
@@ -321,4 +370,11 @@ export const pt: Record<PageKey, string> = {
   'page.qaThreadLoading': 'Carregando {thread}…',
   'page.qaLoadingCount': 'Conteúdos de Q&A de {count} threads neste lote.',
   'page.qaLoadMore': 'Carregar mais {count} threads',
+  'page.quiet': 'Quiet',
+  'page.quietSummary': en['page.quietSummary'],
+  'page.quietEmpty': en['page.quietEmpty'],
+  'page.quietRoot': en['page.quietRoot'],
+  'page.quietDetached': en['page.quietDetached'],
+  'page.quietRunning': en['page.quietRunning'],
+  'page.quietIdle': en['page.quietIdle'],
 }

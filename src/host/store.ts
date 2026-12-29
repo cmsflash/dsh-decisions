@@ -9,6 +9,7 @@ import { archiveMutationSentence, archivePage, archiveReasonOf, archivedCopy, is
 import { validateImport } from './import.ts'
 import { formatLabel, parseLabel } from './labels.ts'
 import { archivedItemSchema, itemSchema, threadSchema, type decisionsDomain } from './spec.ts'
+import { MAX_SUMMARY_WORDS, normalizeSummaryText, summaryWordCount } from './text-summary.ts'
 import { parseInstant } from './time.ts'
 import { letterOf, validateDecisionContent } from './validate.ts'
 import type {
@@ -60,6 +61,7 @@ export interface DropSaid {
 /** One question to record: a new family, or a follow-up under an item. */
 export interface QuestionInput {
   readonly question: string
+  readonly summary?: string
   readonly images?: readonly AttachedImage[]
   /** When the user asked; defaults to now. */
   readonly askedAt?: Instant
@@ -124,6 +126,7 @@ function without<T extends object, K extends keyof T>(record: T, ...keys: K[]): 
 function contentOf(item: DecisionRecord): DecisionContent {
   return {
     title: item.title,
+    ...item.summary === undefined ? {} : { summary: item.summary },
     ...item.comment === undefined ? {} : { comment: item.comment },
     context: item.context,
     options: item.options,
@@ -592,7 +595,7 @@ export class DecisionStore {
   answerEntry(
     id: DecisionItemId,
     entryIndex: number,
-    input: { answer?: string; answerImages?: readonly AttachedImage[]; dispatchedTo?: string },
+    input: { answer?: string; answerImages?: readonly AttachedImage[]; dispatchedTo?: string; summary?: string },
   ): Promise<Conversation> {
     return this.serialize(async () => {
       const before = this.conversation(id)
@@ -600,10 +603,13 @@ export class DecisionStore {
       const label = this.label(before, entryIndex)
       if (before.state === 'dropped' || entry.dropped !== undefined) throw this.dropped(label)
       if (entryIndex !== 0 && entry.archivedAt !== undefined) throw new DecisionsError(archiveMutationSentence(label, 'user'), 'DECISIONS_ARCHIVED')
+      const summary = input.summary === undefined ? undefined : normalizeSummaryText(input.summary)
+      const summaryPatch = summary === undefined ? {} : { summary }
       const hasAnswerImages = (input.answerImages?.length ?? 0) > 0
       if (input.answer !== undefined || hasAnswerImages) {
         const answered: QaEntry = {
           ...without(entry, 'dispatchedTo', 'answerImages', 'archivedAt'),
+          ...summaryPatch,
           answer: input.answer ?? '',
           ...hasAnswerImages ? { answerImages: [...input.answerImages!] } : {},
           answeredAt: this.options.now(),
@@ -611,7 +617,7 @@ export class DecisionStore {
         return await this.saveEntries(before, this.withEntry(before, answered), this.stamp('follow_up_answered', 'thread', label))
       }
       if (input.dispatchedTo === undefined) throw new DecisionsError('Give answer or dispatched_to.', 'DECISIONS_INVALID_CONTENT')
-      const dispatched = { ...entry, dispatchedTo: input.dispatchedTo }
+      const dispatched = { ...entry, ...summaryPatch, dispatchedTo: input.dispatchedTo }
       return await this.saveEntries(before, this.withEntry(before, dispatched), this.stamp('follow_up_dispatched', 'thread', label))
     })
   }
@@ -897,16 +903,23 @@ export class DecisionStore {
 
   private importedRecords(request: ImportRequest, now: Instant): readonly ItemRecord[] {
     const at = (given: Instant | undefined): Instant => importedInstant(given, now)
-    const entry = (given: ImportedEntry): QaEntry => ({
-      index: given.index,
-      question: given.question,
-      askedAt: at(given.askedAt),
-      askedIn: 'import',
-      ...given.answer === undefined
-        ? given.dispatchedTo === undefined ? {} : { dispatchedTo: given.dispatchedTo }
-        : { answer: given.answer, answeredAt: now },
-      ...given.origin === undefined ? {} : { origin: given.origin },
-    })
+    const entry = (given: ImportedEntry): QaEntry => {
+      const cleanQuestion = normalizeSummaryText(given.question)
+      const summary = given.summary !== undefined
+        ? normalizeSummaryText(given.summary)
+        : cleanQuestion !== '' && summaryWordCount(cleanQuestion) <= MAX_SUMMARY_WORDS ? cleanQuestion : undefined
+      return {
+        index: given.index,
+        question: given.question,
+        ...summary === undefined ? {} : { summary },
+        askedAt: at(given.askedAt),
+        askedIn: 'import',
+        ...given.answer === undefined
+          ? given.dispatchedTo === undefined ? {} : { dispatchedTo: given.dispatchedTo }
+          : { answer: given.answer, answeredAt: now },
+        ...given.origin === undefined ? {} : { origin: given.origin },
+      }
+    }
     const imported: HistoryEntry = { at: now, by: 'host', what: 'imported' }
     const decisions: ItemRecord[] = request.decisions.map(decision => ({
       kind: 'decision' as const,
@@ -1116,8 +1129,13 @@ export class DecisionStore {
   private checked(content: DecisionContentInput): DecisionContent {
     const problems = validateDecisionContent(content)
     if (problems.length > 0) throw new DecisionsError(problems.join(' '), 'DECISIONS_INVALID_CONTENT')
+    const cleanTitle = normalizeSummaryText(content.title)
+    const summary = content.summary !== undefined
+      ? normalizeSummaryText(content.summary)
+      : summaryWordCount(cleanTitle) <= MAX_SUMMARY_WORDS ? cleanTitle : undefined
     return {
       title: content.title,
+      ...summary === undefined ? {} : { summary },
       ...content.comment === undefined ? {} : { comment: content.comment },
       context: content.context,
       options: content.options.map((option, index) => ({
@@ -1221,6 +1239,12 @@ export class DecisionStore {
 
   private entryFrom(index: number, input: QuestionInput): QaEntry {
     const now = this.options.now()
+    const cleanQuestion = normalizeSummaryText(input.question)
+    const summary = input.summary !== undefined
+      ? normalizeSummaryText(input.summary)
+      : cleanQuestion === ''
+        ? 'Image question'
+        : summaryWordCount(cleanQuestion) <= MAX_SUMMARY_WORDS ? cleanQuestion : undefined
     const hasAnswerImages = (input.answerImages?.length ?? 0) > 0
     const outcome = input.answer !== undefined || hasAnswerImages
       ? {
@@ -1232,6 +1256,7 @@ export class DecisionStore {
     return {
       index,
       question: input.question,
+      ...summary === undefined ? {} : { summary },
       ...input.images === undefined || input.images.length === 0 ? {} : { images: [...input.images] },
       askedAt: input.askedAt ?? now,
       askedIn: input.askedIn,

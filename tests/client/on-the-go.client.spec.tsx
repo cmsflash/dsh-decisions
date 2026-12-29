@@ -1,0 +1,1016 @@
+// @vitest-environment jsdom
+/** Client tests for On the Go mode (thread tab, global On the Go toggle, Quiet tab, and 1-tap dictation). */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Context } from '@deepseek-ai/cordis'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { SessionId } from '@deepseek-ai/dsh-session/types'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { DecisionRecord, ItemRecord, QaFamilyRecord, ThreadView } from '../../src/host/types.ts'
+import type { CatalogState, DecisionsActions, ThreadBodiesState } from '../../src/client/contract.ts'
+import { dictionaries } from '../../src/client/locales/index.ts'
+import { DictateOverlay } from '../../src/client/on-the-go/DictateOverlay.tsx'
+import { formatElapsed, quietThreads, shortOptionHint, threadOnTheGoPages } from '../../src/client/on-the-go/model.ts'
+import { mountOnTheGoArea } from '../../src/client/on-the-go/mount.ts'
+import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/OnTheGoView.tsx'
+import { startBrowserRecorder, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
+import { DecisionsPage, type DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
+import { QuietThreads } from '../../src/client/page/QuietThreads.tsx'
+import { ReadAloudProvider } from '../../src/client/shared/read-aloud.tsx'
+import { itemId, SID } from './view-read-fixtures.client.ts'
+
+afterEach(() => { cleanup() })
+
+const AT = '2026-12-28T20:00:00.000Z'
+const SID2 = SessionId('session-two')
+const SID_DETACHED = SessionId('session-detached')
+const SID_ATTACHED = SessionId('session-attached')
+const SID_BLANK = SessionId('session-blank')
+const SID_ARCHIVED = SessionId('session-archived')
+
+const CONV_OWNER = {} as OnTheGoViewProps
+const PAGE_OWNER = {} as DecisionsPageProps
+
+function wsSnap(archivedSessionIds: readonly SessionId[] = []) {
+  return { items: [], archivedSessionIds, pinnedSessionIds: [], state: 'idle' as const, phase: 'ready' as const, error: null }
+}
+
+function makeT() {
+  const ctx = new Context()
+  const locale = new LocaleRuntime(ctx)
+  locale.register('decisions', dictionaries)
+  return locale.bind('decisions')
+}
+
+function decisionItem(overrides: Partial<DecisionRecord> = {}): DecisionRecord {
+  return {
+    kind: 'decision',
+    id: itemId('dui_00000000000000000000000000000001'),
+    sessionId: SID,
+    number: 1,
+    title: 'Close superseded PRs #13806-#13811 and clean up worktree after takeover?',
+    summary: 'Close superseded PRs and clean up worktree?',
+    context: 'Full decision context.',
+    options: [
+      { letter: 'A', text: '**Close & clean** — close all PRs and remove worktree.' },
+      { letter: 'B', text: 'Keep worktree for another day.' },
+    ],
+    recommendation: { option: 'A', reason: 'Cleanest path.' },
+    revision: 1,
+    followUps: [
+      {
+        index: 1,
+        question: 'Does closing those PRs delete remote branches?',
+        summary: 'Does closing delete remote branches?',
+        askedAt: AT,
+        askedIn: 'view',
+        answer: 'No, branches stay on GitHub.',
+        answeredAt: AT,
+      },
+      {
+        index: 2,
+        question: 'Dropped follow-up',
+        summary: 'Dropped follow-up',
+        askedAt: AT,
+        askedIn: 'view',
+        dropped: { at: AT, by: 'user' },
+      },
+    ],
+    state: 'open',
+    answers: [],
+    urgency: { tier: 'now', reason: 'Road trip' },
+    links: {},
+    raisedAt: AT,
+    updatedAt: AT,
+    history: [{ at: AT, by: 'thread', what: 'raised' }],
+    ...overrides,
+  }
+}
+
+function qaItem(overrides: Partial<QaFamilyRecord> = {}): QaFamilyRecord {
+  return {
+    kind: 'qa',
+    id: itemId('dui_00000000000000000000000000000002'),
+    sessionId: SID,
+    number: 1,
+    entries: [
+      {
+        index: 0,
+        question: 'Is our Slack MCP skill outdated?',
+        summary: 'Is Slack MCP skill outdated?',
+        askedAt: AT,
+        askedIn: 'view',
+        answer: 'No, both use the same scopes.',
+        answeredAt: AT,
+      },
+      {
+        index: 1,
+        question: 'What about the redirect port?',
+        summary: 'What about redirect port?',
+        askedAt: AT,
+        askedIn: 'view',
+      },
+    ],
+    state: 'live',
+    links: {},
+    raisedAt: AT,
+    updatedAt: AT,
+    history: [{ at: AT, by: 'user', what: 'raised' }],
+    ...overrides,
+  }
+}
+
+function makeActions(overrides: Partial<DecisionsActions> = {}, omit?: readonly ('sendChat' | 'transcribe')[]): DecisionsActions {
+  const base: DecisionsActions = {
+    archiveSupported: true,
+    archive: vi.fn(async () => ({ ok: true as const, value: {} as never })),
+    archiveEntry: vi.fn(async () => ({ ok: true as const, value: {} as never })),
+    archived: vi.fn(async () => ({ ok: true as const, value: { items: [], total: 0 } })),
+    archivedCount: vi.fn(async () => ({ ok: true as const, value: { decision: 0, qa: 0, log: 0 } })),
+    restore: vi.fn(async () => ({ ok: true as const, value: {} as never })),
+    answer: vi.fn(async () => ({ ok: true as const, value: { outcome: 'recorded' as const, answerId: 'dua_1' as never, item: decisionItem() } })),
+    cancelAnswer: vi.fn(async () => ({ ok: true as const, value: { outcome: 'undone' as const, item: decisionItem() } })),
+    followUp: vi.fn(async () => ({ ok: true as const, value: { outcome: 'recorded' as const, label: 'D1.2', item: decisionItem() } })),
+    ask: vi.fn(async () => ({ ok: true as const, value: { outcome: 'sent' as const, item: null } })),
+    sendChat: vi.fn(async () => ({ ok: true as const, value: { outcome: 'sent' as const } })),
+    transcribe: vi.fn(async () => ({ ok: true as const, value: { text: 'Spoken reply text' } })),
+    markSeen: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    enable: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    ...overrides,
+  }
+  if (omit === undefined) return base
+  const copy: Record<string, unknown> = { ...base }
+  for (const key of omit) delete copy[key]
+  return copy as unknown as DecisionsActions
+}
+
+describe('On the Go model & helpers', () => {
+  it('flattens thread items in unified order, shortens option hints, formats elapsed, and derives Quiet threads', () => {
+    const d1 = decisionItem()
+    const d2 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000003'),
+      number: 2,
+      urgency: { tier: 'low' },
+      followUps: [],
+    })
+    const q1 = qaItem()
+    const d3 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000004'),
+      number: 3,
+      urgency: { tier: 'low' },
+      raisedAt: '2026-12-29T00:00:00.000Z',
+      followUps: [],
+    })
+    const q2 = qaItem({
+      id: itemId('dui_00000000000000000000000000000005'),
+      number: 2,
+      entries: [
+        { index: 0, question: 'Second Q?', summary: 'Second Q?', askedAt: AT, askedIn: 'view' },
+        { index: 1, question: 'Dropped Q fu', summary: 'Dropped Q fu', askedAt: AT, askedIn: 'view', dropped: { at: AT, by: 'user' } },
+      ],
+    })
+    const d4 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000006'),
+      number: 4,
+      urgency: { tier: 'low' },
+      raisedAt: '2026-12-29T00:00:00.000Z',
+      followUps: [],
+    })
+    const pages = threadOnTheGoPages([d4, d3, d2, d1, q2, q1])
+    expect(pages.map(p => [p.kind, p.label])).toEqual([
+      ['decision', 'D1'],
+      ['decision-followup', 'D1.1'],
+      ['decision', 'D2'],
+      ['decision', 'D3'],
+      ['decision', 'D4'],
+      ['qa-root', 'Q1'],
+      ['qa-followup', 'Q1.1'],
+      ['qa-root', 'Q2'],
+    ])
+    expect(formatElapsed(12)).toBe('0:12')
+    expect(threadOnTheGoPages([d1, q1], undefined, 'decisions').every(p => p.kind === 'decision' || p.kind === 'decision-followup')).toBe(true)
+    expect(threadOnTheGoPages([d1, q1], undefined, 'qa').every(p => p.kind === 'qa-root' || p.kind === 'qa-followup')).toBe(true)
+
+    expect(shortOptionHint('**Close & clean** — remove worktree')).toBe('Close & clean')
+    expect(shortOptionHint('[Verylonglinktextwithoutanyspacesatall](https://x.y)')).toMatch(/…$/u)
+    expect(formatElapsed(-5)).toBe('0:00')
+    expect(formatElapsed(65)).toBe('1:05')
+
+    const catalog: CatalogState = {
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([
+        [SID, [{ id: d1.id, sessionId: SID, kind: 'decision', number: 1, label: 'D1', title: d1.title, state: 'open', move: 'user', raisedAt: AT, updatedAt: AT }]],
+        [SID2, []],
+      ]),
+    }
+    const sessions = {
+      ids: [SID, SID2, SID_DETACHED, SID_ATTACHED, SID_BLANK, SID_ARCHIVED],
+      byId: {
+        [SID]: { id: SID, title: 'Has decision', updatedAt: 500 },
+        [SID2]: { id: SID2, title: 'Quiet root' },
+        [SID_DETACHED]: { id: SID_DETACHED, title: 'Quiet detached', updatedAt: 300 },
+        [SID_ATTACHED]: { id: SID_ATTACHED, title: 'Attached report', updatedAt: 400 },
+        [SID_BLANK]: { id: SID_BLANK, title: 'Blank', blank: true, updatedAt: 600 },
+        [SID_ARCHIVED]: { id: SID_ARCHIVED, title: 'Archived', updatedAt: 700 },
+      },
+    } as never
+    const rows = quietThreads(
+      catalog,
+      sessions,
+      { [SID_DETACHED]: SID, [SID_ATTACHED]: SID },
+      [SID_DETACHED],
+      new Set([SID_ARCHIVED]),
+    )
+    expect(rows.map(r => [r.sessionId, r.detached])).toEqual([
+      [SID_DETACHED, true],
+      [SID2, false],
+    ])
+  })
+})
+
+describe('browser recorder', () => {
+  it('captures audio chunks to base64 and stops all tracks on stop and cancel', async () => {
+    const trackStop = vi.fn()
+    const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream
+    const getUserMedia = vi.fn(async () => stream)
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia }, configurable: true })
+
+    class FakeMediaRecorder {
+      static isTypeSupported = (m: string) => m === 'audio/webm'
+      state = 'inactive'
+      mimeType = 'audio/webm'
+      private listeners = new Map<string, ((ev: unknown) => void)[]>()
+      addEventListener(type: string, fn: (ev: unknown) => void) {
+        this.listeners.set(type, [...this.listeners.get(type) ?? [], fn])
+      }
+      start() { this.state = 'recording' }
+      stop() {
+        this.state = 'inactive'
+        for (const fn of this.listeners.get('dataavailable') ?? []) fn({ data: new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/webm' }) })
+        for (const fn of this.listeners.get('stop') ?? []) fn({})
+      }
+    }
+    vi.stubGlobal('MediaRecorder', FakeMediaRecorder)
+    try {
+      const rec = await startBrowserRecorder()
+      const clip = await rec.stop()
+      expect(clip.mimeType).toBe('audio/webm')
+      expect(clip.audioBase64).toBe(btoa('\u0001\u0002\u0003'))
+      expect(trackStop).toHaveBeenCalled()
+      await expect(rec.stop()).rejects.toThrow('Recorder already stopped')
+
+      const rec2 = await startBrowserRecorder()
+      rec2.cancel()
+      rec2.cancel()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects cleanly when mediaDevices is absent, constructor throws, or recorder fires error', async () => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    await expect(startBrowserRecorder()).rejects.toThrow('Microphone recording is not supported')
+
+    const trackStop = vi.fn()
+    const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => stream }, configurable: true })
+
+    class ThrowingRecorder {
+      constructor() { throw new Error('unsupported codec') }
+    }
+    vi.stubGlobal('MediaRecorder', ThrowingRecorder)
+    try {
+      await expect(startBrowserRecorder()).rejects.toThrow('unsupported codec')
+      expect(trackStop).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    class ErrorRecorder {
+      state = 'inactive'
+      mimeType = ''
+      private listeners = new Map<string, ((ev: unknown) => void)[]>()
+      addEventListener(type: string, fn: (ev: unknown) => void) {
+        this.listeners.set(type, [...this.listeners.get(type) ?? [], fn])
+      }
+      start() { this.state = 'recording' }
+      stop() {
+        this.state = 'inactive'
+        for (const fn of this.listeners.get('dataavailable') ?? []) fn({ data: new Blob([]) })
+        for (const fn of this.listeners.get('error') ?? []) fn({})
+      }
+    }
+    vi.stubGlobal('MediaRecorder', ErrorRecorder)
+    try {
+      const rec = await startBrowserRecorder()
+      await expect(rec.stop()).rejects.toThrow('Audio recording failed')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
+describe('DictateOverlay', () => {
+  it('records in 1 tap, transcribes via decisions/transcribe, and auto-sends on Stop (D5: C), plus keyboard/Wispr escape', async () => {
+    const t = makeT()
+    const actions = makeActions()
+    const onSubmit = vi.fn(async () => true)
+    const onClose = vi.fn()
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    }
+    render(
+      <DictateOverlay
+        target={{ kind: 'custom', label: 'D1', promptSummary: 'Close PRs?' }}
+        requests={actions}
+        t={t}
+        onSubmit={onSubmit}
+        onClose={onClose}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(onSubmit).toHaveBeenCalledWith('Spoken reply text') })
+    expect(onClose).toHaveBeenCalledOnce()
+
+    cleanup()
+    onSubmit.mockClear()
+    onClose.mockClear()
+
+    // Switch to keyboard / Wispr sheet and send manually
+    render(
+      <DictateOverlay
+        target={{ kind: 'chat', label: 'D1', promptSummary: 'Close PRs?' }}
+        requests={actions}
+        t={t}
+        onSubmit={onSubmit}
+        onClose={onClose}
+        startRecorder={async () => { throw new Error('denied') }}
+      />,
+    )
+    await waitFor(() => { expect(screen.getByRole('alert')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: /Use keyboard \/ Wispr/i }))
+    const textarea = screen.getByPlaceholderText(/Wispr Flow/i)
+    fireEvent.change(textarea, { target: { value: 'Typed via Wispr' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
+    await waitFor(() => { expect(onSubmit).toHaveBeenCalledWith('Typed via Wispr') })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('handles empty speech, missing transcribe, failed transcribe, thrown stop, cancel, timer, and keyboard/mic toggle', async () => {
+    const t = makeT()
+    const fakeRecorder = (): ActiveRecorder => ({
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    })
+
+    // 1. Empty speech
+    const { unmount } = render(
+      <DictateOverlay
+        target={{ kind: 'followUp', label: 'D1', promptSummary: 'Close PRs?' }}
+        requests={makeActions({ transcribe: vi.fn(async () => ({ ok: true as const, value: { text: '   ' } })) })}
+        t={t}
+        onSubmit={async () => true}
+        onClose={vi.fn()}
+        startRecorder={async () => fakeRecorder()}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('No speech detected') })
+    unmount()
+
+    // 2. Missing transcribe action + cancel
+    const onClose2 = vi.fn()
+    const r2 = render(
+      <DictateOverlay
+        target={{ kind: 'ask', label: 'Q1', promptSummary: 'Ask?' }}
+        requests={{}}
+        t={t}
+        onSubmit={async () => true}
+        onClose={onClose2}
+        startRecorder={async () => fakeRecorder()}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+    expect(onClose2).toHaveBeenCalledOnce()
+    r2.unmount()
+
+    // 3. Remote ok:false, onSubmit false, thrown stop, and keyboard <-> mic switching + failed keyboard send
+    const r3 = render(
+      <DictateOverlay
+        target={{ kind: 'custom', label: 'D1', promptSummary: 'Custom?' }}
+        requests={makeActions({ transcribe: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })) })}
+        t={t}
+        onSubmit={async () => false}
+        onClose={vi.fn()}
+        startRecorder={async () => fakeRecorder()}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
+    fireEvent.click(screen.getByRole('button', { name: /Use keyboard \/ Wispr/i }))
+    fireEvent.change(screen.getByPlaceholderText(/Wispr Flow/i), { target: { value: 'hello' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    fireEvent.click(screen.getByRole('button', { name: /Use mic/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    r3.unmount()
+
+    // 4. onSubmit returns false in mic mode + recorder.stop() throws
+    const r4 = render(
+      <DictateOverlay
+        target={{ kind: 'chat', label: 'D1', promptSummary: 'Chat?' }}
+        requests={makeActions()}
+        t={t}
+        onSubmit={async () => false}
+        onClose={vi.fn()}
+        startRecorder={async () => fakeRecorder()}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    r4.unmount()
+
+    const r5 = render(
+      <DictateOverlay
+        target={{ kind: 'chat', label: 'D1', promptSummary: 'Chat?' }}
+        requests={makeActions()}
+        t={t}
+        onSubmit={async () => true}
+        onClose={vi.fn()}
+        startRecorder={async () => ({ stop: async () => { throw new Error('boom') }, cancel: vi.fn() })}
+      />,
+    )
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
+    r5.unmount()
+
+    // 5. Unmount before startRecorder resolves (cancelled branch) + timer tick
+    let resolveStart!: (rec: ActiveRecorder) => void
+    const lateCancel = vi.fn()
+    const r6 = render(
+      <DictateOverlay
+        target={{ kind: 'chat', label: 'D1', promptSummary: 'Late?' }}
+        requests={makeActions()}
+        t={t}
+        onSubmit={async () => true}
+        onClose={vi.fn()}
+        startRecorder={() => new Promise<ActiveRecorder>((resolve) => { resolveStart = resolve })}
+      />,
+    )
+    r6.unmount()
+    resolveStart({ stop: async () => ({ audioBase64: '', mimeType: 'audio/webm' }), cancel: lateCancel })
+    await waitFor(() => { expect(lateCancel).toHaveBeenCalledOnce() })
+  })
+})
+
+describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
+  it('navigates all 4 page types in OnTheGoView, plays audio, answers decisions with undo, peeks full text, and dictates', async () => {
+    const t = makeT()
+    const toggleSource = vi.fn()
+    const readAloudClient = {
+      state: () => createSnapshotStore({ activeMessageId: undefined, status: 'idle' as const, truncated: false }),
+      sourceKey: (s: string, k: string) => `${s}:${k}`,
+      toggleSource,
+      stopSource: vi.fn(),
+    }
+    const actions = makeActions({
+      readAloud: {
+        client: createSnapshotStore(readAloudClient),
+        stopItem: vi.fn(),
+        stopEntry: vi.fn(),
+      },
+    })
+    const items: ItemRecord[] = [decisionItem(), qaItem()]
+    const view: ThreadView = { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items }
+    const bodiesStore = createSnapshotStore<ThreadBodiesState>({ status: 'ready', view })
+    const catalogStore = createSnapshotStore<CatalogState>({
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([[SID, [{
+        id: items[1]!.id, sessionId: SID, kind: 'qa', number: 1, label: 'Q1', title: 'Q', state: 'live', move: 'none', unseenAnswer: true, raisedAt: AT, updatedAt: AT,
+      }]]]),
+    })
+    const wsStore = createSnapshotStore(wsSnap())
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    }
+    render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel(catalogStore.getSnapshot())}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsStore.getSnapshot())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+
+    // Page 1: Decision Cockpit Split (D1: A)
+    expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Play decision/i }))
+    expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:core`)
+
+    // Peek full text
+    fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
+    expect(screen.getByText(/Full decision context/)).toBeTruthy()
+
+    // Click option A and undo
+    fireEvent.click(screen.getByRole('button', { name: /A/ }))
+    await waitFor(() => { expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'A', from: 'view' })) })
+    fireEvent.click(screen.getByRole('button', { name: /Undo/i }))
+    await waitFor(() => { expect(actions.cancelAnswer).toHaveBeenCalledOnce() })
+
+    // Next -> Page 2: Decision Follow-up with Giant Play Orb (D2: B)
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Play follow-up/i }))
+    expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:entry:1`)
+
+    // Dictate to agent (direct chat)
+    fireEvent.click(screen.getByRole('button', { name: /To agent/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(actions.sendChat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
+
+    // Next -> Page 3: Root Q&A with Giant Play Orb
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /New question/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(actions.ask).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
+
+    // Next -> Page 4: Unanswered Q&A Follow-up (Play orb disabled)
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    expect(screen.getByText('What about redirect port?')).toBeTruthy()
+    expect((screen.getByRole('button', { name: /Waiting for answer/i }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('renders DecisionsPage 4-tab header, switches to Global On the Go with big Decisions/Q&A toggle, and renders Quiet tab', async () => {
+    const t = makeT()
+    const d1 = decisionItem()
+    const q1 = qaItem()
+    const openItem = vi.fn()
+    const catalog: CatalogState = {
+      status: 'ready',
+      threads: new Map([[SID, { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }]]),
+      itemsBySession: new Map([
+        [SID, [
+          { id: d1.id, sessionId: SID, kind: 'decision', number: 1, label: 'D1', title: d1.title, summary: d1.summary!, state: 'open', move: 'user', raisedAt: AT, updatedAt: AT },
+          { id: q1.id, sessionId: SID, kind: 'qa', number: 1, label: 'Q1', title: 'Q1', summary: 'Is Slack MCP skill outdated?', state: 'live', move: 'none', raisedAt: AT, updatedAt: AT },
+        ]],
+      ]),
+    }
+    const bodies: ThreadBodiesState = {
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1, q1] },
+    }
+    const sessions = {
+      ids: [SID, SID2, SID_DETACHED],
+      byId: {
+        [SID]: { id: SID, title: 'Active thread', updatedAt: 500 },
+        [SID2]: { id: SID2, title: 'Quiet root', updatedAt: 200 },
+        [SID_DETACHED]: { id: SID_DETACHED, title: 'Quiet detached', updatedAt: 300 },
+      },
+    } as never
+    const workspaces = {
+      archivedSessionIds: [],
+      sessionParents: { [SID_DETACHED]: SID },
+      detachedSessionIds: [SID_DETACHED],
+    } as never
+    const statuses = new Map([[SID_DETACHED, { running: true }]]) as never
+
+    render(
+      <DecisionsPage
+        {...PAGE_OWNER}
+        t={t}
+        requests={makeActions()}
+        refresh={vi.fn()}
+        openArchive={vi.fn()}
+        closeArchive={vi.fn()}
+        moreArchive={vi.fn()}
+        restoreArchive={vi.fn(async () => true)}
+        openItem={openItem}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel(catalog)}
+        useBodies={((_key: string, sel: (s: ThreadBodiesState) => unknown) => sel(bodies)) as never}
+        useArchive={((_key: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
+        useSessions={sel => sel(sessions)}
+        useWorkspaces={sel => sel(workspaces)}
+        useSessionStatus={sel => sel(statuses)}
+      />,
+    )
+
+    // Switch to Global On the Go tab (D3: A)
+    fireEvent.click(screen.getByRole('tab', { name: 'On the Go' }))
+    await waitFor(() => { expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy() })
+    // Click thread jump pill
+    fireEvent.click(screen.getByRole('button', { name: /Open thread: Active thread/i }))
+    expect(openItem).toHaveBeenCalledWith(SID)
+    // Toggle to Q&A on big top toggle, then back to Decisions
+    fireEvent.click(screen.getByRole('button', { name: /Q&A/i }))
+    await waitFor(() => { expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: /Decisions/i }))
+    await waitFor(() => { expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy() })
+
+    // Switch to Quiet tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Quiet' }))
+    expect(screen.getByText('Quiet detached')).toBeTruthy()
+    expect(screen.getByText('Quiet root')).toBeTruthy()
+    fireEvent.click(screen.getByText('Quiet detached'))
+    expect(openItem).toHaveBeenCalledWith(SID_DETACHED)
+  })
+
+  it('renders empty state in QuietThreads and registers On the Go slot via mountOnTheGoArea', () => {
+    const t = makeT()
+    render(<QuietThreads rows={[]} statuses={sel => sel(new Map() as never)} onOpen={vi.fn()} t={t} />)
+    expect(screen.getByText(/Every active root thread/i)).toBeTruthy()
+
+    const registered: { label: () => string; inject: (id: SessionId) => { openExternalLink: (u: string) => void; openFile?: (p: string) => void } }[] = []
+    const ctx = {
+      locale: { bind: () => t },
+      slots: {
+        inject: (_name: string, fn: () => void) => fn(),
+        register: (opts: (typeof registered)[number]) => { registered.push(opts); return () => {} },
+      },
+      get: () => undefined,
+    } as unknown as Context
+    mountOnTheGoArea(ctx, {
+      catalog: { state: createSnapshotStore({ status: 'ready', threads: new Map(), itemsBySession: new Map() }), start: () => () => {} },
+      archives: {} as never,
+      bodies: { of: () => createSnapshotStore({ status: 'ready', view: undefined }), refresh: vi.fn() },
+      actions: makeActions(),
+      extensions: {} as never,
+      openItem: vi.fn(),
+    })
+    expect(registered).toHaveLength(1)
+    expect(registered[0]!.label()).toBe('On the Go')
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
+    registered[0]!.inject(SID).openExternalLink('https://example.com')
+    expect(openSpy).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer')
+    openSpy.mockRestore()
+  })
+
+  it('covers swipe navigation, PlayControl statuses, custom/follow-up dictation, archived & error states, and GlobalOnTheGo loading/empty', async () => {
+    const t = makeT()
+    const d1 = decisionItem()
+    const q1 = qaItem()
+    const playback = createSnapshotStore<{ activeMessageId: string | undefined; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; truncated: boolean }>({
+      activeMessageId: `decisions:${d1.id}:core`,
+      status: 'playing',
+      truncated: false,
+    })
+    const toggleSource = vi.fn()
+    const readAloudClient = {
+      state: () => playback,
+      sourceKey: (s: string, k: string) => `${s}:${k}`,
+      toggleSource,
+      stopSource: vi.fn(),
+    }
+    const actions = makeActions({
+      readAloud: { client: createSnapshotStore(readAloudClient), stopItem: vi.fn(), stopEntry: vi.fn() },
+    })
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    }
+    const openFile = vi.fn()
+    const bodiesStore = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1, q1] },
+    })
+    const { rerender } = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={openFile}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    // Playing state renders Pause icon
+    expect(screen.getByRole('button', { name: /Pause/i })).toBeTruthy()
+    playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'paused', truncated: false })
+    await waitFor(() => { expect(screen.getByRole('button', { name: /Resume/i })).toBeTruthy() })
+    playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'loading', truncated: false })
+    await waitFor(() => { expect(screen.getByRole('button', { name: /Loading audio/i })).toBeTruthy() })
+    playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'error', truncated: false })
+    await waitFor(() => { expect(screen.getByRole('button', { name: /Retry audio/i })).toBeTruthy() })
+
+    // Dictate Custom Option & Follow-up on decision
+    fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
+
+    fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(actions.followUp).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
+
+    // Swipe left to page 2 (also test playing orb state & small ignored swipe), then Prev back to page 1, then swipe right
+    const deck = document.querySelector('[data-on-the-go-deck]')!
+    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
+    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 190 }] })
+    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
+    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 100 }] })
+    expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+    playback.set({ activeMessageId: `decisions:${d1.id}:entry:1`, status: 'playing', truncated: false })
+    await waitFor(() => { expect(screen.getByRole('button', { name: /Pause/i })).toBeTruthy() })
+    fireEvent.click(screen.getByRole('button', { name: /Prev/i }))
+    expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
+    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 100 }] })
+    fireEvent.touchStart(deck, { touches: [{ clientX: 100 }] })
+    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 200 }] })
+    expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+
+    // Failed answer toast + archived banner
+    const failingActions = makeActions({
+      answer: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })),
+    })
+    rerender(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={failingActions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap([SID]))}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    expect(screen.getByText(/Restore the thread to respond/i)).toBeTruthy()
+  })
+
+  it('covers remaining branches across recorder, DictateOverlay, OnTheGoDeck, OnTheGoView, and GlobalOnTheGo', async () => {
+    const t = makeT()
+    // 1. Recorder: mimeType fallback + cancel when already inactive
+    const trackStop = vi.fn()
+    const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => stream }, configurable: true })
+    class MinimalRecorder {
+      state = 'inactive'
+      mimeType = ''
+      private listeners = new Map<string, ((ev: unknown) => void)[]>()
+      addEventListener(type: string, fn: (ev: unknown) => void) {
+        this.listeners.set(type, [...this.listeners.get(type) ?? [], fn])
+      }
+      start() { /* stays inactive for cancel branch test */ }
+      stop() {
+        for (const fn of this.listeners.get('stop') ?? []) fn({})
+      }
+    }
+    vi.stubGlobal('MediaRecorder', MinimalRecorder)
+    try {
+      const r1 = await startBrowserRecorder()
+      expect((await r1.stop()).mimeType).toBe('audio/webm')
+      const r2 = await startBrowserRecorder()
+      r2.cancel()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    // Default startBrowserRecorder fallback in DictateOverlay
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    const rDefault = render(
+      <DictateOverlay target={{ kind: 'ask', label: 'Q1', promptSummary: 'Default rec' }} requests={makeActions()} t={t} onSubmit={async () => true} onClose={vi.fn()} />,
+    )
+    await waitFor(() => { expect(screen.getByRole('alert')).toBeTruthy() })
+    rDefault.unmount()
+
+    // 2. DictateOverlay: timer tick + cancelled rejection after unmount
+    vi.useFakeTimers()
+    let rejectStart!: (err: Error) => void
+    const rTick = render(
+      <DictateOverlay
+        target={{ kind: 'chat', label: 'D1', promptSummary: 'Tick' }}
+        requests={makeActions()}
+        t={t}
+        onSubmit={async () => true}
+        onClose={vi.fn()}
+        startRecorder={() => new Promise<ActiveRecorder>((_res, rej) => { rejectStart = rej })}
+      />,
+    )
+    vi.advanceTimersByTime(1100)
+    rTick.unmount()
+    rejectStart(new Error('late err'))
+    vi.useRealTimers()
+
+    // 3. OnTheGoDeck: file link click, Dictate chat on decision, Follow-up on Q&A, failed answer/followUp/ask/sendChat & missing sendChat
+    const openFile = vi.fn()
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel: vi.fn(),
+    }
+    const { urgency: _droppedUrgency, ...baseWithoutUrgency } = decisionItem()
+    const dWithLink: DecisionRecord = { ...baseWithoutUrgency, context: 'Inspect [spec.ts](/tmp/spec.ts) now.' }
+    const q1 = qaItem()
+    const failActions = makeActions({
+      answer: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
+      followUp: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
+      ask: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
+    }, ['sendChat'])
+    const bodiesStore = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [dWithLink, q1] },
+    })
+    const { rerender } = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={failActions}
+        openFile={openFile}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    fireEvent.touchEnd(document.querySelector('[data-on-the-go-deck]')!, { changedTouches: [{ clientX: 50 }] })
+    fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
+    fireEvent.click(screen.getByText('spec.ts'))
+    expect(openFile).toHaveBeenCalledWith('/tmp/spec.ts', undefined)
+    fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
+
+    // Failed answer toast
+    fireEvent.click(screen.getByRole('button', { name: /A/ }))
+    await waitFor(() => { expect(screen.getByText(/Could not send/i)).toBeTruthy() })
+
+    // Dictate chat on Decision page with missing sendChat -> Could not send
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+
+    // Failed followUp on Decision page
+    fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+
+    // Navigate to Q&A root -> tap Follow-up & failed ask; also test sendChat returning ok:false
+    const failSendChat = makeActions({
+      sendChat: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
+      ask: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
+    })
+    rerender(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={failSendChat}
+        openFile={openFile}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    // Page 2 (Decision follow-up): More follow-up + failed sendChat
+    fireEvent.click(screen.getByRole('button', { name: /More follow-up/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+    fireEvent.click(screen.getByRole('button', { name: /To agent/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+    // Page 3 (Q&A root): click Follow-up & failed New question
+    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(failSendChat.followUp).toHaveBeenCalled() })
+    fireEvent.click(screen.getByRole('button', { name: /New question/i }))
+    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
+    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
+
+    // Shrink pages to trigger clamped index effect & empty state + touchEnd with single page
+    const emptyBodies = createSnapshotStore<ThreadBodiesState>({ status: 'ready', view: { thread: null, items: [] } })
+    rerender(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={failSendChat}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(emptyBodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+    cleanup()
+
+    // 4. GlobalOnTheGo loading state (bodies.view === undefined) & empty Q&A state
+    const loadingCatalog: CatalogState = {
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([
+        [SID, [{ id: dWithLink.id, sessionId: SID, kind: 'decision', number: 1, label: 'D1', title: 'D1', state: 'open', move: 'user', raisedAt: AT, updatedAt: AT }]],
+      ]),
+    }
+    render(
+      <DecisionsPage
+        {...PAGE_OWNER}
+        t={t}
+        requests={makeActions()}
+        refresh={vi.fn()}
+        openArchive={vi.fn()}
+        closeArchive={vi.fn()}
+        moreArchive={vi.fn()}
+        restoreArchive={vi.fn(async () => true)}
+        openItem={vi.fn()}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel(loadingCatalog)}
+        useBodies={((_key: string, sel: (s: unknown) => unknown) => sel(undefined)) as never}
+        useArchive={((_key: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
+        useSessions={sel => sel({ ids: [SID], byId: { [SID]: { id: SID, title: 'T1' } } } as never)}
+        useWorkspaces={sel => sel({ archivedSessionIds: [], sessionParents: {}, detachedSessionIds: [] } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    fireEvent.click(screen.getByRole('tab', { name: 'On the Go' }))
+    expect(screen.getByRole('status', { name: /Loading On the Go/i })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Q&A/i }))
+    expect(screen.getByText(/No live Q&A for On the Go/i)).toBeTruthy()
+
+    // 5. quietThreads skips threads with live Q&A
+    const qaCatalog: CatalogState = {
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map([[SID, [{ id: q1.id, sessionId: SID, kind: 'qa', number: 1, label: 'Q1', title: 'Q1', state: 'live', move: 'none', raisedAt: AT, updatedAt: AT }]]]),
+    }
+    expect(quietThreads(qaCatalog, { ids: [SID], byId: { [SID]: { id: SID, title: 'Has QA' } } } as never, {}, [], new Set())).toEqual([])
+  })
+
+  it('renders ReadAloudProvider with undefined client cleanly inside OnTheGoView empty state', () => {
+    const t = makeT()
+    const actions = makeActions({ readAloud: undefined })
+    render(
+      <ReadAloudProvider support={undefined} t={t}>
+        <OnTheGoView
+          {...CONV_OWNER}
+          sessionId={SID}
+          t={t}
+          requests={actions}
+          openFile={undefined}
+          openExternalLink={vi.fn()}
+          useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+          useBodies={sel => sel({ status: 'loading', view: undefined })}
+          useWorkspaces={sel => sel(wsSnap())}
+          useSessions={sel => sel({ ids: [], byId: {} } as never)}
+          useSessionStatus={sel => sel(new Map() as never)}
+        />
+      </ReadAloudProvider>,
+    )
+    expect(screen.getByRole('status', { name: /Loading On the Go/i })).toBeTruthy()
+  })
+})

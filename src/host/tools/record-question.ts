@@ -1,5 +1,6 @@
 /** The `record_question` tool. */
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
+import { checkSummary } from '../text-summary.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
 import { resolveToolImages } from './images.ts'
 import { DECISION_FIELDS } from './raise-decision.ts'
@@ -14,6 +15,7 @@ const DESCRIPTION = 'Record one question the user typed in chat, sent from the Q
 
 const parameters = {
   words: { type: 'string', required: true, description: 'The user\'s question verbatim, without the `QA:` and the quotes around it. May be empty when `images` is given.' },
+  summary: { type: 'string', description: 'Short summary of the question in 10 words or fewer for On the Go display. Required when words exceeds 10 words (optional when 10 words or fewer). Over-length summaries (>10 words) are rejected.' },
   asked_at: { type: 'string', required: true, description: 'Time of the user\'s message, as ISO 8601 with offset, such as 2026-11-28T21:14:00-08:00.' },
   under: { type: 'string', description: 'Id of the decision (D12) or question (Q3) this one follows up on. Omit for a new question.' },
   images: { type: 'array', items: { type: 'string' }, description: 'Images attached to the question: attachment ids (`sha256:...`) from this thread or another recorded item, or absolute local image paths (PNG, JPEG, WebP, GIF).' },
@@ -35,6 +37,8 @@ async function record(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise
   if (args.words.trim() === '' && (args.images === undefined || args.images.length === 0)) {
     invalid('record_question needs words: the user\'s question verbatim, or images.')
   }
+  const checked = checkSummary(args.words, args.summary, 'question')
+  if (!checked.ok) invalid(checked.message)
   const askedAt = parseTime('asked_at', args.asked_at)
   let target: ReturnType<typeof requireItem>['item'] | undefined
   if (args.under !== undefined) {
@@ -47,6 +51,7 @@ async function record(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise
   const answerImages = await resolveToolImages(deps, agent, args.answer_images, exec.signal)
   const input = compact({
     question: args.words,
+    summary: checked.summary,
     images,
     askedAt,
     askedIn: args.origin === undefined ? 'chat' as const : 'relay' as const,

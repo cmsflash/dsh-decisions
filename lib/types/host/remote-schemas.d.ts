@@ -82,6 +82,20 @@ export declare const remoteRequestSchemas: {
         }>;
         clientTimeZone: z.ZodExactOptional<z.ZodString>;
     }, z.core.$strip>;
+    readonly sendChat: z.ZodObject<{
+        sessionId: z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>;
+        text: z.ZodString;
+        from: z.ZodEnum<{
+            view: "view";
+            page: "page";
+        }>;
+        clientTimeZone: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
+    readonly transcribe: z.ZodObject<{
+        audioBase64: z.ZodString;
+        mimeType: z.ZodString;
+        language: z.ZodExactOptional<z.ZodString>;
+    }, z.core.$strip>;
     readonly drop: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;

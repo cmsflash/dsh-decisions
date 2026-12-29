@@ -3,6 +3,7 @@
 export declare const en: {
     'view.decisions': string;
     'view.qa': string;
+    'view.onTheGo': string;
 };
 /** Keys shared by every dictionary of the area. */
 export type ShellKey = keyof typeof en;

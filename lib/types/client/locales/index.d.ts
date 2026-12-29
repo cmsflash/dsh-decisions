@@ -1,6 +1,7 @@
 declare const en: {
     'view.decisions': string;
     'view.qa': string;
+    'view.onTheGo': string;
 } & {
     'decisions.title': string;
     'decisions.openCount': string;
@@ -100,6 +101,13 @@ declare const en: {
     'page.qaThreadLoading': string;
     'page.qaLoadingCount': string;
     'page.qaLoadMore': string;
+    'page.quiet': string;
+    'page.quietSummary': string;
+    'page.quietEmpty': string;
+    'page.quietRoot': string;
+    'page.quietDetached': string;
+    'page.quietRunning': string;
+    'page.quietIdle': string;
 } & {
     'archive.label': string;
     'archive.counted': string;
@@ -141,6 +149,63 @@ declare const en: {
     'readAloud.resume': string;
     'readAloud.loading': string;
     'readAloud.failed': string;
+} & {
+    'otg.empty': string;
+    'otg.emptyDecisions': string;
+    'otg.emptyQa': string;
+    'otg.loading': string;
+    'otg.fullText': string;
+    'otg.hideFullText': string;
+    'otg.playDecision': string;
+    'otg.playFollowUp': string;
+    'otg.playQa': string;
+    'otg.pause': string;
+    'otg.resume': string;
+    'otg.loadingAudio': string;
+    'otg.audioFailed': string;
+    'otg.audioUnavailable': string;
+    'otg.waitingAnswer': string;
+    'otg.recommended': string;
+    'otg.customOption': string;
+    'otg.followUp': string;
+    'otg.moreFollowUp': string;
+    'otg.dictateChat': string;
+    'otg.dictateAgent': string;
+    'otg.separateQuestion': string;
+    'otg.prev': string;
+    'otg.next': string;
+    'otg.pageOf': string;
+    'otg.openThread': string;
+    'otg.undo': string;
+    'otg.answered': string;
+    'otg.sentFollowUp': string;
+    'otg.sentChat': string;
+    'otg.sentQuestion': string;
+    'otg.sendFailed': string;
+    'otg.archived': string;
+    'otg.kind.decision': string;
+    'otg.kind.decisionFollowUp': string;
+    'otg.kind.qaRoot': string;
+    'otg.kind.qaFollowUp': string;
+    'otg.urgent': string;
+    'otg.dictate.recording': string;
+    'otg.dictate.transcribing': string;
+    'otg.dictate.stopAndSend': string;
+    'otg.dictate.cancel': string;
+    'otg.dictate.useKeyboard': string;
+    'otg.dictate.useMic': string;
+    'otg.dictate.placeholder': string;
+    'otg.dictate.send': string;
+    'otg.dictate.noMic': string;
+    'otg.dictate.emptySpeech': string;
+    'otg.dictate.failed': string;
+    'otg.dictate.target.custom': string;
+    'otg.dictate.target.followUp': string;
+    'otg.dictate.target.chat': string;
+    'otg.dictate.target.ask': string;
+    'otg.globalModeLabel': string;
+    'otg.globalDecisions': string;
+    'otg.globalQa': string;
 };
 /** Every key of the namespace. */
 export type DecisionsKey = keyof typeof en;

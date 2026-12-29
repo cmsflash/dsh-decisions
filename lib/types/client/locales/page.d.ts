@@ -37,6 +37,13 @@ export declare const en: {
     'page.qaThreadLoading': string;
     'page.qaLoadingCount': string;
     'page.qaLoadMore': string;
+    'page.quiet': string;
+    'page.quietSummary': string;
+    'page.quietEmpty': string;
+    'page.quietRoot': string;
+    'page.quietDetached': string;
+    'page.quietRunning': string;
+    'page.quietIdle': string;
 };
 /** Keys shared by every dictionary of the area. */
 export type PageKey = keyof typeof en;

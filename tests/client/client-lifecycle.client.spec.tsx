@@ -44,7 +44,8 @@ it('disables and re-enables the client plugin, removing and returning its views,
   expect(streamDispose).not.toHaveBeenCalled()
   appliedAt.add(ctx.slots.entries('conversation.view')[0]?.options.id ?? '')
   appliedAt.add(ctx.slots.entries('conversation.view')[1]?.options.id ?? '')
-  expect(appliedAt).toEqual(new Set(['decisions', 'qa']))
+  appliedAt.add(ctx.slots.entries('conversation.view')[2]?.options.id ?? '')
+  expect(appliedAt).toEqual(new Set(['decisions', 'qa', 'on-the-go']))
   expect(modes.map(mode => mode.id)).toEqual(['decisions-qa'])
   const catalog = ctx.locale.bind('decisions')('qa.liveCount', { count: 0 })
   expect(catalog).toBe('Live questions: 0')
@@ -56,7 +57,7 @@ it('disables and re-enables the client plugin, removing and returning its views,
   expect(streamDispose).toHaveBeenCalledOnce()
 
   const reapply = await ctx.plugin({ inject, apply: clientApply })
-  expect(ctx.slots.entries('conversation.view').map(entry => entry.options.id)).toEqual(['decisions', 'qa'])
+  expect(ctx.slots.entries('conversation.view').map(entry => entry.options.id)).toEqual(['decisions', 'qa', 'on-the-go'])
   expect(modes.map(mode => mode.id)).toEqual(['decisions-qa', 'decisions-qa'])
   expect(ctx.locale.bind('decisions')('qa.liveCount', { count: 0 })).toBe('Live questions: 0')
   await reapply.dispose()

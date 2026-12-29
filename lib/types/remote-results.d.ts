@@ -35,6 +35,7 @@ export declare const remoteResultSchemas: {
             number: z.ZodNumber;
             label: z.ZodString;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
                 closed: "closed";
@@ -73,6 +74,7 @@ export declare const remoteResultSchemas: {
             number: z.ZodNumber;
             label: z.ZodString;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             state: z.ZodEnum<{
                 answered: "answered";
                 closed: "closed";
@@ -146,6 +148,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -353,6 +356,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -373,6 +377,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -402,6 +407,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -516,6 +522,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -557,6 +564,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -764,6 +772,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -784,6 +793,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -820,6 +830,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -934,6 +945,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -988,6 +1000,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -1195,6 +1208,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -1215,6 +1229,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -1244,6 +1259,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -1358,6 +1374,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -1399,6 +1416,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -1606,6 +1624,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -1626,6 +1645,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -1662,6 +1682,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -1776,6 +1797,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -1830,6 +1852,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -2037,6 +2060,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -2057,6 +2081,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -2086,6 +2111,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -2200,6 +2226,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -2245,6 +2272,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -2452,6 +2480,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -2472,6 +2501,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -2501,6 +2531,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -2708,6 +2739,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -2728,6 +2760,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -2757,6 +2790,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -2964,6 +2998,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -2984,6 +3019,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -3013,6 +3049,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -3220,6 +3257,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -3240,6 +3278,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -3275,6 +3314,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -3482,6 +3522,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -3502,6 +3543,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -3533,6 +3575,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -3740,6 +3783,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -3760,6 +3804,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -3789,6 +3834,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -3903,6 +3949,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -3930,6 +3977,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -4137,6 +4185,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -4157,6 +4206,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -4186,6 +4236,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -4300,6 +4351,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -4327,6 +4379,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -4534,6 +4587,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -4554,6 +4608,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -4583,6 +4638,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -4697,6 +4753,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -4728,11 +4785,21 @@ export declare const remoteResultSchemas: {
         }>;
         item: z.ZodLiteral<null>;
     }, z.core.$strip>;
+    readonly sendChat: z.ZodObject<{
+        outcome: z.ZodEnum<{
+            sent: "sent";
+            archived: "archived";
+        }>;
+    }, z.core.$strip>;
+    readonly transcribe: z.ZodObject<{
+        text: z.ZodString;
+    }, z.core.$strip>;
     readonly drop: z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -4940,6 +5007,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -4960,6 +5028,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -4996,6 +5065,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -5110,6 +5180,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -5164,6 +5235,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -5371,6 +5443,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -5391,6 +5464,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -5420,6 +5494,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -5534,6 +5609,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -5574,6 +5650,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -5781,6 +5858,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -5801,6 +5879,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -5830,6 +5909,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -5944,6 +6024,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -5985,6 +6066,7 @@ export declare const remoteResultSchemas: {
             followUps: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -6192,6 +6274,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -6212,6 +6295,7 @@ export declare const remoteResultSchemas: {
                 }, z.core.$strip>>;
             }, z.core.$strip>>;
             title: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             comment: z.ZodExactOptional<z.ZodObject<{
                 author: z.ZodString;
                 date: z.ZodString;
@@ -6248,6 +6332,7 @@ export declare const remoteResultSchemas: {
             entries: z.ZodArray<z.ZodObject<{
                 index: z.ZodNumber;
                 question: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                     name: z.ZodExactOptional<z.ZodString>;
                     originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -6362,6 +6447,7 @@ export declare const remoteResultSchemas: {
                 entryIndex: z.ZodExactOptional<z.ZodNumber>;
                 previous: z.ZodExactOptional<z.ZodObject<{
                     title: z.ZodString;
+                    summary: z.ZodExactOptional<z.ZodString>;
                     comment: z.ZodExactOptional<z.ZodObject<{
                         author: z.ZodString;
                         date: z.ZodString;
@@ -6425,6 +6511,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -6632,6 +6719,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -6652,6 +6740,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -6688,6 +6777,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -6802,6 +6892,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -6857,6 +6948,7 @@ export declare const remoteResultSchemas: {
         followUps: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -7064,6 +7156,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;
@@ -7084,6 +7177,7 @@ export declare const remoteResultSchemas: {
             }, z.core.$strip>>;
         }, z.core.$strip>>;
         title: z.ZodString;
+        summary: z.ZodExactOptional<z.ZodString>;
         comment: z.ZodExactOptional<z.ZodObject<{
             author: z.ZodString;
             date: z.ZodString;
@@ -7113,6 +7207,7 @@ export declare const remoteResultSchemas: {
         entries: z.ZodArray<z.ZodObject<{
             index: z.ZodNumber;
             question: z.ZodString;
+            summary: z.ZodExactOptional<z.ZodString>;
             images: z.ZodExactOptional<z.ZodArray<z.ZodObject<{
                 name: z.ZodExactOptional<z.ZodString>;
                 originalDimensions: z.ZodExactOptional<z.ZodObject<{
@@ -7227,6 +7322,7 @@ export declare const remoteResultSchemas: {
             entryIndex: z.ZodExactOptional<z.ZodNumber>;
             previous: z.ZodExactOptional<z.ZodObject<{
                 title: z.ZodString;
+                summary: z.ZodExactOptional<z.ZodString>;
                 comment: z.ZodExactOptional<z.ZodObject<{
                     author: z.ZodString;
                     date: z.ZodString;

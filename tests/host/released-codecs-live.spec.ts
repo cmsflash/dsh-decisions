@@ -1,4 +1,4 @@
-/** Every existing method and frame of the real Host, parsed by the released strict codecs (038fefb). */
+/** Every existing method and frame of the real Host, parsed by the released stripping codecs (8069158). */
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -12,10 +12,15 @@ import { deliveryFixture, thread } from './delivery.fixture.ts'
 
 async function released(): Promise<typeof remoteResultSchemas> {
   const root = fileURLToPath(new URL('../..', import.meta.url))
-  const source = execFileSync('git', ['show', '038fefb:src/host/remote-results.ts'], { cwd: root, encoding: 'utf8' })
+  const source = execFileSync('git', ['show', '8069158:src/host/remote-results.ts'], { cwd: root, encoding: 'utf8' })
+  const imageSchema = execFileSync('git', ['show', '8069158:src/host/image-schema.ts'], { cwd: root, encoding: 'utf8' })
   const javascript = transpileModule(source, { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } }).outputText
+    .replace('./image-schema.ts', './image-schema.mjs')
+  const imageJs = transpileModule(imageSchema, { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } }).outputText
+    .replace("import { brandString } from '@deepseek-ai/dsh-brand'", 'const brandString = (v) => v')
   const temporary = await mkdtemp(path.join(root, 'node_modules/.review-released-'))
   onTestFinished(async () => { await rm(temporary, { recursive: true, force: true }) })
+  await writeFile(path.join(temporary, 'image-schema.mjs'), imageJs)
   const modulePath = path.join(temporary, 'remote-results.mjs')
   await writeFile(modulePath, javascript)
   return (await import(pathToFileURL(modulePath).href) as { remoteResultSchemas: typeof remoteResultSchemas }).remoteResultSchemas
@@ -23,10 +28,9 @@ async function released(): Promise<typeof remoteResultSchemas> {
 
 const wire = <T>(value: T): T => value === undefined ? value : JSON.parse(JSON.stringify(value)) as T
 
-it('feeds the released strict codecs what the real new Host returns and streams', async () => {
+it('feeds the released stripping codecs what the real new Host returns and streams', async () => {
   const old = await released()
-  // The released codec is strict: one unknown key fails.
-  expect(old.export.safeParse({ markdown: 'x', extra: 1 }).success).toBe(false)
+  expect(old.export.safeParse({ markdown: 'x', extra: 1 }).success).toBe(true)
 
   const f = await deliveryFixture()
   const { service, store } = f

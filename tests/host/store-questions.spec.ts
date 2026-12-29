@@ -23,13 +23,13 @@ it('records a question as a family whose entry 0 is the question', async () => {
   })
   expect(answered).toEqual({
     kind: 'qa', id: answered.id, sessionId: one, number: 1,
-    entries: [{ index: 0, question: 'QA: what is ISTIO?', askedAt: asked, askedIn: 'chat', answer: 'A service mesh.', answeredAt: START }],
+    entries: [{ index: 0, question: 'QA: what is ISTIO?', summary: 'QA: what is ISTIO?', askedAt: asked, askedIn: 'chat', answer: 'A service mesh.', answeredAt: START }],
     about: '#10342', state: 'live', links: { origin: { thread: 'Atlas rollout', label: 'Q24' } },
     raisedAt: START, updatedAt: START, history: [{ at: START, by: 'user', what: 'raised' }],
   })
   const later = clock.advance(1000)
   const fromView = await store.askQuestion(one, { question: 'And on ARM?', askedIn: 'view', delivery })
-  expect(fromView.entries).toEqual([{ index: 0, question: 'And on ARM?', askedAt: later, askedIn: 'view', delivery }])
+  expect(fromView.entries).toEqual([{ index: 0, question: 'And on ARM?', summary: 'And on ARM?', askedAt: later, askedIn: 'view', delivery }])
   expect(fromView.links).toEqual({})
   const dispatched = await store.askQuestion(one, { question: 'And cost?', askedIn: 'chat', dispatchedTo: 'Sandboxes' })
   expect(dispatched.entries[0]).toMatchObject({ dispatchedTo: 'Sandboxes' })
@@ -41,7 +41,7 @@ it('numbers follow-ups from 1 under a family and under a decision', async () => 
   const decision = await store.raiseDecision(one, content(), {})
   const later = clock.advance(1000)
   const first = await store.addFollowUp(family.id, { question: 'And Envoy?', askedIn: 'view', delivery })
-  expect(first.entry).toEqual({ index: 1, question: 'And Envoy?', askedAt: later, askedIn: 'view', delivery })
+  expect(first.entry).toEqual({ index: 1, question: 'And Envoy?', summary: 'And Envoy?', askedAt: later, askedIn: 'view', delivery })
   expect(first.item).toMatchObject({ kind: 'qa', updatedAt: later, entries: [{ index: 0 }, first.entry] })
   expect(first.item.history.at(-1)).toEqual({ at: later, by: 'user', what: 'follow_up_asked', note: 'Q1.1' })
   expect((await store.addFollowUp(family.id, { question: 'And Linkerd?', askedIn: 'chat' })).entry.index).toBe(2)
@@ -60,7 +60,7 @@ it('answers an entry, or records which thread is working on its answer', async (
   expect(dispatched.history.at(-1)).toMatchObject({ by: 'thread', what: 'follow_up_dispatched', note: 'Q1' })
   const later = clock.advance(1000)
   const answered = await store.answerEntry(family.id, 0, { answer: 'A service mesh.', dispatchedTo: 'ignored' }) as QaFamilyRecord
-  expect(answered.entries[0]).toEqual({ index: 0, question: 'What is ISTIO?', askedAt: START, askedIn: 'chat', answer: 'A service mesh.', answeredAt: later })
+  expect(answered.entries[0]).toEqual({ index: 0, question: 'What is ISTIO?', summary: 'What is ISTIO?', askedAt: START, askedIn: 'chat', answer: 'A service mesh.', answeredAt: later })
   expect(answered.history.at(-1)).toEqual({ at: later, by: 'thread', what: 'follow_up_answered', note: 'Q1' })
   const decision = await store.raiseDecision(one, content(), {})
   await store.addFollowUp(decision.id, { question: 'Why?', askedIn: 'view' })

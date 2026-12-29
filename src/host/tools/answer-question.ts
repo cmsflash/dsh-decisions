@@ -1,6 +1,7 @@
 /** The `answer_question` tool. */
 import { defineTool, type InferArgs, type ToolDefinition, type ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { DecisionsError } from '../errors.ts'
+import { checkSummary } from '../text-summary.ts'
 import { textOutput, type ToolDeps } from './deps.ts'
 import { resolveToolImages } from './images.ts'
 import { quote } from '../render.ts'
@@ -15,6 +16,7 @@ const DESCRIPTION = 'Answer one recorded question, or replace the answer it has:
 
 const parameters = {
   id: { type: 'string', required: true, description: 'Id of the question. The id of a decision (D15), or of a question that is answered itself (Q4), stands for the one follow-up there still unanswered; with several, the call is refused and lists their ids.' },
+  summary: { type: 'string', description: 'Short summary of the user\'s question in 10 words or fewer. Required when answering a view-submitted follow-up whose question is more than 10 words and has no summary yet. Over-length summaries (>10 words) are rejected.' },
   answer: { type: 'string', description: 'Markdown.' },
   answer_images: { type: 'array', items: { type: 'string' }, description: 'Images attached to the answer: attachment ids (`sha256:...`) from this thread or another recorded item, or absolute local image paths (PNG, JPEG, WebP, GIF). Use with `answer`, or on its own; not with `dispatched_to`.' },
   dispatched_to: { type: 'string', description: 'Title of the thread working on the answer, when you cannot answer yet. Use instead of `answer`.' },
@@ -71,14 +73,21 @@ async function answer(deps: ToolDeps, args: Args, exec: ToolRunContext): Promise
   requireLive(item, found.entryIndex, labelOf(store, item, found.entryIndex), timeZone)
   const index = found.entryIndex ?? onlyUnanswered(store, item)
   const label = labelOf(store, item, index)
+  const entry = (item.kind === 'decision' ? item.followUps : item.entries).find(candidate => candidate.index === index)!
+  let resolvedSummary: string | undefined
+  if (args.summary !== undefined || entry.summary === undefined) {
+    const checked = checkSummary(entry.question, args.summary, 'question')
+    if (!checked.ok) invalid(checked.message)
+    resolvedSummary = checked.summary
+  }
   const waiting = found.entryIndex === undefined && item.kind === 'qa' && index === 0 ? stillWaiting(store, item, label) : undefined
   if (hasAnswer) {
     const answerImages = await resolveToolImages(deps, agent, args.answer_images, exec.signal)
-    await store.answerEntry(item.id, index, compact({ answer: args.answer ?? '', answerImages }))
+    await store.answerEntry(item.id, index, compact({ answer: args.answer ?? '', answerImages, summary: resolvedSummary }))
     return await finish(store, sessionId, waiting === undefined ? `${label} answered.` : `${label} answered${waiting}`, timeZone)
   }
   if (args.dispatched_to === undefined) return invalid('Give answer or dispatched_to.')
-  await store.answerEntry(item.id, index, { dispatchedTo: args.dispatched_to })
+  await store.answerEntry(item.id, index, compact({ dispatchedTo: args.dispatched_to, summary: resolvedSummary }))
   const dispatched = `${label} marked as dispatched to "${args.dispatched_to}"`
   return await finish(store, sessionId, waiting === undefined ? `${dispatched}.` : `${dispatched}${waiting}`, timeZone)
 }

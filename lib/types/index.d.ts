@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { DecisionStore } from './store.ts';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, ThreadView } from './types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
 export type * from './types.ts';
 export { DecisionsError, type DecisionsRefusal } from './errors.ts';
 export type { AnswerInput, DecisionContentInput, DecisionExtraInput, DecisionStore, DecisionStoreOptions, LogInput, QuestionInput, StoreChange, } from './store.ts';
@@ -18,6 +18,11 @@ declare const Config: z.ZodPrefault<z.ZodObject<{
     timeZone: z.ZodExactOptional<z.ZodString>;
     deliveryRetries: z.ZodDefault<z.ZodNumber>;
     deliveryRetryDelayMs: z.ZodDefault<z.ZodNumber>;
+    sttModel: z.ZodDefault<z.ZodString>;
+    sttBaseUrl: z.ZodExactOptional<z.ZodString>;
+    sttApiKeyEnv: z.ZodDefault<z.ZodString>;
+    sttTimeoutMs: z.ZodDefault<z.ZodNumber>;
+    sttMaxAudioBytes: z.ZodDefault<z.ZodNumber>;
 }, z.core.$strip>>;
 /** Validated settings after schema defaults. */
 export type Config = z.infer<typeof Config>;
@@ -36,6 +41,11 @@ export declare class Decisions extends TypertRemoteService {
         timeZone: z.ZodExactOptional<z.ZodString>;
         deliveryRetries: z.ZodDefault<z.ZodNumber>;
         deliveryRetryDelayMs: z.ZodDefault<z.ZodNumber>;
+        sttModel: z.ZodDefault<z.ZodString>;
+        sttBaseUrl: z.ZodExactOptional<z.ZodString>;
+        sttApiKeyEnv: z.ZodDefault<z.ZodString>;
+        sttTimeoutMs: z.ZodDefault<z.ZodNumber>;
+        sttMaxAudioBytes: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>>;
     private opened;
     private delivery;
@@ -104,6 +114,18 @@ export declare class Decisions extends TypertRemoteService {
      * @returns `sent` once the thread's inbox holds the message, or `archived`; a failed hand-over is a `decisions/not-delivered` error.
      */
     ask(request: AskRequest): Promise<AskResult>;
+    /**
+     * Deliver a direct user message to a thread (steered, not wrapped as `QA:`).
+     * @param request - the text and the thread it goes to.
+     * @returns `sent` once the thread's inbox holds the message, or `archived`.
+     */
+    sendChat(request: SendChatRequest): Promise<SendChatResult>;
+    /**
+     * Transcribe one audio clip recorded in On the Go mode through the configured STT route.
+     * @param request - base64-encoded audio bytes, MIME type, and optional language hint.
+     * @returns trimmed transcript text.
+     */
+    transcribe(request: TranscribeRequest): Promise<TranscribeResult>;
     /**
      * Drop an item or one follow-up of a family for the user. The thread is not woken; it learns of it on its next tool result.
      * @param request - the item and, for one follow-up, its index.

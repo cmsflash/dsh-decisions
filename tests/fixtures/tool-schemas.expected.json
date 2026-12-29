@@ -1,13 +1,17 @@
 [
   {
     "name": "answer_question",
-    "description": "Answer one recorded question, or replace the answer it has: a question (Q5), a follow-up to one (Q4.3), or a follow-up under a decision (D3.2). A message `D15 follow-up: \"…\"` or `Q4 follow-up: \"…\"` is recorded already under the next number: answer it with the id the message names.",
+    "description": "Answer one recorded question, or replace the answer it has: a question (Q5), a follow-up to one (Q4.3), or a follow-up under a decision (D3.2). A message `D15 follow-up: \"\u2026\"` or `Q4 follow-up: \"\u2026\"` is recorded already under the next number: answer it with the id the message names.",
     "parameters": {
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
           "description": "Id of the question. The id of a decision (D15), or of a question that is answered itself (Q4), stands for the one follow-up there still unanswered; with several, the call is refused and lists their ids."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary of the user's question in 10 words or fewer. Required when answering a view-submitted follow-up whose question is more than 10 words and has no summary yet. Over-length summaries (>10 words) are rejected."
         },
         "answer": {
           "type": "string",
@@ -109,6 +113,10 @@
         "title": {
           "type": "string",
           "description": "The choice in a few words."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary in 10 words or fewer for On the Go display. Required when title is more than 10 words (optional when title is already 10 words or fewer). Over-length summaries (>10 words) are rejected."
         },
         "context": {
           "type": "string",
@@ -287,7 +295,7 @@
   },
   {
     "name": "record_answer",
-    "description": "Record an answer to a decision that the user typed in chat or gave through another thread. An answer given in a view is recorded already and arrives as `D3: A` or `D3: \"…\"`; recording that one changes nothing. Until you record `acting`, a new answer replaces the earlier one.",
+    "description": "Record an answer to a decision that the user typed in chat or gave through another thread. An answer given in a view is recorded already and arrives as `D3: A` or `D3: \"\u2026\"`; recording that one changes nothing. Until you record `acting`, a new answer replaces the earlier one.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -323,13 +331,17 @@
   },
   {
     "name": "record_question",
-    "description": "Record one question the user typed in chat, sent from the Q&A view as `QA: \"…\"`, or sent through another thread. The Host assigns its id. A `QA: \"…\"` message may hold several questions: record each with its own call. A `D15 follow-up: \"…\"` or `Q4 follow-up: \"…\"` message is recorded already: answer it with answer_question and do not record it again.",
+    "description": "Record one question the user typed in chat, sent from the Q&A view as `QA: \"\u2026\"`, or sent through another thread. The Host assigns its id. A `QA: \"\u2026\"` message may hold several questions: record each with its own call. A `D15 follow-up: \"\u2026\"` or `Q4 follow-up: \"\u2026\"` message is recorded already: answer it with answer_question and do not record it again.",
     "parameters": {
       "type": "object",
       "properties": {
         "words": {
           "type": "string",
           "description": "The user's question verbatim, without the `QA:` and the quotes around it. May be empty when `images` is given."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary of the question in 10 words or fewer for On the Go display. Required when words exceeds 10 words (optional when 10 words or fewer). Over-length summaries (>10 words) are rejected."
         },
         "asked_at": {
           "type": "string",
@@ -401,7 +413,7 @@
         },
         "words": {
           "type": "string",
-          "description": "The user’s restore request verbatim."
+          "description": "The user\u2019s restore request verbatim."
         }
       },
       "required": [
@@ -422,6 +434,10 @@
         },
         "title": {
           "type": "string"
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short summary in 10 words or fewer. Required when updating title to more than 10 words; over-length summaries (>10 words) are rejected."
         },
         "context": {
           "type": "string"

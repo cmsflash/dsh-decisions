@@ -36,6 +36,7 @@ export function summaryOf(item: ItemRecord, thread: ThreadRecord): ItemSummary {
       return {
         ...base,
         title: item.title,
+        ...item.summary === undefined ? {} : { summary: item.summary },
         state: item.state,
         ...item.urgency === undefined ? {} : { urgency: item.urgency.tier },
         raisedAt: item.raisedAt,
@@ -46,9 +47,11 @@ export function summaryOf(item: ItemRecord, thread: ThreadRecord): ItemSummary {
       const seenAt = thread.qaSeenAt
       const unseen = item.state === 'live' && item.entries.some(entry =>
         entry.dropped === undefined && entry.archivedAt === undefined && entry.answeredAt !== undefined && (seenAt === undefined || entry.answeredAt > seenAt))
+      const rootSummary = item.entries[0]?.summary
       return {
         ...base,
         title: item.entries.slice(0, 1).map(entry => entry.question).join('').replaceAll(/\s+/gu, ' ').trim().slice(0, TITLE_LENGTH),
+        ...rootSummary === undefined ? {} : { summary: rootSummary },
         state: item.state,
         unseenAnswer: unseen,
         raisedAt: item.raisedAt,

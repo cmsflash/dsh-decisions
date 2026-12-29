@@ -98,6 +98,7 @@ interface OptionArg {
 /** The decision fields a raise or a revision may carry, as the tools name them. */
 export interface DecisionFieldArgs {
     readonly title?: string | undefined;
+    readonly summary?: string | undefined;
     readonly context?: string | undefined;
     readonly comment?: DecisionContentInput['comment'] | undefined;
     readonly options?: readonly OptionArg[] | undefined;
