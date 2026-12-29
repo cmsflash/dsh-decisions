@@ -10,10 +10,18 @@ export interface RecordedClip {
 export interface ActiveRecorder {
   stop(): Promise<RecordedClip>
   cancel(): void
+  /** Optional live normalized audio waveform bar heights in `[0.18, 1]`. */
+  readonly readLevels?: () => readonly number[]
 }
 
-/** Injectable recorder factory used by `DictateOverlay` and tests. */
+/** Injectable recorder factory used by `OnTheGoDeck` and tests. */
 export type StartRecorder = () => Promise<ActiveRecorder>
+
+/** Number of live waveform bars rendered inside an active dictation button. */
+export const WAVE_BAR_COUNT = 8
+
+/** Calm baseline bar heights shown before Web Audio samples arrive or when Web Audio is unavailable. */
+export const IDLE_WAVE_BARS: readonly number[] = [0.22, 0.3, 0.24, 0.34, 0.26, 0.32, 0.24, 0.22]
 
 const PREFERRED_MIMES = [
   'audio/webm;codecs=opus',
@@ -40,6 +48,48 @@ function stopTracks(stream: MediaStream): void {
   for (const track of stream.getTracks()) track.stop()
 }
 
+interface AudioMeter {
+  readLevels(): readonly number[]
+  close(): void
+}
+
+function createAudioMeter(stream: MediaStream): AudioMeter | undefined {
+  if (typeof AudioContext !== 'function') return undefined
+  try {
+    const audioCtx = new AudioContext()
+    const source = audioCtx.createMediaStreamSource(stream)
+    const analyser = audioCtx.createAnalyser()
+    analyser.fftSize = 64
+    analyser.smoothingTimeConstant = 0.65
+    source.connect(analyser)
+    const samples = new Uint8Array(analyser.fftSize)
+    const bucketSize = Math.max(1, Math.floor(samples.length / WAVE_BAR_COUNT))
+    return {
+      readLevels() {
+        analyser.getByteTimeDomainData(samples)
+        const bars: number[] = []
+        for (let bar = 0; bar < WAVE_BAR_COUNT; bar += 1) {
+          let peak = 0
+          const start = bar * bucketSize
+          for (let offset = 0; offset < bucketSize; offset += 1) {
+            const deviation = Math.abs(samples[start + offset]! - 128) / 128
+            if (deviation > peak) peak = deviation
+          }
+          bars.push(Math.max(0.18, Math.min(1, peak * 3.2)))
+        }
+        return bars
+      },
+      close() {
+        void audioCtx.close()
+      },
+    }
+  } catch (error) {
+    // Web Audio metering is visual-only; recording still succeeds if AudioContext creation fails.
+    void error
+    return undefined
+  }
+}
+
 /**
  * Start capturing microphone audio via `MediaRecorder` over HTTPS / loopback.
  * @returns active handle whose `stop()` flushes final chunks and releases all tracks.
@@ -59,16 +109,22 @@ export async function startBrowserRecorder(): Promise<ActiveRecorder> {
   }
   const chunks: Blob[] = []
   let settled = false
+  const meter = createAudioMeter(stream)
+  const release = (): void => {
+    meter?.close()
+    stopTracks(stream)
+  }
   recorder.addEventListener('dataavailable', (event) => {
     if (event.data.size > 0) chunks.push(event.data)
   })
   recorder.start()
   return {
+    ...meter === undefined ? {} : { readLevels: meter.readLevels },
     stop: () => new Promise<RecordedClip>((resolve, reject) => {
       if (settled) { reject(new Error('Recorder already stopped.')); return }
       settled = true
       recorder.addEventListener('stop', () => {
-        stopTracks(stream)
+        release()
         const mimeType = recorder.mimeType || preferred || 'audio/webm'
         const blob = new Blob(chunks, { type: mimeType })
         void blob.arrayBuffer().then(
@@ -77,7 +133,7 @@ export async function startBrowserRecorder(): Promise<ActiveRecorder> {
         )
       }, { once: true })
       recorder.addEventListener('error', () => {
-        stopTracks(stream)
+        release()
         reject(new Error('Audio recording failed.'))
       }, { once: true })
       recorder.stop()
@@ -86,7 +142,7 @@ export async function startBrowserRecorder(): Promise<ActiveRecorder> {
       if (settled) return
       settled = true
       if (recorder.state !== 'inactive') recorder.stop()
-      stopTracks(stream)
+      release()
     },
   }
 }

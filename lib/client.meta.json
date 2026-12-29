@@ -1203,7 +1203,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5978,
+      "bytes": 5116,
       "imports": [],
       "format": "esm"
     },
@@ -1326,7 +1326,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/icons.tsx": {
-      "bytes": 2951,
+      "bytes": 3037,
       "imports": [
         {
           "path": "react/jsx-runtime",
@@ -1337,53 +1337,12 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 25504,
+      "bytes": 22854,
       "imports": []
     },
     "src/client/on-the-go/recorder.ts": {
-      "bytes": 3184,
+      "bytes": 5145,
       "imports": [],
-      "format": "esm"
-    },
-    "src/client/on-the-go/DictateOverlay.tsx": {
-      "bytes": 8168,
-      "imports": [
-        {
-          "path": "react",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "src/client/on-the-go/icons.tsx",
-          "kind": "import-statement",
-          "original": "./icons.tsx"
-        },
-        {
-          "path": "src/client/on-the-go/model.ts",
-          "kind": "import-statement",
-          "original": "./model.ts"
-        },
-        {
-          "path": "src/client/on-the-go/on-the-go.module.css",
-          "kind": "import-statement",
-          "original": "./on-the-go.module.css"
-        },
-        {
-          "path": "src/client/on-the-go/recorder.ts",
-          "kind": "import-statement",
-          "original": "./recorder.ts"
-        },
-        {
-          "path": "react/jsx-runtime",
-          "kind": "import-statement",
-          "external": true
-        }
-      ],
       "format": "esm"
     },
     "src/client/on-the-go/swipe.ts": {
@@ -1392,7 +1351,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 36773,
+      "bytes": 45234,
       "imports": [
         {
           "path": "react",
@@ -1435,11 +1394,6 @@
           "original": "../shared/words.ts"
         },
         {
-          "path": "src/client/on-the-go/DictateOverlay.tsx",
-          "kind": "import-statement",
-          "original": "./DictateOverlay.tsx"
-        },
-        {
           "path": "src/client/on-the-go/icons.tsx",
           "kind": "import-statement",
           "original": "./icons.tsx"
@@ -1453,6 +1407,11 @@
           "path": "src/client/on-the-go/on-the-go.module.css",
           "kind": "import-statement",
           "original": "./on-the-go.module.css"
+        },
+        {
+          "path": "src/client/on-the-go/recorder.ts",
+          "kind": "import-statement",
+          "original": "./recorder.ts"
         },
         {
           "path": "src/client/on-the-go/swipe.ts",
@@ -2370,7 +2329,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 233635
+      "bytes": 233928
     },
     "lib/client.js": {
       "imports": [
@@ -2606,21 +2565,6 @@
         },
         {
           "path": "@deepseek-ai/dsh-client-ui-primitives/client",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "@deepseek-ai/dsh-client-ui-primitives/client",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react/jsx-runtime",
           "kind": "require-call",
           "external": true
         },
@@ -2980,7 +2924,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 6573
+          "bytesInOutput": 5562
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3010,19 +2954,16 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 38311
-        },
-        "src/client/on-the-go/DictateOverlay.tsx": {
-          "bytesInOutput": 9062
+          "bytesInOutput": 46225
         },
         "src/client/on-the-go/icons.tsx": {
-          "bytesInOutput": 4035
+          "bytesInOutput": 4192
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3824
+          "bytesInOutput": 3480
         },
         "src/client/on-the-go/recorder.ts": {
-          "bytesInOutput": 2387
+          "bytesInOutput": 3793
         },
         "src/client/on-the-go/swipe.ts": {
           "bytesInOutput": 1778
@@ -3046,7 +2987,7 @@
           "bytesInOutput": 7415
         },
         "src/client/page/GlobalOnTheGo.tsx": {
-          "bytesInOutput": 4261
+          "bytesInOutput": 4259
         },
         "src/client/page/QaResults.tsx": {
           "bytesInOutput": 6881
@@ -3097,7 +3038,7 @@
           "bytesInOutput": 1348
         }
       },
-      "bytes": 477170
+      "bytes": 473329
     }
   }
 }

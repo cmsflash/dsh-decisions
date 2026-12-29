@@ -9,11 +9,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DecisionRecord, ItemRecord, QaFamilyRecord, ThreadView } from '../../src/host/types.ts'
 import type { CatalogState, DecisionsActions, ThreadBodiesState } from '../../src/client/contract.ts'
 import { dictionaries } from '../../src/client/locales/index.ts'
-import { DictateOverlay } from '../../src/client/on-the-go/DictateOverlay.tsx'
 import { formatElapsed, quietThreads, shortOptionHint, threadOnTheGoPages } from '../../src/client/on-the-go/model.ts'
 import { mountOnTheGoArea } from '../../src/client/on-the-go/mount.ts'
 import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/OnTheGoView.tsx'
-import { startBrowserRecorder, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
+import { startBrowserRecorder, WAVE_BAR_COUNT, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
 } from '../../src/client/on-the-go/swipe.ts'
@@ -381,168 +380,198 @@ describe('browser recorder', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('creates a live Web Audio waveform meter when AudioContext is available and tolerates AudioContext failures', async () => {
+    const trackStop = vi.fn()
+    const closeAudio = vi.fn(async () => {})
+    const stream = { getTracks: () => [{ stop: trackStop }] } as unknown as MediaStream
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => stream }, configurable: true })
+    class OkRecorder {
+      state = 'inactive'
+      mimeType = 'audio/webm'
+      private listeners = new Map<string, ((ev: unknown) => void)[]>()
+      addEventListener(type: string, fn: (ev: unknown) => void) {
+        this.listeners.set(type, [...this.listeners.get(type) ?? [], fn])
+      }
+      start() { this.state = 'recording' }
+      stop() {
+        this.state = 'inactive'
+        for (const fn of this.listeners.get('stop') ?? []) fn({})
+      }
+    }
+    class FakeAudioContext {
+      createMediaStreamSource() { return { connect: vi.fn() } }
+      createAnalyser() {
+        return {
+          fftSize: 64,
+          smoothingTimeConstant: 0,
+          getByteTimeDomainData(buf: Uint8Array) {
+            for (let i = 0; i < buf.length; i += 1) buf[i] = i < 8 ? 128 : 220
+          },
+        }
+      }
+      close = closeAudio
+    }
+    vi.stubGlobal('MediaRecorder', OkRecorder)
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+    try {
+      const rec = await startBrowserRecorder()
+      expect(rec.readLevels).toBeDefined()
+      const bars = rec.readLevels!()
+      expect(bars).toHaveLength(WAVE_BAR_COUNT)
+      expect(bars[0]).toBeCloseTo(0.18, 2)
+      expect(bars[1]).toBe(1)
+      rec.cancel()
+      expect(closeAudio).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+
+    class ThrowingAudioContext {
+      constructor() { throw new Error('blocked') }
+    }
+    vi.stubGlobal('MediaRecorder', OkRecorder)
+    vi.stubGlobal('AudioContext', ThrowingAudioContext)
+    try {
+      const rec = await startBrowserRecorder()
+      expect(rec.readLevels).toBeUndefined()
+      rec.cancel()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
-describe('DictateOverlay', () => {
-  it('records in 1 tap, transcribes via decisions/transcribe, and auto-sends on Stop (D5: C), plus keyboard/Wispr escape', async () => {
+describe('Inline button-only dictation (D1: A)', () => {
+  function renderDeck(actions: DecisionsActions, startRecorder?: () => Promise<ActiveRecorder>) {
     const t = makeT()
-    const actions = makeActions()
-    const onSubmit = vi.fn(async () => true)
-    const onClose = vi.fn()
-    const fakeRecorder: ActiveRecorder = {
+    const items: ItemRecord[] = [decisionItem(), qaItem()]
+    const bodiesStore = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items },
+    })
+    return render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={startRecorder}
+      />,
+    )
+  }
+
+  it('animates the tapped button with live waveform, morphs sibling or voice row into Cancel, and sends on second tap', async () => {
+    const readLevels = vi.fn(() => [0.4, 0.9, 0.5, 1, 0.6, 0.8, 0.3, 0.7])
+    const makeRec = (): ActiveRecorder => ({
+      readLevels,
       stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
       cancel: vi.fn(),
+    })
+    const actions = makeActions()
+    let currentRec = makeRec()
+    renderDeck(actions, async () => { currentRec = makeRec(); return currentRec })
+
+    // 1. Custom option tile recording morphs bottom voice row into full-width Cancel recording
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
+      await act(async () => { await Promise.resolve() })
+      const recTile = document.querySelector<HTMLButtonElement>('[data-otg-action="custom"][data-otg-recording="true"]')!
+      expect(recTile.disabled).toBe(false)
+      expect(document.querySelector('[data-otg-waveform]')).toBeTruthy()
+      expect(screen.getByRole('button', { name: /Cancel recording/i })).toBeTruthy()
+      // Swipe and keyboard are paused while recording
+      fireEvent.pointerDown(document.querySelector('[data-otg-swipe-viewport]')!, { pointerId: 1, clientX: 200, clientY: 200 })
+      fireEvent.keyDown(document.querySelector('[data-on-the-go-deck]')!, { key: 'ArrowRight' })
+      // Clock tick and live waveform meter update the button
+      act(() => { vi.advanceTimersByTime(1100) })
+      expect(readLevels).toHaveBeenCalled()
+      expect(recTile.textContent).toContain('0:01')
+      // Cancel recording stops recorder without sending
+      fireEvent.click(screen.getByRole('button', { name: /Cancel recording/i }))
+      expect(currentRec.cancel).toHaveBeenCalledOnce()
+      expect(document.querySelector('[data-otg-recording="true"]')).toBeNull()
+    } finally {
+      vi.useRealTimers()
     }
-    render(
-      <DictateOverlay
-        target={{ kind: 'custom', label: 'D1', promptSummary: 'Close PRs?' }}
-        requests={actions}
-        t={t}
-        onSubmit={onSubmit}
-        onClose={onClose}
-        startRecorder={async () => fakeRecorder}
-      />,
-    )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
-    await waitFor(() => { expect(onSubmit).toHaveBeenCalledWith('Spoken reply text') })
-    expect(onClose).toHaveBeenCalledOnce()
 
-    cleanup()
-    onSubmit.mockClear()
-    onClose.mockClear()
-
-    // Switch to keyboard / Wispr sheet and send manually
-    render(
-      <DictateOverlay
-        target={{ kind: 'chat', label: 'D1', promptSummary: 'Close PRs?' }}
-        requests={actions}
-        t={t}
-        onSubmit={onSubmit}
-        onClose={onClose}
-        startRecorder={async () => { throw new Error('denied') }}
-      />,
-    )
-    await waitFor(() => { expect(screen.getByRole('alert')).toBeTruthy() })
-    fireEvent.click(screen.getByRole('button', { name: /Use keyboard \/ Wispr/i }))
-    const textarea = screen.getByPlaceholderText(/Wispr Flow/i)
-    fireEvent.change(textarea, { target: { value: 'Typed via Wispr' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
-    await waitFor(() => { expect(onSubmit).toHaveBeenCalledWith('Typed via Wispr') })
-    expect(onClose).toHaveBeenCalledOnce()
+    // 2. Follow-up recording morphs right sibling into Cancel, then tapping active button stops & sends
+    fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-action="follow-up"][data-otg-recording="true"]')?.disabled).toBe(false) })
+    expect(screen.getByRole('button', { name: /^Cancel$/i })).toBeTruthy()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(actions.followUp).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
   })
 
-  it('handles empty speech, missing transcribe, failed transcribe, thrown stop, cancel, timer, and keyboard/mic toggle', async () => {
-    const t = makeT()
+  it('surfaces inline error toasts for no-mic, empty speech, missing/failed transcribe, thrown stop, and late resolve/reject after cancel', async () => {
     const fakeRecorder = (): ActiveRecorder => ({
       stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
       cancel: vi.fn(),
     })
 
-    // 1. Empty speech
-    const { unmount } = render(
-      <DictateOverlay
-        target={{ kind: 'followUp', label: 'D1', promptSummary: 'Close PRs?' }}
-        requests={makeActions({ transcribe: vi.fn(async () => ({ ok: true as const, value: { text: '   ' } })) })}
-        t={t}
-        onSubmit={async () => true}
-        onClose={vi.fn()}
-        startRecorder={async () => fakeRecorder()}
-      />,
-    )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('No speech detected') })
-    unmount()
+    // 1. Default startBrowserRecorder fallback with no mediaDevices
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    const r0 = renderDeck(makeActions())
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Microphone access is unavailable') })
+    r0.unmount()
 
-    // 2. Missing transcribe action + cancel
-    const onClose2 = vi.fn()
-    const r2 = render(
-      <DictateOverlay
-        target={{ kind: 'ask', label: 'Q1', promptSummary: 'Ask?' }}
-        requests={{}}
-        t={t}
-        onSubmit={async () => true}
-        onClose={onClose2}
-        startRecorder={async () => fakeRecorder()}
-      />,
-    )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    // 2. Empty speech
+    const r1 = renderDeck(makeActions({ transcribe: vi.fn(async () => ({ ok: true as const, value: { text: '   ' } })) }), async () => fakeRecorder())
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('No speech detected') })
+    r1.unmount()
+
+    // 3. Missing transcribe action
+    const r2 = renderDeck(makeActions({}, ['transcribe']), async () => fakeRecorder())
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
-    expect(onClose2).toHaveBeenCalledOnce()
     r2.unmount()
 
-    // 3. Remote ok:false, onSubmit false, thrown stop, and keyboard <-> mic switching + failed keyboard send
-    const r3 = render(
-      <DictateOverlay
-        target={{ kind: 'custom', label: 'D1', promptSummary: 'Custom?' }}
-        requests={makeActions({ transcribe: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })) })}
-        t={t}
-        onSubmit={async () => false}
-        onClose={vi.fn()}
-        startRecorder={async () => fakeRecorder()}
-      />,
+    // 4. Remote transcribe ok:false + thrown recorder.stop()
+    const r3 = renderDeck(
+      makeActions({ transcribe: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })) }),
+      async () => fakeRecorder(),
     )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
-    fireEvent.click(screen.getByRole('button', { name: /Use keyboard \/ Wispr/i }))
-    fireEvent.change(screen.getByPlaceholderText(/Wispr Flow/i), { target: { value: 'hello' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Send$/i }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    fireEvent.click(screen.getByRole('button', { name: /Use mic/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
     r3.unmount()
 
-    // 4. onSubmit returns false in mic mode + recorder.stop() throws
-    const r4 = render(
-      <DictateOverlay
-        target={{ kind: 'chat', label: 'D1', promptSummary: 'Chat?' }}
-        requests={makeActions()}
-        t={t}
-        onSubmit={async () => false}
-        onClose={vi.fn()}
-        startRecorder={async () => fakeRecorder()}
-      />,
-    )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    r4.unmount()
-
-    const r5 = render(
-      <DictateOverlay
-        target={{ kind: 'chat', label: 'D1', promptSummary: 'Chat?' }}
-        requests={makeActions()}
-        t={t}
-        onSubmit={async () => true}
-        onClose={vi.fn()}
-        startRecorder={async () => ({ stop: async () => { throw new Error('boom') }, cancel: vi.fn() })}
-      />,
-    )
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    const r5 = renderDeck(makeActions(), async () => ({ stop: async () => { throw new Error('boom') }, cancel: vi.fn() }))
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Transcription failed') })
     r5.unmount()
 
-    // 5. Unmount before startRecorder resolves (cancelled branch) + timer tick
+    // 5. Late resolve and late reject after unmount/cancel are ignored safely
     let resolveStart!: (rec: ActiveRecorder) => void
     const lateCancel = vi.fn()
-    const r6 = render(
-      <DictateOverlay
-        target={{ kind: 'chat', label: 'D1', promptSummary: 'Late?' }}
-        requests={makeActions()}
-        t={t}
-        onSubmit={async () => true}
-        onClose={vi.fn()}
-        startRecorder={() => new Promise<ActiveRecorder>((resolve) => { resolveStart = resolve })}
-      />,
-    )
+    const r6 = renderDeck(makeActions(), () => new Promise<ActiveRecorder>((resolve) => { resolveStart = resolve }))
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
     r6.unmount()
     resolveStart({ stop: async () => ({ audioBase64: '', mimeType: 'audio/webm' }), cancel: lateCancel })
     await waitFor(() => { expect(lateCancel).toHaveBeenCalledOnce() })
+
+    let rejectStart!: (err: Error) => void
+    const r7 = renderDeck(makeActions(), () => new Promise<ActiveRecorder>((_res, rej) => { rejectStart = rej }))
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    r7.unmount()
+    rejectStart(new Error('late err'))
   })
 })
 
@@ -625,8 +654,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Dictate to agent (direct chat)
     fireEvent.click(screen.getByRole('button', { name: /To agent/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(actions.sendChat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
 
     // Swipe left -> Page 3: Root Q&A with Giant Play Orb
@@ -635,8 +664,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Drop answer$/i }))
     await waitFor(() => { expect(actions.drop).toHaveBeenCalledWith({ itemId: items[1]!.id, entryIndex: 0, answerOnly: true }) })
     fireEvent.click(screen.getByRole('button', { name: /New question/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(actions.ask).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
 
     // Swipe left -> Page 4: Unanswered Q&A Follow-up (Play orb disabled)
@@ -850,13 +879,13 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Dictate Custom Option & Follow-up on decision
     fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
 
     fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(actions.followUp).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
 
     // Animated finger-following swipe, click suppression, snap-back, cancel, pointer capture, and keyboard navigation
@@ -981,7 +1010,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     expect(screen.getByText(/Restore the thread to respond/i)).toBeTruthy()
   })
 
-  it('covers remaining branches across recorder, DictateOverlay, OnTheGoDeck, OnTheGoView, and GlobalOnTheGo', async () => {
+  it('covers remaining branches across recorder, OnTheGoDeck, OnTheGoView, and GlobalOnTheGo', async () => {
     const t = makeT()
     // 1. Recorder: mimeType fallback + cancel when already inactive
     const trackStop = vi.fn()
@@ -1009,33 +1038,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       vi.unstubAllGlobals()
     }
 
-    // Default startBrowserRecorder fallback in DictateOverlay
-    Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
-    const rDefault = render(
-      <DictateOverlay target={{ kind: 'ask', label: 'Q1', promptSummary: 'Default rec' }} requests={makeActions()} t={t} onSubmit={async () => true} onClose={vi.fn()} />,
-    )
-    await waitFor(() => { expect(screen.getByRole('alert')).toBeTruthy() })
-    rDefault.unmount()
-
-    // 2. DictateOverlay: timer tick + cancelled rejection after unmount
-    vi.useFakeTimers()
-    let rejectStart!: (err: Error) => void
-    const rTick = render(
-      <DictateOverlay
-        target={{ kind: 'chat', label: 'D1', promptSummary: 'Tick' }}
-        requests={makeActions()}
-        t={t}
-        onSubmit={async () => true}
-        onClose={vi.fn()}
-        startRecorder={() => new Promise<ActiveRecorder>((_res, rej) => { rejectStart = rej })}
-      />,
-    )
-    vi.advanceTimersByTime(1100)
-    rTick.unmount()
-    rejectStart(new Error('late err'))
-    vi.useRealTimers()
-
-    // 3. OnTheGoDeck: file link click, Dictate chat on decision, Follow-up on Q&A, failed answer/followUp/ask/sendChat & missing sendChat
+    // 2. OnTheGoDeck: file link click, Dictate chat on decision, Follow-up on Q&A, failed answer/followUp/ask/sendChat & missing sendChat
     const openFile = vi.fn()
     const fakeRecorder: ActiveRecorder = {
       stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
@@ -1091,17 +1094,15 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Dictate chat on Decision page with missing sendChat -> Could not send
     fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
 
     // Failed followUp on Decision page
     fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
 
     // Navigate to Q&A root -> tap Follow-up & failed ask; also test sendChat returning ok:false
     const failSendChat = makeActions({
@@ -1135,21 +1136,19 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /More follow-up/i }))
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
     fireEvent.click(screen.getByRole('button', { name: /To agent/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
     // Page 3 (Q&A root): click Follow-up & failed New question
     fireEvent.keyDown(deck2, { key: 'ArrowRight' })
     fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(failSendChat.followUp).toHaveBeenCalled() })
     fireEvent.click(screen.getByRole('button', { name: /New question/i }))
-    await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
-    fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
-    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
 
     // Shrink pages to trigger clamped index effect & empty state + touchEnd with single page
     const viewportBeforeShrink = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
@@ -1175,9 +1174,13 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
         useWorkspaces={sel => sel(wsSnap())}
         useSessions={sel => sel({ ids: [], byId: {} } as never)}
         useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
       />,
     )
     fireEvent.pointerUp(viewportBeforeShrink, { pointerId: 11, pointerType: 'touch', clientX: 180, clientY: 200 })
+    // Start recording on the single remaining page, then shrink to empty so page-key change cancels active dictation
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
     const emptyBodies = createSnapshotStore<ThreadBodiesState>({ status: 'ready', view: { thread: null, items: [] } })
     rerender(
       <OnTheGoView

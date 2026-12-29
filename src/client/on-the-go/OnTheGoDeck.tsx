@@ -1,4 +1,4 @@
-/** Shared paged On the Go topic deck with adaptive zero-scroll layout and animated finger-following swipe. */
+/** Shared paged On the Go topic deck with adaptive zero-scroll layout, animated swipe, and inline waveform dictation. */
 import {
   useEffect, useMemo, useRef, useState, useSyncExternalStore,
   type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type TransitionEvent,
@@ -17,11 +17,10 @@ import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } fro
 import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
-import { DictateOverlay, type DictationTarget } from './DictateOverlay.tsx'
-import { ChatIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
-import { shortOptionHint, type OnTheGoPage } from './model.ts'
+import { ChatIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
+import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
-import type { StartRecorder } from './recorder.ts'
+import { IDLE_WAVE_BARS, startBrowserRecorder, type ActiveRecorder, type StartRecorder } from './recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
   SWIPE_GAP_PX, SWIPE_SLOP_PX, SWIPE_SNAP_MS, type SwipeSample,
@@ -45,7 +44,23 @@ export interface OnTheGoDeckProps {
 
 interface ToastState {
   readonly text: string
+  readonly error?: boolean
   readonly undo?: { readonly itemId: DecisionItemId; readonly answerId: DecisionAnswerId }
+}
+
+type DictationKind = 'custom' | 'followUp' | 'chat' | 'ask'
+
+interface DictationTarget {
+  readonly kind: DictationKind
+  readonly label: string
+}
+
+interface InlineDictation {
+  readonly target: DictationTarget
+  readonly pageKey: string
+  readonly phase: 'starting' | 'recording' | 'transcribing' | 'sending'
+  readonly elapsed: number
+  readonly bars: readonly number[]
 }
 
 type SwipeState =
@@ -67,6 +82,7 @@ const GET_IDLE_PLAYBACK = () => IDLE_PLAYBACK
 const GET_NO_CLIENT = () => undefined
 const MAX_VELOCITY_SAMPLES = 8
 const LONG_PRESS_MS = 420
+const METER_INTERVAL_MS = 65
 
 function speakingOptionOf(
   client: ReadAloudClientLink | undefined,
@@ -100,8 +116,32 @@ function tryReleasePointerCapture(element: HTMLElement, pointerId: number): void
   element.releasePointerCapture(pointerId)
 }
 
+function LiveWaveContent({ dictation, t }: {
+  readonly dictation: InlineDictation
+  readonly t: TranslateNS<'decisions'>
+}): ReactElement {
+  const busy = dictation.phase === 'transcribing' || dictation.phase === 'sending'
+  return (
+    <>
+      {busy ? (
+        <IconLoadingOutlineRegular className={css.spinner} />
+      ) : (
+        <span className={css.liveWave} data-otg-waveform="" aria-hidden="true">
+          <span className={css.recDot} />
+          {dictation.bars.map((level, idx) => (
+            <span key={idx} className={css.liveWaveBar} style={{ transform: `scaleY(${level.toFixed(2)})` }} />
+          ))}
+        </span>
+      )}
+      <span className={css.recSub}>
+        {busy ? t('otg.dictate.transcribing') : t('otg.dictate.tapToSend', { time: formatElapsed(dictation.elapsed) })}
+      </span>
+    </>
+  )
+}
+
 function PlayControl({
-  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, preview, t,
+  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, t,
 }: {
   readonly client: ReadAloudClientLink | undefined
   readonly sessionId: SessionId
@@ -111,6 +151,7 @@ function PlayControl({
   readonly idleLabel: string
   readonly disabled?: boolean | undefined
   readonly disabledLabel?: string | undefined
+  readonly dimmed: boolean
   readonly preview: boolean
   readonly t: TranslateNS<'decisions'>
 }): ReactElement {
@@ -119,7 +160,7 @@ function PlayControl({
   const view = useSyncExternalStore(store ? store.subscribe : NOOP_SUBSCRIBE, store ? store.getSnapshot : GET_IDLE_PLAYBACK)
   const fullKey = client?.sourceKey(READ_ALOUD_SOURCE, partKey)
   const status: ReadAloudStatus = client !== undefined && view.activeMessageId === fullKey ? view.status : 'idle'
-  const unavailable = disabled === true || client === undefined
+  const unavailable = dimmed || disabled === true || client === undefined
   const label = disabled === true
     ? disabledLabel!
     : client === undefined
@@ -142,7 +183,7 @@ function PlayControl({
 
   if (variant === 'orb') {
     return (
-      <div className={css.orbStage}>
+      <div className={dimmed ? `${css.orbStage} ${css.dimmed}` : css.orbStage}>
         <button
           type="button"
           className={status === 'playing' ? `${css.playOrb} ${css.playOrbPlaying}` : css.playOrb}
@@ -178,7 +219,8 @@ function PlayControl({
 
 function OnTheGoSlide({
   page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
-  threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer, onDictate, onDrop,
+  threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer,
+  dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop,
 }: {
   readonly page: OnTheGoPage
   readonly preview: boolean
@@ -194,7 +236,10 @@ function OnTheGoSlide({
   readonly words: ReturnType<typeof decisionWords>
   readonly t: TranslateNS<'decisions'>
   readonly onAnswer: (letter: string) => void
-  readonly onDictate: (target: DictationTarget) => void
+  readonly dictation: InlineDictation | null
+  readonly onStartDictation: (target: DictationTarget) => void
+  readonly onStopDictation: () => void
+  readonly onCancelDictation: () => void
   readonly onDrop?: (() => void) | undefined
 }): ReactElement {
   const playbackStore = readAloudClient?.state(page.sessionId)
@@ -217,8 +262,13 @@ function OnTheGoSlide({
 
   useEffect(() => () => { window.clearTimeout(longPressTimerRef.current) }, [])
 
+  const activeDictation = !preview && dictation !== null && dictation.pageKey === page.key ? dictation : null
+  const isRecording = activeDictation !== null
+  const recordingKind = activeDictation?.target.kind ?? null
+  const recordingBusy = activeDictation !== null && (activeDictation.phase === 'transcribing' || activeDictation.phase === 'sending')
+
   const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
-    if (preview || readAloudClient === undefined) return
+    if (preview || isRecording || readAloudClient === undefined) return
     cancelLongPress()
     longPressOriginRef.current = { x: event.clientX, y: event.clientY }
     longPressTimerRef.current = window.setTimeout(() => {
@@ -243,7 +293,7 @@ function OnTheGoSlide({
         ? t('otg.kind.qaRoot', { label: page.label })
         : t('otg.kind.qaFollowUp', { label: page.label })
 
-  const interactiveDisabled = disabledActions
+  const interactiveDisabled = disabledActions || isRecording
   const canDrop = onDrop !== undefined && (
     page.kind === 'decision-followup'
     || page.kind === 'qa-followup'
@@ -262,9 +312,119 @@ function OnTheGoSlide({
         })()
     : null
 
+  const renderVoiceRow = ({
+    tall, leftLabel, leftTarget, rightLabel, rightAction, rightIcon, rightTarget,
+  }: {
+    readonly tall: boolean
+    readonly leftLabel: string
+    readonly leftTarget: DictationTarget
+    readonly rightLabel: string
+    readonly rightAction: 'chat' | 'ask'
+    readonly rightIcon: ReactElement
+    readonly rightTarget: DictationTarget
+  }): ReactElement => {
+    const baseBtn = tall ? `${css.voiceBtn} ${css.voiceBtnTall}` : css.voiceBtn
+    const iconCls = tall ? css.iconMd : css.iconSm
+    if (recordingKind === 'custom') {
+      return (
+        <div className={css.voiceRow}>
+          <button
+            type="button"
+            className={`${css.voiceBtn} ${css.voiceBtnCancelFull}`}
+            disabled={recordingBusy}
+            data-otg-action="cancel-dictation"
+            onClick={onCancelDictation}
+          >
+            <span className={css.iconSm}><CloseIcon /></span>
+            <span className={css.btnText}>{t('otg.dictate.cancelRecording')}</span>
+          </button>
+        </div>
+      )
+    }
+
+    const leftActive = recordingKind === 'followUp'
+    const rightActive = recordingKind === 'chat' || recordingKind === 'ask'
+
+    return (
+      <div className={css.voiceRow}>
+        {rightActive ? (
+          <button
+            type="button"
+            className={`${baseBtn} ${css.voiceBtnCancel}`}
+            disabled={recordingBusy}
+            data-otg-action="cancel-dictation"
+            onClick={onCancelDictation}
+          >
+            <span className={iconCls}><CloseIcon /></span>
+            <span className={css.btnText}>{t('otg.dictate.cancel')}</span>
+          </button>
+        ) : leftActive ? (
+          <button
+            type="button"
+            className={`${baseBtn} ${css.voiceBtnRecording}`}
+            disabled={activeDictation!.phase !== 'recording'}
+            data-otg-action="follow-up"
+            data-otg-recording="true"
+            onClick={onStopDictation}
+          >
+            <LiveWaveContent dictation={activeDictation!} t={t} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={baseBtn}
+            disabled={disabledActions}
+            tabIndex={preview ? -1 : undefined}
+            data-otg-action={preview ? undefined : 'follow-up'}
+            onClick={() => { onStartDictation(leftTarget) }}
+          >
+            <span className={iconCls}><FollowUpIcon /></span>
+            <span className={css.btnText}>{leftLabel}</span>
+          </button>
+        )}
+
+        {leftActive ? (
+          <button
+            type="button"
+            className={`${baseBtn} ${css.voiceBtnCancel}`}
+            disabled={recordingBusy}
+            data-otg-action="cancel-dictation"
+            onClick={onCancelDictation}
+          >
+            <span className={iconCls}><CloseIcon /></span>
+            <span className={css.btnText}>{t('otg.dictate.cancel')}</span>
+          </button>
+        ) : rightActive ? (
+          <button
+            type="button"
+            className={`${baseBtn} ${css.voiceBtnRecording}`}
+            disabled={activeDictation!.phase !== 'recording'}
+            data-otg-action={rightAction}
+            data-otg-recording="true"
+            onClick={onStopDictation}
+          >
+            <LiveWaveContent dictation={activeDictation!} t={t} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`${baseBtn} ${css.voiceBtnPrimary}`}
+            disabled={disabledActions}
+            tabIndex={preview ? -1 : undefined}
+            data-otg-action={preview ? undefined : rightAction}
+            onClick={() => { onStartDictation(rightTarget) }}
+          >
+            <span className={iconCls}>{rightIcon}</span>
+            <span className={css.btnText}>{rightLabel}</span>
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className={css.slideInner} data-otg-slide-kind={page.kind}>
-      <div className={css.metaBar}>
+      <div className={isRecording ? `${css.metaBar} ${css.dimmed}` : css.metaBar}>
         <div className={css.badgeGroup}>
           <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
             {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
@@ -282,6 +442,7 @@ function OnTheGoSlide({
             <button
               type="button"
               className={css.threadJump}
+              disabled={isRecording}
               tabIndex={preview ? -1 : undefined}
               onClick={() => { onOpenThread(page.sessionId) }}
               aria-label={`${t('otg.openThread')}: ${threadTitle}`}
@@ -307,6 +468,7 @@ function OnTheGoSlide({
           <button
             type="button"
             className={css.peekBtn}
+            disabled={isRecording}
             tabIndex={preview ? -1 : undefined}
             aria-expanded={!preview && showPeek}
             onClick={onTogglePeek}
@@ -321,13 +483,14 @@ function OnTheGoSlide({
           <div className={css.decisionBody}>
             <h2 className={css.heroSummary} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
 
-            <div className={css.playSlot}>
+            <div className={isRecording ? `${css.playSlot} ${css.dimmed}` : css.playSlot}>
               <PlayControl
                 client={readAloudClient}
                 sessionId={page.sessionId}
                 itemId={page.item.id}
                 variant="bar"
                 idleLabel={t('otg.playDecision')}
+                dimmed={isRecording}
                 preview={preview}
                 t={t}
               />
@@ -346,6 +509,7 @@ function OnTheGoSlide({
                   css.letterTile,
                   isRec ? css.letterTileRec : '',
                   isSpeaking ? css.letterTileSpeaking : '',
+                  isRecording ? css.dimmed : '',
                 ].filter(Boolean).join(' ')
                 return (
                   <button
@@ -380,43 +544,41 @@ function OnTheGoSlide({
                   </button>
                 )
               })}
-              <button
-                type="button"
-                className={`${css.letterTile} ${css.customTile}`}
-                disabled={interactiveDisabled}
-                tabIndex={preview ? -1 : undefined}
-                data-otg-action={preview ? undefined : 'custom'}
-                onClick={() => { onDictate({ kind: 'custom', label: page.label, promptSummary: page.summary }) }}
-              >
-                <span className={css.iconMd}><MicIcon /></span>
-                <span className={css.tileHint}>{t('otg.customOption')}</span>
-              </button>
+              {recordingKind === 'custom' ? (
+                <button
+                  type="button"
+                  className={`${css.letterTile} ${css.customTile} ${css.letterTileRecording}`}
+                  disabled={activeDictation!.phase !== 'recording'}
+                  data-otg-action="custom"
+                  data-otg-recording="true"
+                  onClick={onStopDictation}
+                >
+                  <LiveWaveContent dictation={activeDictation!} t={t} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={isRecording ? `${css.letterTile} ${css.customTile} ${css.dimmed}` : `${css.letterTile} ${css.customTile}`}
+                  disabled={interactiveDisabled}
+                  tabIndex={preview ? -1 : undefined}
+                  data-otg-action={preview ? undefined : 'custom'}
+                  onClick={() => { onStartDictation({ kind: 'custom', label: page.label }) }}
+                >
+                  <span className={css.iconMd}><MicIcon /></span>
+                  <span className={css.tileHint}>{t('otg.customOption')}</span>
+                </button>
+              )}
             </div>
 
-            <div className={css.voiceRow}>
-              <button
-                type="button"
-                className={css.voiceBtn}
-                disabled={interactiveDisabled}
-                tabIndex={preview ? -1 : undefined}
-                data-otg-action={preview ? undefined : 'follow-up'}
-                onClick={() => { onDictate({ kind: 'followUp', label: page.label, promptSummary: page.summary }) }}
-              >
-                <span className={css.iconSm}><FollowUpIcon /></span>
-                <span className={css.btnText}>{t('otg.followUp')}</span>
-              </button>
-              <button
-                type="button"
-                className={`${css.voiceBtn} ${css.voiceBtnPrimary}`}
-                disabled={interactiveDisabled}
-                tabIndex={preview ? -1 : undefined}
-                data-otg-action={preview ? undefined : 'chat'}
-                onClick={() => { onDictate({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
-              >
-                <span className={css.iconSm}><ChatIcon /></span>
-                <span className={css.btnText}>{t('otg.dictateChat')}</span>
-              </button>
-            </div>
+            {renderVoiceRow({
+              tall: false,
+              leftLabel: t('otg.followUp'),
+              leftTarget: { kind: 'followUp', label: page.label },
+              rightLabel: t('otg.dictateChat'),
+              rightAction: 'chat',
+              rightIcon: <ChatIcon />,
+              rightTarget: { kind: 'chat', label: page.label },
+            })}
           </div>
         ) : (
           <div className={css.orbBody}>
@@ -431,54 +593,20 @@ function OnTheGoSlide({
               idleLabel={page.kind === 'decision-followup' ? t('otg.playFollowUp') : t('otg.playQa')}
               disabled={page.entry.answer === undefined}
               disabledLabel={t('otg.waitingAnswer')}
+              dimmed={isRecording}
               preview={preview}
               t={t}
             />
 
-            <div className={css.voiceRow}>
-              <button
-                type="button"
-                className={`${css.voiceBtn} ${css.voiceBtnTall}`}
-                disabled={interactiveDisabled}
-                tabIndex={preview ? -1 : undefined}
-                data-otg-action={preview ? undefined : 'follow-up'}
-                onClick={() => {
-                  onDictate({
-                    kind: 'followUp',
-                    label: page.kind === 'qa-root' ? page.label : page.parentLabel,
-                    promptSummary: page.summary,
-                  })
-                }}
-              >
-                <span className={css.iconMd}><FollowUpIcon /></span>
-                <span className={css.btnText}>{page.kind === 'decision-followup' ? t('otg.moreFollowUp') : t('otg.followUp')}</span>
-              </button>
-              {page.kind === 'decision-followup' ? (
-                <button
-                  type="button"
-                  className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
-                  disabled={interactiveDisabled}
-                  tabIndex={preview ? -1 : undefined}
-                  data-otg-action={preview ? undefined : 'chat'}
-                  onClick={() => { onDictate({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
-                >
-                  <span className={css.iconMd}><ChatIcon /></span>
-                  <span className={css.btnText}>{t('otg.dictateAgent')}</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
-                  disabled={interactiveDisabled}
-                  tabIndex={preview ? -1 : undefined}
-                  data-otg-action={preview ? undefined : 'ask'}
-                  onClick={() => { onDictate({ kind: 'ask', label: page.label, promptSummary: page.summary }) }}
-                >
-                  <span className={css.iconMd}><PlusQuestionIcon /></span>
-                  <span className={css.btnText}>{t('otg.separateQuestion')}</span>
-                </button>
-              )}
-            </div>
+            {renderVoiceRow({
+              tall: true,
+              leftLabel: page.kind === 'decision-followup' ? t('otg.moreFollowUp') : t('otg.followUp'),
+              leftTarget: { kind: 'followUp', label: page.kind === 'qa-root' ? page.label : page.parentLabel },
+              rightLabel: page.kind === 'decision-followup' ? t('otg.dictateAgent') : t('otg.separateQuestion'),
+              rightAction: page.kind === 'decision-followup' ? 'chat' : 'ask',
+              rightIcon: page.kind === 'decision-followup' ? <ChatIcon /> : <PlusQuestionIcon />,
+              rightTarget: { kind: page.kind === 'decision-followup' ? 'chat' : 'ask', label: page.label },
+            })}
           </div>
         )}
 
@@ -495,7 +623,7 @@ function OnTheGoSlide({
 }
 
 /**
- * Render one unified On the Go topic page at a time with adaptive layout, animated swipe paging, read-aloud, and 1-tap dictation.
+ * Render one unified On the Go topic page at a time with adaptive layout, animated swipe paging, read-aloud, and inline live-waveform dictation.
  */
 export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const { pages, from, requests, t, emptyMessage, archived = false, threadTitleOf, onOpenThread, openFile, openExternalLink } = props
@@ -503,7 +631,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [peekKey, setPeekKey] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
-  const [dictating, setDictating] = useState<DictationTarget | null>(null)
+  const [dictation, setDictationState] = useState<InlineDictation | null>(null)
   const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
 
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -514,9 +642,21 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const snapTimerRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
 
+  const dictationRef = useRef<InlineDictation | null>(dictation)
+  const recorderRef = useRef<ActiveRecorder | null>(null)
+  const dictateGenRef = useRef(0)
+  const dictateClockRef = useRef<number | undefined>(undefined)
+  const dictateMeterRef = useRef<number | undefined>(undefined)
+
   const setSwipe = (next: SwipeState): void => {
     swipeRef.current = next
     setSwipeState(next)
+  }
+
+  const setDictation = (next: InlineDictation | null | ((prev: InlineDictation | null) => InlineDictation | null)): void => {
+    const resolved = typeof next === 'function' ? next(dictationRef.current) : next
+    dictationRef.current = resolved
+    setDictationState(resolved)
   }
 
   const clearTimers = (): void => {
@@ -530,9 +670,28 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }
 
+  const stopDictationTimers = (): void => {
+    window.clearInterval(dictateClockRef.current)
+    dictateClockRef.current = undefined
+    window.clearInterval(dictateMeterRef.current)
+    dictateMeterRef.current = undefined
+  }
+
+  const cancelDictation = (): void => {
+    dictateGenRef.current += 1
+    stopDictationTimers()
+    recorderRef.current?.cancel()
+    recorderRef.current = null
+    setDictation(null)
+  }
+
   useEffect(() => () => {
     clearTimers()
     window.clearTimeout(suppressTimerRef.current)
+    dictateGenRef.current += 1
+    stopDictationTimers()
+    recorderRef.current?.cancel()
+    recorderRef.current = null
   }, [])
 
   const readAloudSupport = useReadAloudSupport()
@@ -554,6 +713,12 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }, [pages.length])
 
   const page = pages[clamped]
+
+  useEffect(() => {
+    if (dictationRef.current !== null && page?.key !== dictationRef.current.pageKey) {
+      cancelDictation()
+    }
+  }, [page?.key])
 
   const labels = useMemo(() => itemMarkdownLabels({
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
@@ -584,7 +749,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const toastBanner = toast !== null && (
-    <div className={css.toastBar} role="status">
+    <div className={toast.error === true ? `${css.toastBar} ${css.toastBarError}` : css.toastBar} role={toast.error === true ? 'alert' : 'status'}>
       <span className={css.toastText}>{toast.text}</span>
       {toast.undo !== undefined && (
         <button
@@ -627,7 +792,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         clientTimeZone,
       })
       if (!result.ok || result.value.outcome !== 'recorded') {
-        setToast({ text: t('otg.sendFailed') })
+        setToast({ text: t('otg.sendFailed'), error: true })
         return false
       }
       setToast({
@@ -640,8 +805,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }
 
-  const submitDictation = async (text: string): Promise<boolean> => {
-    const active = dictating!
+  const submitDictation = async (active: DictationTarget, text: string): Promise<boolean> => {
     if (active.kind === 'custom') return await answerDecision(undefined, text)
     if (active.kind === 'followUp') {
       const result = await requests.followUp({ itemId: page.item.id, text, from, clientTimeZone })
@@ -662,6 +826,75 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     return true
   }
 
+  const startDictation = (target: DictationTarget): void => {
+    const gen = ++dictateGenRef.current
+    stopDictationTimers()
+    recorderRef.current?.cancel()
+    recorderRef.current = null
+    setToast(null)
+    setDictation({ target, pageKey: page.key, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
+    const startFn = props.startRecorder ?? startBrowserRecorder
+    dictateClockRef.current = window.setInterval(() => {
+      setDictation(prev => ({ ...prev!, elapsed: prev!.elapsed + 1 }))
+    }, 1000)
+    void startFn().then(
+      (handle) => {
+        if (dictateGenRef.current !== gen) { handle.cancel(); return }
+        recorderRef.current = handle
+        setDictation(prev => ({ ...prev!, phase: 'recording' }))
+        if (handle.readLevels !== undefined) {
+          const readLevels = handle.readLevels
+          dictateMeterRef.current = window.setInterval(() => {
+            setDictation(prev => ({ ...prev!, bars: readLevels() }))
+          }, METER_INTERVAL_MS)
+        }
+      },
+      () => {
+        if (dictateGenRef.current !== gen) return
+        stopDictationTimers()
+        setDictation(null)
+        setToast({ text: t('otg.dictate.noMic'), error: true })
+      },
+    )
+  }
+
+  const stopAndSendDictation = async (): Promise<void> => {
+    const active = recorderRef.current!
+    const current = dictationRef.current!
+    recorderRef.current = null
+    stopDictationTimers()
+    setDictation({ ...current, phase: 'transcribing' })
+    try {
+      const clip = await active.stop()
+      if (requests.transcribe === undefined) {
+        setDictation(null)
+        setToast({ text: t('otg.dictate.failed'), error: true })
+        return
+      }
+      const result = await requests.transcribe({ audioBase64: clip.audioBase64, mimeType: clip.mimeType })
+      if (!result.ok) {
+        setDictation(null)
+        setToast({ text: t('otg.dictate.failed'), error: true })
+        return
+      }
+      const spoken = result.value.text.trim()
+      if (spoken === '') {
+        setDictation(null)
+        setToast({ text: t('otg.dictate.emptySpeech'), error: true })
+        return
+      }
+      setDictation({ ...current, phase: 'sending' })
+      const sent = await submitDictation(current.target, spoken)
+      setDictation(null)
+      if (!sent) setToast({ text: t('otg.sendFailed'), error: true })
+    } catch (error) {
+      // Recorder stop failure or unexpected transport error surfaces as the localized retry toast.
+      void error
+      setDictation(null)
+      setToast({ text: t('otg.dictate.failed'), error: true })
+    }
+  }
+
   const dropCurrent = async (): Promise<void> => {
     const target = page as Exclude<OnTheGoPage, { kind: 'decision' }>
     setBusy(true)
@@ -673,7 +906,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
           : { itemId: target.item.id, entryIndex: target.entry.index },
       )
       if (!result.ok) {
-        setToast({ text: t('otg.dropFailed') })
+        setToast({ text: t('otg.dropFailed'), error: true })
         return
       }
       readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
@@ -689,7 +922,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     suppressClickKeyRef.current = null
-    if (pages.length < 2 || showPeek || dictating !== null) return
+    if (pages.length < 2 || showPeek || dictation !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
       finishAnimation(swipeRef.current.targetDelta, clamped)
@@ -760,7 +993,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (showPeek || dictating !== null || pages.length < 2) return
+    if (showPeek || dictation !== null || pages.length < 2) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     const delta: -1 | 1 = event.key === 'ArrowRight' ? 1 : -1
     if ((delta === -1 && clamped === 0) || (delta === 1 && clamped >= pages.length - 1)) return
@@ -789,6 +1022,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const trackClass = swipe.phase === 'animating' ? `${css.swipeTrack} ${css.swipeTrackAnimating}` : css.swipeTrack
   const togglePeek = (): void => { setPeekKey(showPeek ? null : page.key) }
   const handleAnswer = (letter: string): void => { void answerDecision(letter) }
+  const handleStopDictation = (): void => { void stopAndSendDictation() }
   const handleDrop = requests.drop === undefined ? undefined : (): void => { void dropCurrent() }
 
   return (
@@ -834,7 +1068,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               words={words}
               t={t}
               onAnswer={handleAnswer}
-              onDictate={setDictating}
+              dictation={dictation}
+              onStartDictation={startDictation}
+              onStopDictation={handleStopDictation}
+              onCancelDictation={cancelDictation}
               onDrop={handleDrop}
             />
           </div>
@@ -862,7 +1099,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
                 words={words}
                 t={t}
                 onAnswer={handleAnswer}
-                onDictate={setDictating}
+                dictation={null}
+                onStartDictation={startDictation}
+                onStopDictation={handleStopDictation}
+                onCancelDictation={cancelDictation}
                 onDrop={handleDrop}
               />
             </div>
@@ -882,17 +1122,6 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         )}
         <span className={css.pagerCount}>{t('otg.pageOf', { current: clamped + 1, total: pages.length })}</span>
       </div>
-
-      {dictating !== null && (
-        <DictateOverlay
-          target={dictating}
-          requests={requests}
-          t={t}
-          onSubmit={submitDictation}
-          onClose={() => { setDictating(null) }}
-          startRecorder={props.startRecorder}
-        />
-      )}
     </div>
   )
 }

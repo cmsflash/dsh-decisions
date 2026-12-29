@@ -8,9 +8,15 @@ export interface RecordedClip {
 export interface ActiveRecorder {
     stop(): Promise<RecordedClip>;
     cancel(): void;
+    /** Optional live normalized audio waveform bar heights in `[0.18, 1]`. */
+    readonly readLevels?: () => readonly number[];
 }
-/** Injectable recorder factory used by `DictateOverlay` and tests. */
+/** Injectable recorder factory used by `OnTheGoDeck` and tests. */
 export type StartRecorder = () => Promise<ActiveRecorder>;
+/** Number of live waveform bars rendered inside an active dictation button. */
+export declare const WAVE_BAR_COUNT = 8;
+/** Calm baseline bar heights shown before Web Audio samples arrive or when Web Audio is unavailable. */
+export declare const IDLE_WAVE_BARS: readonly number[];
 /**
  * Start capturing microphone audio via `MediaRecorder` over HTTPS / loopback.
  * @returns active handle whose `stop()` flushes final chunks and releases all tracks.
