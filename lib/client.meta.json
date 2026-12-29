@@ -1264,7 +1264,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5071,
+      "bytes": 5383,
       "imports": [],
       "format": "esm"
     },
@@ -1447,7 +1447,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 57746,
+      "bytes": 60487,
       "imports": [
         {
           "path": "react",
@@ -1711,7 +1711,7 @@
       "format": "esm"
     },
     "src/client/page/GlobalOnTheGo.tsx": {
-      "bytes": 4322,
+      "bytes": 4380,
       "imports": [
         {
           "path": "react",
@@ -1855,7 +1855,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 12377,
+      "bytes": 12492,
       "imports": [
         {
           "path": "react",
@@ -2450,7 +2450,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 254596
+      "bytes": 256360
     },
     "lib/client.js": {
       "imports": [
@@ -3087,7 +3087,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 5497
+          "bytesInOutput": 5887
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3123,7 +3123,7 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 58619
+          "bytesInOutput": 61060
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 5320
@@ -3138,7 +3138,7 @@
           "bytesInOutput": 959
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 11641
+          "bytesInOutput": 11776
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 13371
@@ -3153,7 +3153,7 @@
           "bytesInOutput": 7415
         },
         "src/client/page/GlobalOnTheGo.tsx": {
-          "bytesInOutput": 4261
+          "bytesInOutput": 4321
         },
         "src/client/page/QaResults.tsx": {
           "bytesInOutput": 6881
@@ -3204,7 +3204,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 526899
+      "bytes": 529925
     }
   }
 }

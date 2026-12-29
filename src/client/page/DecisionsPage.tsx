@@ -83,6 +83,10 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
     [catalog, sessions, workspaces.sessionParents, archived, filter, seen])
   const allOpenDecisionGroups = useMemo(() => decisionGroups(catalog, sessions, workspaces.sessionParents ?? {}, archived, 'all'),
     [catalog, sessions, workspaces.sessionParents, archived])
+  const allOpenDecisionSessionIds = useMemo(
+    () => allOpenDecisionGroups.map(group => group.sessionId),
+    [allOpenDecisionGroups],
+  )
   const archiveGroups = useMemo(() => namedGroups(archivedGroups(catalog, archived, seen.archived), sessions),
     [catalog, archived, sessions, seen])
   const nowSeen = { ...seen, [filter]: seenWith(seen[filter], groups), archived: seenWith(seen.archived, archiveGroups) }
@@ -190,7 +194,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
               </div>
             ) : view === 'on-the-go' ? (
               <GlobalOnTheGo
-                decisionSessionIds={allOpenDecisionGroups.map(group => group.sessionId)}
+                decisionSessionIds={allOpenDecisionSessionIds}
                 qaSessionIds={qaIds}
                 decisionCount={totals.decisions}
                 qaCount={liveQa.questions}

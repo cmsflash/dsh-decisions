@@ -2427,6 +2427,172 @@ describe('Decisions browser suite', () => {
     expect(log.some(entry => entry.phase === 'confirming' && entry.kind === 'archive' && entry.banner === 'Archived')).toBe(true)
     expect(log.some(entry => entry.phase === 'sliding' && entry.kind === 'archive' && entry.nextKind === 'qa-root' && entry.nextText?.includes('Second live question?'))).toBe(true)
   }, 90_000)
+
+  it('keeps On the Go slide and active dictation uninterrupted when live feed updates insert items ahead', async () => {
+    const { sessionId } = await seeded({
+      decisions: [
+        importedDecision(1, 'First queued decision', { urgency: { tier: 'soon', reason: 'Queued' } }),
+        importedDecision(2, 'Target dictated decision', { urgency: { tier: 'low', reason: 'Later' } }),
+      ],
+    })
+    const { page } = fixture
+
+    // Stub browser microphone + MediaRecorder and fulfill STT transcription over the live RPC route.
+    await page.evaluate(() => {
+      const fakeStream = { getTracks: () => [{ stop: () => {} }] }
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: async () => fakeStream },
+        configurable: true,
+      })
+      class StubMediaRecorder {
+        state = 'inactive'
+        mimeType = 'audio/webm'
+        private listeners = new Map<string, ((ev: unknown) => void)[]>()
+        static isTypeSupported() { return true }
+        addEventListener(type: string, fn: (ev: unknown) => void) {
+          this.listeners.set(type, [...this.listeners.get(type) ?? [], fn])
+        }
+        start() { this.state = 'recording' }
+        stop() {
+          this.state = 'inactive'
+          for (const fn of this.listeners.get('dataavailable') ?? []) fn({ data: new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/webm' }) })
+          for (const fn of this.listeners.get('stop') ?? []) fn({})
+        }
+      }
+      ;(window as unknown as { MediaRecorder: unknown }).MediaRecorder = StubMediaRecorder
+    })
+    await page.route('**/api/decisions/transcribe', async (route) => {
+      const { rpcId } = route.request().postDataJSON() as { rpcId: string }
+      await route.fulfill({
+        json: { type: 'server-response', rpcId, result: { ok: true, value: { text: 'Ship after checks' } } },
+      })
+    })
+
+    // 1. Thread-level On the Go: navigate to D2 (2 / 2), start Custom option dictation, then insert urgent D3 ahead via live tool call.
+    await page.getByRole('tab', { name: 'On the Go' }).click()
+    await page.locator('[data-otg-summary]').waitFor({ timeout: 30_000 })
+    expect(await page.locator('[data-otg-summary]').innerText()).toBe('First queued decision')
+    expect(await page.locator('[data-on-the-go-deck]').innerText()).toContain('1 / 2')
+
+    const deck = page.locator('[data-on-the-go-deck]')
+    await deck.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => page.locator('[data-otg-summary]').innerText()).toBe('Target dictated decision')
+    expect(await deck.innerText()).toContain('2 / 2')
+
+    await page.locator('[data-otg-action="custom"]').click()
+    const recordingBtn = page.locator('[data-otg-action="custom"][data-otg-recording="true"]')
+    await recordingBtn.waitFor({ timeout: 15_000 })
+    await expect.poll(() => recordingBtn.isDisabled()).toBe(false)
+
+    fixture.model.script = [
+      toolReply('raise_decision', {
+        title: 'Urgent inserted decision',
+        context: 'Inserted ahead of D1 and D2 while dictating.',
+        options: [{ text: 'Handle now' }, { text: 'Defer' }],
+        recommendation: { option: 'A', reason: 'Urgent.' },
+        urgency: { tier: 'now', reason: 'Blocking' },
+      }),
+      textReply('Raised urgent D3.'),
+    ]
+    await fixture.prompt(sessionId, 'Raise urgent decision while dictating.')
+    await fixture.waitModel('Raise urgent decision while dictating.')
+
+    // Live feed delivered D3 ahead of D2: total and current index update (2 / 2 -> 3 / 3) while D2 and recording stay untouched.
+    await expect.poll(() => deck.innerText()).toContain('3 / 3')
+    expect(await page.locator('[data-otg-summary]').innerText()).toBe('Target dictated decision')
+    expect(await recordingBtn.isVisible()).toBe(true)
+    expect(await recordingBtn.isDisabled()).toBe(false)
+
+    // Finish dictation and verify the answer lands on D2 (not D3 or D1).
+    fixture.model.script = [textReply('Noted D2 answer.')]
+    await recordingBtn.click()
+    await expect.poll(async () => {
+      const view = await fixture.thread(sessionId)
+      return decision(view, 2).answers.at(-1)?.words
+    }).toBe('Ship after checks')
+
+    // 2. Global On the Go: start dictating a follow-up on D1 while a second thread posts a brand-new decision ahead.
+    await page.getByRole('button', { name: /Decisions/ }).first().click()
+    await page.locator('[data-decisions-page]').waitFor({ timeout: 30_000 })
+    await page.getByRole('tab', { name: 'On the Go' }).click()
+    const globalDeck = page.locator('[data-global-on-the-go] [data-on-the-go-deck]')
+    await globalDeck.locator('[data-otg-summary]').waitFor({ timeout: 30_000 })
+    // Move to D1 ("First queued decision", 2 / 2 after D3 urgent and D2 answered) and start Follow-up dictation.
+    await globalDeck.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => globalDeck.locator('[data-otg-summary]').innerText()).toBe('First queued decision')
+    await expect.poll(() => globalDeck.innerText()).toContain('2 / 2')
+
+    await globalDeck.locator('[data-otg-action="follow-up"]').click()
+    const globalRecBtn = globalDeck.locator('[data-otg-action="follow-up"][data-otg-recording="true"]')
+    await globalRecBtn.waitFor({ timeout: 15_000 })
+    await expect.poll(() => globalRecBtn.isDisabled()).toBe(false)
+
+    // Create a newer thread with an open decision (sorts ahead of Browser T1 in sessions.ids).
+    const secondId = await fixture.newThread('Browser T2 Newer')
+    await fixture.import(secondId, {
+      decisions: [importedDecision(1, 'Newer thread decision', { urgency: { tier: 'now', reason: 'Newer' } })],
+    })
+    // Global OTG inserts the newer thread's decision ahead: 2 / 2 -> 3 / 3 while D1 and active recording stay untouched.
+    await expect.poll(() => globalDeck.innerText()).toContain('3 / 3')
+    expect(await globalDeck.locator('[data-otg-summary]').innerText()).toBe('First queued decision')
+    expect(await globalRecBtn.isVisible()).toBe(true)
+    expect(await globalRecBtn.isDisabled()).toBe(false)
+
+    fixture.model.script = [textReply('Noted D1 follow-up.')]
+    await globalRecBtn.click()
+    await expect.poll(async () => {
+      const view = await fixture.thread(sessionId)
+      return decision(view, 1).followUps.at(-1)?.question
+    }).toBe('Ship after checks')
+
+    // 3. D1: B — live revise_decision stops item-bound Custom dictation with an explicit notice, while Dictate chat stays alive if the decision closes.
+    await globalDeck.locator('[data-otg-action="custom"]').click()
+    const customRec = globalDeck.locator('[data-otg-action="custom"][data-otg-recording="true"]')
+    await customRec.waitFor({ timeout: 15_000 })
+    await expect.poll(() => customRec.isDisabled()).toBe(false)
+
+    fixture.model.script = [
+      toolReply('revise_decision', {
+        id: 'D1',
+        title: 'First queued decision revised',
+        summary: 'First queued decision revised',
+      }),
+      textReply('Revised D1.'),
+    ]
+    await fixture.prompt(sessionId, 'Revise D1 while dictating custom answer.')
+    await fixture.waitModel('Revise D1 while dictating custom answer.')
+
+    await expect.poll(() => globalDeck.getByRole('alert').innerText()).toBe('Dictation stopped — D1 was updated.')
+    expect(await customRec.count()).toBe(0)
+    expect(await globalDeck.locator('[data-otg-summary]').innerText()).toBe('First queued decision revised')
+
+    // Start Dictate chat on D1, then close D1 remotely: thread-level chat dictation stays alive and delivers to the thread.
+    await globalDeck.locator('[data-otg-action="chat"]').click()
+    const chatRec = globalDeck.locator('[data-otg-action="chat"][data-otg-recording="true"]')
+    await chatRec.waitFor({ timeout: 15_000 })
+    await expect.poll(() => chatRec.isDisabled()).toBe(false)
+
+    fixture.model.script = [
+      toolReply('update_decision', { id: 'D1', action: 'close', reason: 'moot', consequence: 'Closed while user dictates chat.' }),
+      textReply('Closed D1.'),
+    ]
+    await fixture.prompt(sessionId, 'Close D1 while user dictates chat.')
+    await fixture.waitModel('Close D1 while user dictates chat.')
+
+    await expect.poll(async () => {
+      const view = await fixture.thread(sessionId)
+      return view.items.some(item => item.kind === 'decision' && item.number === 1 && item.state === 'open')
+    }).toBe(false)
+    expect(await chatRec.isVisible()).toBe(true)
+    expect(await chatRec.isDisabled()).toBe(false)
+
+    fixture.model.script = [textReply('Received chat dictation.')]
+    await chatRec.click()
+    await fixture.waitModel('Ship after checks')
+    await expect.poll(() => chatRec.count()).toBe(0)
+  }, 120_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

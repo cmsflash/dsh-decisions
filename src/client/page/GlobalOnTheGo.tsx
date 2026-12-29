@@ -43,6 +43,7 @@ export function GlobalOnTheGo({
   const recordBody = useMemo(() => (sessionId: SessionId, view: ThreadView | undefined): void => {
     if (view === undefined) return
     setViews((current) => {
+      if (current.get(sessionId) === view) return current
       const next = new Map(current)
       next.set(sessionId, view)
       return next

@@ -50,16 +50,44 @@ interface DictationTarget {
 
 interface InlineDictation {
   readonly target: DictationTarget
-  readonly pageKey: string
+  readonly page: OnTheGoPage
   readonly phase: 'starting' | 'recording' | 'transcribing' | 'sending'
   readonly elapsed: number
   readonly bars: readonly number[]
 }
 
+function isThreadDictation(kind: DictationKind): boolean {
+  return kind === 'chat' || kind === 'ask'
+}
+
+function pageRevision(page: OnTheGoPage): number | undefined {
+  return page.item.kind === 'decision' ? page.item.revision : undefined
+}
+
 type SwipeState =
   | { readonly phase: 'idle' }
   | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1 }
-  | { readonly phase: 'animating'; readonly offsetPx: number; readonly targetDelta: -1 | 0 | 1; readonly neighbor: -1 | 0 | 1 }
+  | {
+    readonly phase: 'animating'
+    readonly offsetPx: number
+    readonly targetDelta: -1 | 0 | 1
+    readonly targetKey: string | undefined
+    readonly neighbor: -1 | 0 | 1
+  }
+
+interface DeckAnchor {
+  readonly key: string | null
+  readonly fallbackIndex: number
+}
+
+function resolveActiveIndex(pages: readonly OnTheGoPage[], anchor: DeckAnchor): number {
+  if (pages.length === 0) return 0
+  if (anchor.key !== null) {
+    const found = pages.findIndex(item => item.key === anchor.key)
+    if (found !== -1) return found
+  }
+  return Math.min(anchor.fallbackIndex, pages.length - 1)
+}
 
 type DismissalPhase = 'submitting' | 'confirming' | 'sliding'
 type DismissalKind = 'resolve' | 'archive'
@@ -326,7 +354,7 @@ function OnTheGoSlide({
     }
   }, [page.key])
 
-  const activeDictation = !preview && dictation !== null && dictation.pageKey === page.key ? dictation : null
+  const activeDictation = !preview && dictation !== null && dictation.page.key === page.key ? dictation : null
   const isRecording = activeDictation !== null
   const recordingKind = activeDictation?.target.kind ?? null
   const recordingBusy = activeDictation !== null && (activeDictation.phase === 'transcribing' || activeDictation.phase === 'sending')
@@ -805,7 +833,7 @@ function OnTheGoSlide({
  */
 export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const { pages, from, requests, t, emptyMessage, archived = false, threadTitleOf, onOpenThread, openFile, openExternalLink } = props
-  const [index, setIndex] = useState(0)
+  const [anchor, setAnchor] = useState<DeckAnchor>(() => ({ key: pages[0]?.key ?? null, fallbackIndex: 0 }))
   const [peekKey, setPeekKey] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -907,10 +935,21 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     previousPagesRef.current = current
   }, [pages, readAloudSupport])
 
-  const clamped = pages.length === 0 ? 0 : Math.min(index, pages.length - 1)
+  const clamped = resolveActiveIndex(pages, anchor)
+  const anchoredPage = pages[clamped]
+  const liveDictationPage = dictation === null ? undefined : pages.find(item => item.key === dictation.page.key)
+  const activePage = dismissal !== null
+    ? dismissal.page
+    : dictation !== null && isThreadDictation(dictation.target.kind)
+      ? liveDictationPage ?? dictation.page
+      : anchoredPage
+
   useEffect(() => {
-    if (clamped !== index) setIndex(clamped)
-  }, [clamped, index])
+    const nextKey = anchoredPage?.key ?? null
+    if (anchor.key !== nextKey || anchor.fallbackIndex !== clamped) {
+      setAnchor({ key: nextKey, fallbackIndex: clamped })
+    }
+  }, [anchor.key, anchor.fallbackIndex, clamped, anchoredPage?.key])
 
   useEffect(() => {
     if (pages.length < 2 && swipeRef.current.phase !== 'idle') {
@@ -919,14 +958,26 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }, [pages.length])
 
-  const activePage = dismissal !== null ? dismissal.page : pages[clamped]
-
+  const prevPageKeyRef = useRef<string | undefined>(activePage?.key)
   useEffect(() => {
-    setError(null)
-    if (dictationRef.current !== null && activePage?.key !== dictationRef.current.pageKey) {
-      cancelDictation()
+    const current = dictationRef.current
+    const prevKey = prevPageKeyRef.current
+    prevPageKeyRef.current = activePage?.key
+    if (current !== null && current.phase !== 'sending' && !isThreadDictation(current.target.kind)) {
+      const live = pages.find(item => item.key === current.page.key)
+      if (live === undefined) {
+        cancelDictation()
+        setError(t('otg.dictate.itemClosed', { label: current.page.label }))
+        return
+      }
+      if (pageRevision(live) !== pageRevision(current.page)) {
+        cancelDictation()
+        setError(t('otg.dictate.itemRevised', { label: current.page.label }))
+        return
+      }
     }
-  }, [activePage?.key])
+    if (prevKey !== activePage?.key) setError(null)
+  }, [pages, activePage?.key, t])
 
   const labels = useMemo(() => itemMarkdownLabels({
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
@@ -934,11 +985,14 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }), [t])
   const words = useMemo(() => decisionWords(t), [t])
 
-  const finishAnimation = (commitDelta: -1 | 0 | 1, fromIndex: number): void => {
+  const finishAnimation = (commitDelta: -1 | 0 | 1, fromIndex: number, targetKey?: string): void => {
     clearTimers()
     if (commitDelta !== 0) {
       setPeekKey(null)
-      setIndex(Math.max(0, Math.min(fromIndex + commitDelta, pages.length - 1)))
+      const latest = pagesRef.current
+      const byKey = latest.findIndex(item => item.key === targetKey)
+      const nextIndex = byKey !== -1 ? byKey : Math.max(0, Math.min(fromIndex + commitDelta, latest.length - 1))
+      setAnchor({ key: latest[nextIndex]!.key, fallbackIndex: nextIndex })
     }
     setSwipe({ phase: 'idle' })
   }
@@ -947,7 +1001,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     clearTimers()
     setPeekKey(null)
     setDismissal(null)
-    setIndex(nextIndex)
+    setAnchor({ key: null, fallbackIndex: nextIndex })
   }
 
   const beginDismissalSlide = (current: Extract<DismissalState, { phase: 'submitting' | 'confirming' }>): void => {
@@ -973,20 +1027,22 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const startSnap = (targetDelta: -1 | 0 | 1, fallbackNeighbor: -1 | 0 | 1, width: number): void => {
     clearTimers()
+    const targetKey = targetDelta === 0 ? undefined : pages[clamped + targetDelta]?.key
     if (width <= 0 || prefersReducedMotion()) {
-      finishAnimation(targetDelta, clamped)
+      finishAnimation(targetDelta, clamped, targetKey)
       return
     }
     const travel = width + SWIPE_GAP_PX
     const offsetPx = targetDelta === 1 ? -travel : targetDelta === -1 ? travel : 0
     const neighbor = targetDelta !== 0 ? targetDelta : fallbackNeighbor
-    setSwipe({ phase: 'animating', offsetPx, targetDelta, neighbor })
-    snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped) }, SWIPE_SNAP_MS + 60)
+    setSwipe({ phase: 'animating', offsetPx, targetDelta, targetKey, neighbor })
+    snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped, targetKey) }, SWIPE_SNAP_MS + 60)
   }
 
   if (activePage === undefined) {
     return (
       <div className={css.otgDeck} data-on-the-go-deck="">
+        {error !== null && <div className={css.errorBanner} role="alert">{error}</div>}
         <div className={css.emptyState} role="status">{emptyMessage}</div>
       </div>
     )
@@ -1036,8 +1092,12 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }
 
-  const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
-    const decision = activePage as Extract<OnTheGoPage, { kind: 'decision' }>
+  const answerDecision = async (
+    letter?: string,
+    text?: string,
+    targetPage?: Extract<OnTheGoPage, { kind: 'decision' }>,
+  ): Promise<boolean> => {
+    const decision = targetPage ?? (activePage as Extract<OnTheGoPage, { kind: 'decision' }>)
     readAloudSupport?.stopItem(decision.sessionId, decision.item.id, decision.item.followUps.map(entry => entry.index))
     return await runDismissal(
       { kind: 'resolve', page: decision, letter, fromIndex: clamped },
@@ -1056,20 +1116,22 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     )
   }
 
-  const submitDictation = async (active: DictationTarget, text: string): Promise<boolean> => {
-    if (active.kind === 'custom') return await answerDecision(undefined, text)
-    if (active.kind === 'followUp') {
-      const result = await requests.followUp({ itemId: activePage.item.id, text, from, clientTimeZone })
+  const submitDictation = async (current: InlineDictation, text: string): Promise<boolean> => {
+    if (current.target.kind === 'custom') {
+      return await answerDecision(undefined, text, current.page as Extract<OnTheGoPage, { kind: 'decision' }>)
+    }
+    if (current.target.kind === 'followUp') {
+      const result = await requests.followUp({ itemId: current.page.item.id, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'recorded') return false
       return true
     }
-    if (active.kind === 'ask') {
-      const result = await requests.ask({ sessionId: activePage.sessionId, text, from, clientTimeZone })
+    if (current.target.kind === 'ask') {
+      const result = await requests.ask({ sessionId: current.page.sessionId, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'sent') return false
       return true
     }
     if (requests.sendChat === undefined) return false
-    const result = await requests.sendChat({ sessionId: activePage.sessionId, text, from, clientTimeZone })
+    const result = await requests.sendChat({ sessionId: current.page.sessionId, text, from, clientTimeZone })
     if (!result.ok || result.value.outcome !== 'sent') return false
     return true
   }
@@ -1080,7 +1142,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     recorderRef.current?.cancel()
     recorderRef.current = null
     setError(null)
-    setDictation({ target, pageKey: activePage.key, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
+    setDictation({ target, page: activePage, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
     const startFn = props.startRecorder ?? startBrowserRecorder
     dictateClockRef.current = window.setInterval(() => {
       setDictation(prev => ({ ...prev!, elapsed: prev!.elapsed + 1 }))
@@ -1109,17 +1171,20 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const stopAndSendDictation = async (): Promise<void> => {
     const active = recorderRef.current!
     const current = dictationRef.current!
+    const gen = dictateGenRef.current
     recorderRef.current = null
     stopDictationTimers()
     setDictation({ ...current, phase: 'transcribing' })
     try {
       const clip = await active.stop()
+      if (dictateGenRef.current !== gen) return
       if (requests.transcribe === undefined) {
         setDictation(null)
         setError(t('otg.dictate.failed'))
         return
       }
       const result = await requests.transcribe({ audioBase64: clip.audioBase64, mimeType: clip.mimeType })
+      if (dictateGenRef.current !== gen) return
       if (!result.ok) {
         setDictation(null)
         setError(t('otg.dictate.failed'))
@@ -1132,7 +1197,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         return
       }
       setDictation({ ...current, phase: 'sending' })
-      const sent = await submitDictation(current.target, spoken)
+      const sent = await submitDictation(current, spoken)
       setDictation(null)
       if (!sent) setError(t('otg.sendFailed'))
     } catch (error) {
@@ -1166,7 +1231,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     if (pages.length < 2 || showPeek || dictation !== null || dismissal !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
-      finishAnimation(swipeRef.current.targetDelta, clamped)
+      finishAnimation(swipeRef.current.targetDelta, clamped, swipeRef.current.targetKey)
       return
     }
     gestureRef.current = {
@@ -1241,7 +1306,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     event.preventDefault()
     const width = viewportRef.current!.getBoundingClientRect().width
     if (width <= 0 || prefersReducedMotion()) {
-      finishAnimation(delta, clamped)
+      finishAnimation(delta, clamped, pages[clamped + delta]?.key)
       return
     }
     clearTimers()
@@ -1258,7 +1323,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       finishDismissal(dismissalRef.current.nextIndex)
       return
     }
-    if (swipeRef.current.phase === 'animating') finishAnimation(swipeRef.current.targetDelta, clamped)
+    if (swipeRef.current.phase === 'animating') {
+      finishAnimation(swipeRef.current.targetDelta, clamped, swipeRef.current.targetKey)
+    }
   }
 
   const isDismissSliding = dismissal?.phase === 'sliding'

@@ -1241,8 +1241,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       />,
     )
     fireEvent.pointerUp(viewportBeforeShrink, { pointerId: 11, pointerType: 'touch', clientX: 180, clientY: 200 })
-    // Start recording on the single remaining page, then shrink to empty so page-key change cancels active dictation
-    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    // Start Follow-up recording on the single remaining page, then shrink to empty so item-bound dictation stops with explicit notice
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up/i }))
     await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
     const emptyBodies = createSnapshotStore<ThreadBodiesState>({ status: 'ready', view: { thread: null, items: [] } })
     rerender(
@@ -1260,6 +1260,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
         useSessionStatus={sel => sel(new Map() as never)}
       />,
     )
+    expect(screen.getByRole('alert').textContent).toBe('Dictation stopped — D1 is no longer open.')
     expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
     vi.restoreAllMocks()
     cleanup()
@@ -1566,6 +1567,387 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       vi.useRealTimers()
     }
   })
+
+  it('keeps current slide and active dictation uninterrupted across insertions, removals, and Global OTG thread reorders', async () => {
+    const t = makeT()
+    const cancel = vi.fn()
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel,
+    }
+    const actions = makeActions()
+    const d1 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000011'),
+      number: 1,
+      summary: 'Original D1 summary',
+      urgency: { tier: 'soon' },
+      followUps: [],
+    })
+    const d2 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000012'),
+      number: 2,
+      summary: 'Target D2 summary',
+      urgency: { tier: 'low' },
+      followUps: [],
+    })
+    const dUrgent = decisionItem({
+      id: itemId('dui_00000000000000000000000000000013'),
+      number: 3,
+      summary: 'Urgent D3 inserted before',
+      urgency: { tier: 'now' },
+      followUps: [],
+    })
+    const d1WithFollowUp: DecisionRecord = {
+      ...d1,
+      followUps: [{
+        index: 1,
+        question: 'Inserted D1.1 follow-up',
+        summary: 'Inserted D1.1 follow-up',
+        askedAt: AT,
+        askedIn: 'view',
+        answer: 'Follow-up answer.',
+        answeredAt: AT,
+      }],
+    }
+    const dAfter = decisionItem({
+      id: itemId('dui_00000000000000000000000000000014'),
+      number: 4,
+      summary: 'Trailing D4 summary',
+      urgency: { tier: 'low' },
+      raisedAt: '2026-12-29T01:00:00.000Z',
+      followUps: [],
+    })
+
+    const renderView = (items: readonly ItemRecord[], startRecorder = async () => fakeRecorder) => (
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel({
+          status: 'ready',
+          view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items },
+        })}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={startRecorder}
+      />
+    )
+
+    // Start empty (anchor.key === null), then populate with [D1, D2], swipe to D2 (2 / 2), and start dictating on D2
+    const { rerender } = render(renderView([]))
+    expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+    rerender(renderView([d1, d2]))
+    expect(screen.getByText('Original D1 summary')).toBeTruthy()
+    expect(screen.getByText('1 / 2')).toBeTruthy()
+
+    const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+    fireEvent.keyDown(deck, { key: 'ArrowRight' })
+    expect(screen.getByText('Target D2 summary')).toBeTruthy()
+    expect(screen.getByText('2 / 2')).toBeTruthy()
+
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="custom"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+
+    // 1. Insert urgent D3 BEFORE D1 & D2 -> stays on D2, counter updates 2 / 2 -> 3 / 3, recording stays active
+    rerender(renderView([d1, d2, dUrgent]))
+    expect(screen.getByText('Target D2 summary')).toBeTruthy()
+    expect(screen.getByText('3 / 3')).toBeTruthy()
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+    expect(cancel).not.toHaveBeenCalled()
+
+    // 2. Insert follow-up D1.1 BEFORE D2 AND D4 AFTER D2 -> stays on D2, counter updates 3 / 3 -> 4 / 5
+    rerender(renderView([d1WithFollowUp, d2, dUrgent, dAfter]))
+    expect(screen.getByText('Target D2 summary')).toBeTruthy()
+    expect(screen.getByText('4 / 5')).toBeTruthy()
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+
+    // 3. Remove D3 BEFORE D2 -> stays on D2, counter updates 4 / 5 -> 3 / 4
+    rerender(renderView([d1WithFollowUp, d2, dAfter]))
+    expect(screen.getByText('Target D2 summary')).toBeTruthy()
+    expect(screen.getByText('3 / 4')).toBeTruthy()
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+
+    // Tap to send completes and submits cleanly against D2
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => {
+      expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ itemId: d2.id, text: 'Spoken reply text' }))
+    })
+    expect(cancel).not.toHaveBeenCalled()
+
+    // 4. Mid-swipe target page vanishes during animation -> falls back safely without crashing
+    const viewport = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
+    const origRect = viewport.getBoundingClientRect.bind(viewport)
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
+      ...origRect(), width: 390, height: 600, top: 0, left: 0, right: 390, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(viewport, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 260, clientY: 200 })
+    fireEvent.pointerMove(viewport, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 200 })
+    fireEvent.pointerUp(viewport, { pointerId: 1, pointerType: 'touch', clientX: 100, clientY: 200 })
+    // Remove D4 (the swipe target) while the slide transition is still in flight
+    rerender(renderView([d1WithFollowUp, d2]))
+    fireTransformTransitionEnd(track, 'transform')
+    expect(screen.getByText('Target D2 summary')).toBeTruthy()
+    vi.restoreAllMocks()
+    cleanup()
+
+    // 5. Async stop() / transcribe() resolves after unmount -> guarded by dictateGenRef so no stale submit runs
+    let resolveStop!: (clip: { audioBase64: string; mimeType: string }) => void
+    const slowStopRecorder: ActiveRecorder = {
+      stop: vi.fn(() => new Promise<{ audioBase64: string; mimeType: string }>((resolve) => { resolveStop = resolve })),
+      cancel: vi.fn(),
+    }
+    const guardedActions = makeActions()
+    const mount1 = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={guardedActions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel({
+          status: 'ready',
+          view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1] },
+        })}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => slowStopRecorder}
+      />,
+    )
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="follow-up"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    mount1.unmount()
+    resolveStop({ audioBase64: 'AQID', mimeType: 'audio/webm' })
+    await Promise.resolve()
+    expect(guardedActions.transcribe).not.toHaveBeenCalled()
+
+    let resolveTranscribe!: (res: { ok: true; value: { text: string } }) => void
+    const slowTranscribeActions = makeActions({
+      transcribe: vi.fn(() => new Promise<{ ok: true; value: { text: string } }>((resolve) => { resolveTranscribe = resolve })),
+    })
+    const mount2 = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={slowTranscribeActions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel({
+          status: 'ready',
+          view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1] },
+        })}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />,
+    )
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="follow-up"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(slowTranscribeActions.transcribe).toHaveBeenCalledTimes(1) })
+    mount2.unmount()
+    resolveTranscribe({ ok: true, value: { text: 'Late transcript' } })
+    await Promise.resolve()
+    expect(slowTranscribeActions.followUp).not.toHaveBeenCalled()
+
+    // 6. GlobalOnTheGo: thread reorder & unchanged body reference keep current slide anchored
+    const dSid2 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000022'),
+      sessionId: SID2,
+      number: 1,
+      summary: 'Thread two decision',
+      followUps: [],
+    })
+    const view1: ThreadView = { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1] }
+    const view2: ThreadView = { thread: { sessionId: SID2, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [dSid2] }
+    const bodyMap = new Map<string, ThreadBodiesState>([
+      [SID, { status: 'ready', view: view1 }],
+      [SID2, { status: 'ready', view: view2 }],
+    ])
+    const globalCatalog = (ids: readonly SessionId[]): CatalogState => ({
+      status: 'ready',
+      threads: new Map(),
+      itemsBySession: new Map(ids.map((sid) => {
+        const rec = sid === SID ? d1 : dSid2
+        return [sid, [{
+          id: rec.id, sessionId: sid, kind: 'decision', number: rec.number, label: `D${rec.number}`,
+          title: rec.title, state: 'open', move: 'user', raisedAt: AT, updatedAt: AT,
+        }]]
+      })),
+    })
+    const renderPage = (order: readonly SessionId[], present: readonly SessionId[] = order) => (
+      <DecisionsPage
+        {...PAGE_OWNER}
+        t={t}
+        requests={makeActions()}
+        refresh={vi.fn()}
+        openArchive={vi.fn()}
+        closeArchive={vi.fn()}
+        moreArchive={vi.fn()}
+        restoreArchive={vi.fn(async () => true)}
+        openItem={vi.fn()}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel(globalCatalog(present))}
+        useBodies={((key: string, sel: (s: unknown) => unknown) => sel(bodyMap.get(key))) as never}
+        useArchive={((_key: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
+        useSessions={sel => sel({ ids: [...order], byId: { [SID]: { id: SID, title: 'T1' }, [SID2]: { id: SID2, title: 'T2' } } } as never)}
+        useWorkspaces={sel => sel({ archivedSessionIds: [], sessionParents: {}, detachedSessionIds: [] } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />
+    )
+    const pageMount = render(renderPage([SID, SID2]))
+    fireEvent.click(screen.getByRole('tab', { name: 'On the Go' }))
+    expect(screen.getByText('Original D1 summary')).toBeTruthy()
+    expect(screen.getByText('1 / 2')).toBeTruthy()
+    // Reorder SID2 ahead of SID (simulating SID2 activity / new decision) -> stays on SID's D1, updates 1 / 2 -> 2 / 2
+    pageMount.rerender(renderPage([SID2, SID]))
+    expect(screen.getByText('Original D1 summary')).toBeTruthy()
+    expect(screen.getByText('2 / 2')).toBeTruthy()
+    // Temporarily drop SID2 and re-add it with the same ThreadView reference (covers recordBody identity short-circuit)
+    pageMount.rerender(renderPage([SID], [SID]))
+    expect(screen.getByText('1 / 1')).toBeTruthy()
+    pageMount.rerender(renderPage([SID2, SID], [SID2, SID]))
+    expect(screen.getByText('Original D1 summary')).toBeTruthy()
+    expect(screen.getByText('2 / 2')).toBeTruthy()
+  })
+
+  it('keeps chat/ask dictation alive when current item closes, while stopping custom/follow-up with an explicit notice on close or revision (D1: B)', async () => {
+    const t = makeT()
+    const cancel = vi.fn()
+    const fakeRecorder: ActiveRecorder = {
+      stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+      cancel,
+    }
+    const actions = makeActions()
+    const d1 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000031'),
+      number: 1,
+      summary: 'D1 summary v1',
+      revision: 1,
+      followUps: [],
+    })
+    const d2 = decisionItem({
+      id: itemId('dui_00000000000000000000000000000032'),
+      number: 2,
+      summary: 'D2 fallback summary',
+      revision: 1,
+      followUps: [],
+    })
+    const q1 = qaItem({
+      id: itemId('dui_00000000000000000000000000000033'),
+      number: 1,
+      entries: [{ index: 0, question: 'Pending Q1?', summary: 'Pending Q1?', askedAt: AT, askedIn: 'view' }],
+    })
+    const q1Answered: QaFamilyRecord = {
+      ...q1,
+      entries: [{ ...q1.entries[0]!, answer: 'Answered in place.', answeredAt: AT }],
+    }
+
+    const renderView = (items: readonly ItemRecord[], reqs = actions) => (
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={reqs}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel({
+          status: 'ready',
+          view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items },
+        })}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={async () => fakeRecorder}
+      />
+    )
+
+    // 1. Dictate chat stays alive even if current decision closes and feed becomes empty; sends to thread, then shows empty state
+    const { rerender } = render(renderView([d1]))
+    fireEvent.click(screen.getByRole('button', { name: /Dictate chat/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    rerender(renderView([]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(cancel).not.toHaveBeenCalled()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(actions.sendChat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
+    expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+
+    // 2. Ask ("New question") on Q&A stays alive even when the Q&A leaves the feed, then sends cleanly
+    rerender(renderView([q1]))
+    fireEvent.click(screen.getByRole('button', { name: /New question/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    rerender(renderView([]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(actions.ask).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
+
+    // 3. Follow-up on Q&A stays alive when Q&A is answered in place (no revision change), stops with notice when Q&A leaves
+    rerender(renderView([q1]))
+    fireEvent.click(screen.getByRole('button', { name: /Follow-up/i }))
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    rerender(renderView([q1Answered]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    rerender(renderView([d2]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe('Dictation stopped — Q1 is no longer open.')
+
+    // 4. Inserting D1 ahead keeps anchor on D2 (and preserves D2's notice); navigating to D1 clears the notice, then revising D1 stops Custom dictation
+    rerender(renderView([d1, d2]))
+    expect(screen.getByText('D2 fallback summary')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Dictation stopped — Q1 is no longer open.')
+    fireEvent.keyDown(document.querySelector<HTMLElement>('[data-on-the-go-deck]')!, { key: 'ArrowLeft' })
+    expect(screen.getByText('D1 summary v1')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="custom"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    rerender(renderView([{ ...d1, revision: 2, summary: 'D1 summary v2' }, d2]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeNull()
+    expect(screen.getByText('D1 summary v2')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Dictation stopped — D1 was updated.')
+
+    // 5. Custom option stops immediately with notice when current decision closes while another decision remains
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="custom"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    rerender(renderView([d2]))
+    expect(document.querySelector('[data-otg-recording="true"]')).toBeNull()
+    expect(screen.getByText('D2 fallback summary')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Dictation stopped — D1 is no longer open.')
+
+    // 6. Own custom submission removing the decision during phase === 'sending' does NOT trigger a false "no longer open" alert
+    let resolveAnswer!: (res: { ok: true; value: { outcome: 'recorded'; answerId: never; item: DecisionRecord } }) => void
+    const slowAnswerActions = makeActions({
+      answer: vi.fn(() => new Promise<{ ok: true; value: { outcome: 'recorded'; answerId: never; item: DecisionRecord } }>((resolve) => {
+        resolveAnswer = resolve
+      })),
+    })
+    rerender(renderView([d1, d2], slowAnswerActions))
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="custom"]')!)
+    await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+    await waitFor(() => { expect(slowAnswerActions.answer).toHaveBeenCalledTimes(1) })
+    // Live feed removes D1 while our own answer RPC is still resolving
+    rerender(renderView([d2], slowAnswerActions))
+    resolveAnswer({ ok: true, value: { outcome: 'recorded', answerId: 'dua_1' as never, item: d1 } })
+    await waitFor(() => { expect(document.querySelector('[data-otg-recording="true"]')).toBeNull() })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
 })
 
 describe('On the Go decision resolution & next-item swipe-in animation', () => {
@@ -1715,7 +2097,14 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
         stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
         cancel: vi.fn(),
       }
-      const view2 = renderLiveView([dEarly, dLast], makeActions(), async () => fakeRec)
+      let view2!: ReturnType<typeof renderLiveView>
+      const customAnswerActions = makeActions({
+        answer: vi.fn(async () => {
+          view2.updateItems([dEarly])
+          return { ok: true as const, value: { outcome: 'recorded' as const, answerId: 'dua_1' as never, item: dLast } }
+        }),
+      })
+      view2 = renderLiveView([dEarly, dLast], customAnswerActions, async () => fakeRec)
       // Navigate to index 2 (dLast) while viewport width is still 0 (instant snap), then mock width
       const deck2 = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
       fireEvent.keyDown(deck2, { key: 'ArrowRight' })
@@ -1726,7 +2115,6 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
       await act(async () => { await Promise.resolve() })
       fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
-      view2.updateItems([dEarly])
       await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
       expect(document.querySelector('[data-otg-action="custom"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
       expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Resolved')

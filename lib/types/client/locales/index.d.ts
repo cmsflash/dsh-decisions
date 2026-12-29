@@ -196,6 +196,8 @@ declare const en: {
     'otg.dictate.noMic': string;
     'otg.dictate.emptySpeech': string;
     'otg.dictate.failed': string;
+    'otg.dictate.itemClosed': string;
+    'otg.dictate.itemRevised': string;
     'otg.globalModeLabel': string;
     'otg.globalDecisions': string;
     'otg.globalQa': string;
