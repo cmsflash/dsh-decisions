@@ -17,13 +17,13 @@ import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } fro
 import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
-import { ArchiveIcon, ChatIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
+import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
 import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
 import { IDLE_WAVE_BARS, startBrowserRecorder, type ActiveRecorder, type StartRecorder } from './recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
-  SWIPE_GAP_PX, SWIPE_SLOP_PX, SWIPE_SNAP_MS, type SwipeSample,
+  RESOLVE_CONFIRM_MS, RESOLVE_SLIDE_MS, SWIPE_GAP_PX, SWIPE_SLOP_PX, SWIPE_SNAP_MS, type SwipeSample,
 } from './swipe.ts'
 
 /** Props of {@link OnTheGoDeck}. */
@@ -60,6 +60,30 @@ type SwipeState =
   | { readonly phase: 'idle' }
   | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1 }
   | { readonly phase: 'animating'; readonly offsetPx: number; readonly targetDelta: -1 | 0 | 1; readonly neighbor: -1 | 0 | 1 }
+
+type ResolutionPhase = 'submitting' | 'confirming' | 'sliding'
+
+interface ResolvedVisual {
+  readonly phase: ResolutionPhase
+  readonly letter: string | undefined
+}
+
+type ResolutionState =
+  | {
+    readonly phase: 'submitting' | 'confirming'
+    readonly page: Extract<OnTheGoPage, { kind: 'decision' }>
+    readonly letter: string | undefined
+    readonly fromIndex: number
+  }
+  | {
+    readonly phase: 'sliding'
+    readonly page: Extract<OnTheGoPage, { kind: 'decision' }>
+    readonly letter: string | undefined
+    readonly fromIndex: number
+    readonly nextPage: OnTheGoPage | undefined
+    readonly nextIndex: number
+    readonly offsetPx: number
+  }
 
 interface ActiveGesture {
   readonly pointerId: number
@@ -219,7 +243,7 @@ function PlayControl({
 function OnTheGoSlide({
   page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
   threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer,
-  dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop,
+  dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop, resolved,
 }: {
   readonly page: OnTheGoPage
   readonly preview: boolean
@@ -240,6 +264,7 @@ function OnTheGoSlide({
   readonly onStopDictation: () => void
   readonly onCancelDictation: () => void
   readonly onDrop?: (() => void) | undefined
+  readonly resolved?: ResolvedVisual | undefined
 }): ReactElement {
   const playbackStore = readAloudClient?.state(page.sessionId)
   const playbackView = useSyncExternalStore(
@@ -265,6 +290,9 @@ function OnTheGoSlide({
   const isRecording = activeDictation !== null
   const recordingKind = activeDictation?.target.kind ?? null
   const recordingBusy = activeDictation !== null && (activeDictation.phase === 'transcribing' || activeDictation.phase === 'sending')
+  const isConfirming = !preview && resolved !== undefined && (resolved.phase === 'confirming' || resolved.phase === 'sliding')
+  const isSubmitting = !preview && resolved?.phase === 'submitting'
+  const isResolving = isSubmitting || isConfirming
 
   const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
     if (preview || isRecording || readAloudClient === undefined) return
@@ -437,8 +465,8 @@ function OnTheGoSlide({
   }
 
   return (
-    <div className={css.slideInner} data-otg-slide-kind={page.kind}>
-      <div className={isRecording ? `${css.metaBar} ${css.dimmed}` : css.metaBar}>
+    <div className={css.slideInner} data-otg-slide-kind={page.kind} data-otg-slide-resolved={isConfirming ? 'true' : undefined}>
+      <div className={isRecording || isConfirming ? `${css.metaBar} ${css.dimmed}` : css.metaBar}>
         <div className={css.badgeGroup}>
           <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
             {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
@@ -487,14 +515,14 @@ function OnTheGoSlide({
           <div className={css.decisionBody}>
             <h2 className={css.heroSummary} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
 
-            <div className={isRecording ? `${css.playSlot} ${css.dimmed}` : css.playSlot}>
+            <div className={isRecording || isConfirming ? `${css.playSlot} ${css.dimmed}` : css.playSlot}>
               <PlayControl
                 client={readAloudClient}
                 sessionId={page.sessionId}
                 itemId={page.item.id}
                 variant="bar"
                 idleLabel={t('otg.playDecision')}
-                dimmed={isRecording}
+                dimmed={isRecording || isConfirming}
                 preview={preview}
                 t={t}
               />
@@ -509,10 +537,17 @@ function OnTheGoSlide({
               {page.item.options.map((option) => {
                 const isRec = page.item.recommendation.option.toUpperCase() === option.letter
                 const isSpeaking = speakingOption === option.letter
+                const isChosen = isResolving && resolved!.letter === option.letter
+                const isResolvedTile = isConfirming && isChosen
+                const isSubmittingTile = isSubmitting && isChosen
+                const isMutedTile = isConfirming && !isChosen
                 const tileClasses = [
                   css.letterTile,
                   isRec ? css.letterTileRec : '',
                   isSpeaking ? css.letterTileSpeaking : '',
+                  isSubmittingTile ? css.letterTileSubmitting : '',
+                  isResolvedTile ? css.letterTileResolved : '',
+                  isMutedTile ? css.letterTileMuted : '',
                   isRecording ? css.dimmed : '',
                 ].filter(Boolean).join(' ')
                 return (
@@ -524,6 +559,7 @@ function OnTheGoSlide({
                     tabIndex={preview ? -1 : undefined}
                     data-otg-option={preview ? undefined : option.letter}
                     data-otg-option-speaking={isSpeaking && !preview ? 'true' : undefined}
+                    data-otg-option-resolved={isResolvedTile ? 'true' : undefined}
                     onPointerDown={(event) => { startOptionLongPress(option.letter, event) }}
                     onPointerMove={moveOptionLongPress}
                     onPointerUp={cancelLongPress}
@@ -537,7 +573,8 @@ function OnTheGoSlide({
                       onAnswer(option.letter)
                     }}
                   >
-                    {isRec && <span className={css.recTag}>{t('otg.recommended')}</span>}
+                    {isRec && !isResolvedTile && <span className={css.recTag}>{t('otg.recommended')}</span>}
+                    {isResolvedTile && <span className={css.resolvedCheckBadge} aria-hidden="true"><CheckIcon /></span>}
                     {isSpeaking && (
                       <span className={css.speakingBars} aria-label={t('otg.optionPlaying', { letter: option.letter })}>
                         <span /><span /><span />
@@ -560,17 +597,33 @@ function OnTheGoSlide({
                   <LiveWaveContent dictation={activeDictation!} t={t} />
                 </button>
               ) : (
-                <button
-                  type="button"
-                  className={isRecording ? `${css.letterTile} ${css.customTile} ${css.dimmed}` : `${css.letterTile} ${css.customTile}`}
-                  disabled={interactiveDisabled}
-                  tabIndex={preview ? -1 : undefined}
-                  data-otg-action={preview ? undefined : 'custom'}
-                  onClick={() => { onStartDictation({ kind: 'custom' }) }}
-                >
-                  <span className={css.iconMd}><MicIcon /></span>
-                  <span className={css.tileHint}>{t('otg.customOption')}</span>
-                </button>
+                (() => {
+                  const isCustomChosen = isResolving && resolved!.letter === undefined
+                  const isCustomResolved = isConfirming && isCustomChosen
+                  const isCustomMuted = isConfirming && !isCustomChosen
+                  const customClasses = [
+                    css.letterTile,
+                    css.customTile,
+                    isCustomResolved ? css.letterTileResolved : '',
+                    isCustomMuted ? css.letterTileMuted : '',
+                    isRecording ? css.dimmed : '',
+                  ].filter(Boolean).join(' ')
+                  return (
+                    <button
+                      type="button"
+                      className={customClasses}
+                      disabled={interactiveDisabled}
+                      tabIndex={preview ? -1 : undefined}
+                      data-otg-action={preview ? undefined : 'custom'}
+                      data-otg-option-resolved={isCustomResolved ? 'true' : undefined}
+                      onClick={() => { onStartDictation({ kind: 'custom' }) }}
+                    >
+                      {isCustomResolved && <span className={css.resolvedCheckBadge} aria-hidden="true"><CheckIcon /></span>}
+                      <span className={css.iconMd}><MicIcon /></span>
+                      <span className={css.tileHint}>{t('otg.customOption')}</span>
+                    </button>
+                  )
+                })()
               )}
             </div>
 
@@ -615,6 +668,19 @@ function OnTheGoSlide({
           </div>
         )}
 
+        {isConfirming && (
+          <div className={css.resolvedOverlay} data-otg-resolved-banner="" aria-hidden="true">
+            <div className={css.resolvedPill}>
+              <span className={css.resolvedIcon}><CheckIcon /></span>
+              <span className={css.resolvedText}>
+                {resolved!.letter !== undefined
+                  ? t('otg.resolvedOption', { letter: resolved!.letter })
+                  : t('otg.resolved')}
+              </span>
+            </div>
+          </div>
+        )}
+
         {fullMarkdown !== null && (
           <div className={css.peekOverlay} data-otg-peek="">
             <ItemMarkdownScope openFile={openFileForSession} openExternalLink={openExternalLink}>
@@ -638,13 +704,18 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [error, setError] = useState<string | null>(null)
   const [dictation, setDictationState] = useState<InlineDictation | null>(null)
   const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
+  const [resolving, setResolvingState] = useState<ResolutionState | null>(null)
 
   const viewportRef = useRef<HTMLDivElement>(null)
+  const pagesRef = useRef<readonly OnTheGoPage[]>(pages)
+  pagesRef.current = pages
   const gestureRef = useRef<ActiveGesture | null>(null)
   const swipeRef = useRef<SwipeState>(swipe)
+  const resolvingRef = useRef<ResolutionState | null>(resolving)
   const suppressClickKeyRef = useRef<string | null>(null)
   const suppressTimerRef = useRef<number | undefined>(undefined)
   const snapTimerRef = useRef<number | null>(null)
+  const resolveTimerRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
 
   const dictationRef = useRef<InlineDictation | null>(dictation)
@@ -658,6 +729,11 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     setSwipeState(next)
   }
 
+  const setResolving = (next: ResolutionState | null): void => {
+    resolvingRef.current = next
+    setResolvingState(next)
+  }
+
   const setDictation = (next: InlineDictation | null | ((prev: InlineDictation | null) => InlineDictation | null)): void => {
     const resolved = typeof next === 'function' ? next(dictationRef.current) : next
     dictationRef.current = resolved
@@ -668,6 +744,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     if (snapTimerRef.current !== null) {
       window.clearTimeout(snapTimerRef.current)
       snapTimerRef.current = null
+    }
+    if (resolveTimerRef.current !== null) {
+      window.clearTimeout(resolveTimerRef.current)
+      resolveTimerRef.current = null
     }
     if (rafRef.current !== null) {
       window.cancelAnimationFrame(rafRef.current)
@@ -732,14 +812,14 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }, [pages.length])
 
-  const page = pages[clamped]
+  const activePage = resolving !== null ? resolving.page : pages[clamped]
 
   useEffect(() => {
     setError(null)
-    if (dictationRef.current !== null && page?.key !== dictationRef.current.pageKey) {
+    if (dictationRef.current !== null && activePage?.key !== dictationRef.current.pageKey) {
       cancelDictation()
     }
-  }, [page?.key])
+  }, [activePage?.key])
 
   const labels = useMemo(() => itemMarkdownLabels({
     copy: t('decisions.markdown.copy'), copied: t('decisions.markdown.copied'), code: t('decisions.markdown.code'),
@@ -756,6 +836,34 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     setSwipe({ phase: 'idle' })
   }
 
+  const finishResolution = (nextIndex: number): void => {
+    clearTimers()
+    setPeekKey(null)
+    setResolving(null)
+    setIndex(nextIndex)
+  }
+
+  const beginResolutionSlide = (current: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }>): void => {
+    const remaining = pagesRef.current.filter(item => item.item.id !== current.page.item.id)
+    const nextIndex = Math.max(0, Math.min(current.fromIndex, remaining.length - 1))
+    const nextPage = remaining[nextIndex]
+    const width = viewportRef.current!.getBoundingClientRect().width
+    const travel = width + SWIPE_GAP_PX
+    const sliding: Extract<ResolutionState, { phase: 'sliding' }> = {
+      ...current,
+      phase: 'sliding',
+      nextPage,
+      nextIndex,
+      offsetPx: 0,
+    }
+    setResolving(sliding)
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null
+      setResolving({ ...sliding, offsetPx: -travel })
+      snapTimerRef.current = window.setTimeout(() => { finishResolution(nextIndex) }, RESOLVE_SLIDE_MS + 60)
+    })
+  }
+
   const startSnap = (targetDelta: -1 | 0 | 1, fallbackNeighbor: -1 | 0 | 1, width: number): void => {
     clearTimers()
     if (width <= 0 || prefersReducedMotion()) {
@@ -769,7 +877,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped) }, SWIPE_SNAP_MS + 60)
   }
 
-  if (page === undefined) {
+  if (activePage === undefined) {
     return (
       <div className={css.otgDeck} data-on-the-go-deck="">
         <div className={css.emptyState} role="status">{emptyMessage}</div>
@@ -778,14 +886,21 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const clientTimeZone = browserTimeZone()
-  const showPeek = peekKey === page.key
-  const disabledActions = archived || busy
+  const showPeek = peekKey === activePage.key
+  const disabledActions = archived || busy || resolving !== null
 
   const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
-    const decision = page as Extract<OnTheGoPage, { kind: 'decision' }>
+    const decision = activePage as Extract<OnTheGoPage, { kind: 'decision' }>
     setError(null)
     readAloudSupport?.stopItem(decision.sessionId, decision.item.id, decision.item.followUps.map(entry => entry.index))
     setBusy(true)
+    const pending: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }> = {
+      phase: 'submitting',
+      page: decision,
+      letter,
+      fromIndex: clamped,
+    }
+    setResolving(pending)
     try {
       const result = await requests.answer({
         itemId: decision.item.id,
@@ -796,9 +911,25 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         clientTimeZone,
       })
       if (!result.ok || result.value.outcome !== 'recorded') {
+        setResolving(null)
         setError(t('otg.sendFailed'))
         return false
       }
+      const width = viewportRef.current!.getBoundingClientRect().width
+      if (width <= 0 || prefersReducedMotion()) {
+        const remaining = pagesRef.current.filter(item => item.item.id !== decision.item.id)
+        finishResolution(Math.max(0, Math.min(clamped, remaining.length - 1)))
+        return true
+      }
+      const confirming: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }> = {
+        ...pending,
+        phase: 'confirming',
+      }
+      setResolving(confirming)
+      resolveTimerRef.current = window.setTimeout(() => {
+        resolveTimerRef.current = null
+        beginResolutionSlide(confirming)
+      }, RESOLVE_CONFIRM_MS)
       return true
     } finally {
       setBusy(false)
@@ -808,17 +939,17 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const submitDictation = async (active: DictationTarget, text: string): Promise<boolean> => {
     if (active.kind === 'custom') return await answerDecision(undefined, text)
     if (active.kind === 'followUp') {
-      const result = await requests.followUp({ itemId: page.item.id, text, from, clientTimeZone })
+      const result = await requests.followUp({ itemId: activePage.item.id, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'recorded') return false
       return true
     }
     if (active.kind === 'ask') {
-      const result = await requests.ask({ sessionId: page.sessionId, text, from, clientTimeZone })
+      const result = await requests.ask({ sessionId: activePage.sessionId, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'sent') return false
       return true
     }
     if (requests.sendChat === undefined) return false
-    const result = await requests.sendChat({ sessionId: page.sessionId, text, from, clientTimeZone })
+    const result = await requests.sendChat({ sessionId: activePage.sessionId, text, from, clientTimeZone })
     if (!result.ok || result.value.outcome !== 'sent') return false
     return true
   }
@@ -829,7 +960,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     recorderRef.current?.cancel()
     recorderRef.current = null
     setError(null)
-    setDictation({ target, pageKey: page.key, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
+    setDictation({ target, pageKey: activePage.key, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
     const startFn = props.startRecorder ?? startBrowserRecorder
     dictateClockRef.current = window.setInterval(() => {
       setDictation(prev => ({ ...prev!, elapsed: prev!.elapsed + 1 }))
@@ -893,7 +1024,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const dropCurrent = async (): Promise<void> => {
-    const target = page as Exclude<OnTheGoPage, { kind: 'decision' }>
+    const target = activePage as Exclude<OnTheGoPage, { kind: 'decision' }>
     setError(null)
     readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
     setBusy(true)
@@ -915,7 +1046,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     suppressClickKeyRef.current = null
-    if (pages.length < 2 || showPeek || dictation !== null) return
+    if (pages.length < 2 || showPeek || dictation !== null || resolving !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
       finishAnimation(swipeRef.current.targetDelta, clamped)
@@ -940,7 +1071,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (axis === 'pending') return
       gesture.lock = axis
       if (axis === 'vertical') return
-      suppressClickKeyRef.current = page.key
+      suppressClickKeyRef.current = activePage.key
       trySetPointerCapture(event.currentTarget, event.pointerId)
     }
     gesture.samples.push({ x: event.clientX, t: event.timeStamp })
@@ -977,7 +1108,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
-    if (suppressClickKeyRef.current !== page.key) return
+    if (suppressClickKeyRef.current !== activePage.key) return
     suppressClickKeyRef.current = null
     window.clearTimeout(suppressTimerRef.current)
     suppressTimerRef.current = undefined
@@ -986,7 +1117,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (showPeek || dictation !== null || pages.length < 2) return
+    if (showPeek || dictation !== null || resolving !== null || pages.length < 2) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     const delta: -1 | 1 = event.key === 'ArrowRight' ? 1 : -1
     if ((delta === -1 && clamped === 0) || (delta === 1 && clamped >= pages.length - 1)) return
@@ -1006,14 +1137,30 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const onTrackTransitionEnd = (event: TransitionEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
+    if (resolvingRef.current?.phase === 'sliding') {
+      finishResolution(resolvingRef.current.nextIndex)
+      return
+    }
     if (swipeRef.current.phase === 'animating') finishAnimation(swipeRef.current.targetDelta, clamped)
   }
 
-  const offsetPx = swipe.phase === 'idle' ? 0 : swipe.offsetPx
-  const neighborDelta = swipe.phase === 'idle' ? 0 : swipe.neighbor
-  const neighborPage = neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
-  const trackClass = swipe.phase === 'animating' ? `${css.swipeTrack} ${css.swipeTrackAnimating}` : css.swipeTrack
-  const togglePeek = (): void => { setPeekKey(showPeek ? null : page.key) }
+  const isResolveSliding = resolving?.phase === 'sliding'
+  const isResolveAnimating = isResolveSliding && resolving.offsetPx !== 0
+  const offsetPx = isResolveSliding ? resolving.offsetPx : swipe.phase === 'idle' ? 0 : swipe.offsetPx
+  const neighborDelta = isResolveSliding ? 1 : swipe.phase === 'idle' ? 0 : swipe.neighbor
+  const neighborPage = isResolveSliding
+    ? resolving.nextPage
+    : neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
+  const showNextEmpty = isResolveSliding && resolving.nextPage === undefined
+  const trackClass = isResolveAnimating
+    ? `${css.swipeTrack} ${css.swipeTrackResolving}`
+    : swipe.phase === 'animating'
+      ? `${css.swipeTrack} ${css.swipeTrackAnimating}`
+      : css.swipeTrack
+  const activeSlideClass = isResolveAnimating
+    ? `${css.swipeSlide} ${css.swipeSlideExiting}`
+    : css.swipeSlide
+  const togglePeek = (): void => { setPeekKey(showPeek ? null : activePage.key) }
   const handleAnswer = (letter: string): void => { void answerDecision(letter) }
   const handleStopDictation = (): void => { void stopAndSendDictation() }
   const handleDrop = requests.drop === undefined ? undefined : (): void => { void dropCurrent() }
@@ -1022,8 +1169,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     <div
       className={css.otgDeck}
       data-on-the-go-deck=""
-      data-otg-kind={page.kind}
+      data-otg-kind={activePage.kind}
       data-otg-swiping={swipe.phase !== 'idle' ? 'true' : undefined}
+      data-otg-resolving={resolving?.phase}
       tabIndex={0}
       onKeyDown={onKeyDown}
     >
@@ -1046,15 +1194,15 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
           style={{ transform: `translate3d(${offsetPx}px, 0, 0)` }}
           onTransitionEnd={onTrackTransitionEnd}
         >
-          <div className={css.swipeSlide} data-otg-slide="active">
+          <div className={activeSlideClass} data-otg-slide="active">
             <OnTheGoSlide
-              page={page}
+              page={activePage}
               preview={false}
               showPeek={showPeek}
               onTogglePeek={togglePeek}
               disabledActions={disabledActions}
               readAloudClient={readAloudClient}
-              threadTitle={threadTitleOf?.(page.sessionId)}
+              threadTitle={threadTitleOf?.(activePage.sessionId)}
               onOpenThread={onOpenThread}
               openFile={openFile}
               openExternalLink={openExternalLink}
@@ -1067,10 +1215,11 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               onStopDictation={handleStopDictation}
               onCancelDictation={cancelDictation}
               onDrop={handleDrop}
+              resolved={resolving === null ? undefined : { phase: resolving.phase, letter: resolving.letter }}
             />
           </div>
 
-          {neighborPage !== undefined && (
+          {(neighborPage !== undefined || showNextEmpty) && (
             <div
               className={neighborDelta < 0
                 ? `${css.swipeSlide} ${css.swipeSlidePreview} ${css.swipeSlidePrev}`
@@ -1078,42 +1227,48 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               data-otg-slide={neighborDelta < 0 ? 'prev' : 'next'}
               aria-hidden="true"
             >
-              <OnTheGoSlide
-                page={neighborPage}
-                preview={true}
-                showPeek={false}
-                onTogglePeek={togglePeek}
-                disabledActions={disabledActions}
-                readAloudClient={readAloudClient}
-                threadTitle={threadTitleOf?.(neighborPage.sessionId)}
-                onOpenThread={onOpenThread}
-                openFile={openFile}
-                openExternalLink={openExternalLink}
-                labels={labels}
-                words={words}
-                t={t}
-                onAnswer={handleAnswer}
-                dictation={null}
-                onStartDictation={startDictation}
-                onStopDictation={handleStopDictation}
-                onCancelDictation={cancelDictation}
-                onDrop={handleDrop}
-              />
+              {neighborPage !== undefined ? (
+                <OnTheGoSlide
+                  page={neighborPage}
+                  preview={true}
+                  showPeek={false}
+                  onTogglePeek={togglePeek}
+                  disabledActions={archived}
+                  readAloudClient={readAloudClient}
+                  threadTitle={threadTitleOf?.(neighborPage.sessionId)}
+                  onOpenThread={onOpenThread}
+                  openFile={openFile}
+                  openExternalLink={openExternalLink}
+                  labels={labels}
+                  words={words}
+                  t={t}
+                  onAnswer={handleAnswer}
+                  dictation={null}
+                  onStartDictation={startDictation}
+                  onStopDictation={handleStopDictation}
+                  onCancelDictation={cancelDictation}
+                  onDrop={handleDrop}
+                />
+              ) : (
+                <div className={css.emptyState}>{emptyMessage}</div>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      <div className={css.pagerIndicator} aria-label={t('view.onTheGo')}>
-        {pages.length > 1 && pages.length <= 9 && (
-          <span className={css.pagerDots} aria-hidden="true">
-            {pages.map((item, idx) => (
-              <span key={item.key} className={idx === clamped ? `${css.pagerDot} ${css.pagerDotActive}` : css.pagerDot} />
-            ))}
-          </span>
-        )}
-        <span className={css.pagerCount}>{t('otg.pageOf', { current: clamped + 1, total: pages.length })}</span>
-      </div>
+      {pages.length > 0 && (
+        <div className={css.pagerIndicator} aria-label={t('view.onTheGo')}>
+          {pages.length > 1 && pages.length <= 9 && (
+            <span className={css.pagerDots} aria-hidden="true">
+              {pages.map((item, idx) => (
+                <span key={item.key} className={idx === clamped ? `${css.pagerDot} ${css.pagerDotActive}` : css.pagerDot} />
+              ))}
+            </span>
+          )}
+          <span className={css.pagerCount}>{t('otg.pageOf', { current: clamped + 1, total: pages.length })}</span>
+        </div>
+      )}
     </div>
   )
 }

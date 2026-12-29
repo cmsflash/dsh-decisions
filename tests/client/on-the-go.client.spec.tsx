@@ -15,6 +15,7 @@ import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/O
 import { startBrowserRecorder, WAVE_BAR_COUNT, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
+  RESOLVE_CONFIRM_MS, RESOLVE_SLIDE_MS,
 } from '../../src/client/on-the-go/swipe.ts'
 import { DecisionsPage, type DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
 import { QuietThreads } from '../../src/client/page/QuietThreads.tsx'
@@ -1397,5 +1398,232 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     )
     const barBtn = document.querySelector<HTMLButtonElement>('[data-otg-play="bar"]')!
     expect(barBtn.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
+  })
+})
+
+describe('On the Go decision resolution & next-item swipe-in animation', () => {
+  function mockViewportWidth(width = 390): void {
+    const viewport = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
+      width, height: 600, top: 0, left: 0, right: width, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+  }
+
+  function renderLiveView(
+    items: ItemRecord[],
+    actions: DecisionsActions,
+    startRecorder?: () => Promise<ActiveRecorder>,
+  ) {
+    const t = makeT()
+    const thread = { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }
+    let current: ThreadBodiesState = { status: 'ready', view: { thread, items } }
+    const build = () => (
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(current)}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+        startRecorder={startRecorder}
+      />
+    )
+    const rendered = render(build())
+    return {
+      ...rendered,
+      updateItems(nextItems: ItemRecord[]) {
+        current = { status: 'ready', view: { thread, items: nextItems } }
+        rendered.rerender(build())
+      },
+    }
+  }
+
+  it('plays confirmation on the resolved decision then swipes in the next decision on transitionend', async () => {
+    vi.useFakeTimers()
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb)
+      return rafCallbacks.length
+    })
+    try {
+      const d1 = decisionItem({ number: 1, summary: 'First decision?' })
+      const d2 = decisionItem({
+        id: itemId('dui_00000000000000000000000000000010'),
+        number: 2,
+        summary: 'Second decision?',
+        followUps: [],
+      })
+      let resolveAnswer!: (v: Awaited<ReturnType<DecisionsActions['answer']>>) => void
+      const actions = makeActions({
+        answer: vi.fn(() => new Promise<Awaited<ReturnType<DecisionsActions['answer']>>>((resolve) => { resolveAnswer = resolve })),
+      })
+      const view = renderLiveView([d1, d2], actions)
+      mockViewportWidth(390)
+
+      // Tap option A -> enters submitting phase before RPC completes
+      fireEvent.click(screen.getByRole('button', { name: /A/ }))
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('submitting')
+      // Pointer and keyboard swipes are ignored while resolving
+      fireEvent.pointerDown(document.querySelector('[data-otg-swipe-viewport]')!, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 240, clientY: 200 })
+      fireEvent.keyDown(document.querySelector('[data-on-the-go-deck]')!, { key: 'ArrowRight' })
+
+      // Store removes D1 (and its follow-up) even before RPC settles; card stays pinned
+      view.updateItems([d2])
+      expect(screen.getByText('First decision?')).toBeTruthy()
+
+      // RPC succeeds -> enters confirming phase with green tile + checkmark pill
+      await act(async () => {
+        resolveAnswer({ ok: true, value: { outcome: 'recorded', answerId: 'dua_1' as never, item: d1 } })
+        await Promise.resolve()
+      })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
+      expect(document.querySelector('[data-otg-option="A"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · A')
+      expect(screen.queryByRole('status')).toBeNull()
+
+      // After RESOLVE_CONFIRM_MS -> enters sliding phase with D2 mounted in next slot
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('sliding')
+      const nextSlide = document.querySelector('[data-otg-slide="next"]')!
+      expect(nextSlide.textContent).toContain('Second decision?')
+      expect(rafCallbacks).toHaveLength(1)
+
+      // Next animation frame starts the horizontal slide (-406px)
+      act(() => { rafCallbacks.shift()!(16) })
+      const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
+      expect(track.style.transform).toBe('translate3d(-406px, 0, 0)')
+
+      // transitionend finishes cleanly onto D2
+      fireTransformTransitionEnd(track)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+      expect(document.querySelector('[data-otg-slide="active"]')?.textContent).toContain('Second decision?')
+    } finally {
+      rafSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('swipes in Q&A, decision follow-ups, custom dictated resolutions, and empty state cleanly', async () => {
+    vi.useFakeTimers()
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb)
+      return rafCallbacks.length
+    })
+    try {
+      // 1. Decision -> Q&A (finished by fallback timer when transitionend does not fire)
+      const d1 = decisionItem({ number: 1, summary: 'Only decision?' })
+      const q1 = qaItem()
+      const actions = makeActions()
+      const view = renderLiveView([d1, q1], actions)
+      mockViewportWidth(390)
+
+      fireEvent.click(screen.getByRole('button', { name: /B/ }))
+      view.updateItems([q1])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-otg-option="B"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · B')
+
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Is Slack MCP skill outdated?')
+      act(() => { rafCallbacks.shift()!(16) })
+      act(() => { vi.advanceTimersByTime(RESOLVE_SLIDE_MS + 70) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-root')
+      view.unmount()
+
+      // 2. Last decision -> decision follow-up of an earlier decision via custom voice dictation
+      const dEarly = decisionItem({ number: 1, summary: 'Earlier decision?' })
+      const dLast = decisionItem({
+        id: itemId('dui_00000000000000000000000000000011'),
+        number: 2,
+        summary: 'Last decision?',
+        followUps: [],
+      })
+      const fakeRec: ActiveRecorder = {
+        stop: vi.fn(async () => ({ audioBase64: 'AQID', mimeType: 'audio/webm' })),
+        cancel: vi.fn(),
+      }
+      const view2 = renderLiveView([dEarly, dLast], makeActions(), async () => fakeRec)
+      // Navigate to index 2 (dLast) while viewport width is still 0 (instant snap), then mock width
+      const deck2 = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+      fireEvent.keyDown(deck2, { key: 'ArrowRight' })
+      fireEvent.keyDown(deck2, { key: 'ArrowRight' })
+      expect(screen.getByText('Last decision?')).toBeTruthy()
+      mockViewportWidth(390)
+
+      fireEvent.click(screen.getByRole('button', { name: /Custom option/i }))
+      await act(async () => { await Promise.resolve() })
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
+      view2.updateItems([dEarly])
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
+      expect(document.querySelector('[data-otg-action="custom"]')?.getAttribute('data-otg-option-resolved')).toBe('true')
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Resolved')
+
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Does closing delete remote branches?')
+      act(() => { rafCallbacks.shift()!(16) })
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
+      view2.unmount()
+
+      // 3. Final remaining decision -> swipes in empty state cleanly
+      const dSolo = decisionItem({ number: 3, summary: 'Final solo decision?', followUps: [] })
+      const view3 = renderLiveView([dSolo], makeActions())
+      mockViewportWidth(390)
+      fireEvent.click(screen.getByRole('button', { name: /A/ }))
+      view3.updateItems([])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toContain('Resolved · A')
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Nothing open in On the Go')
+      act(() => { rafCallbacks.shift()!(16) })
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+      view3.unmount()
+    } finally {
+      rafSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips resolution animation under prefers-reduced-motion and clears timers on unmount during confirmation', async () => {
+    vi.useFakeTimers()
+    const origMatchMedia = window.matchMedia
+    try {
+      const d1 = decisionItem({ number: 1, summary: 'Reduced motion decision?', followUps: [] })
+      const d2 = decisionItem({
+        id: itemId('dui_00000000000000000000000000000012'),
+        number: 2,
+        summary: 'Immediate next?',
+        followUps: [],
+      })
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: true }), configurable: true })
+      const view1 = renderLiveView([d1, d2], makeActions())
+      mockViewportWidth(390)
+      fireEvent.click(screen.getByRole('button', { name: /A/ }))
+      view1.updateItems([d2])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+      expect(screen.getByText('Immediate next?')).toBeTruthy()
+      view1.unmount()
+
+      // Unmount while confirming clears resolveTimerRef cleanly
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false }), configurable: true })
+      const view2 = renderLiveView([d1], makeActions())
+      mockViewportWidth(390)
+      fireEvent.click(screen.getByRole('button', { name: /A/ }))
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
+      view2.unmount()
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS + RESOLVE_SLIDE_MS + 100) })
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
+      vi.useRealTimers()
+    }
   })
 })

@@ -48,6 +48,8 @@ export const en = {
   'otg.globalModeLabel': 'On the Go category',
   'otg.globalDecisions': 'Decisions',
   'otg.globalQa': 'Q&A',
+  'otg.resolved': 'Resolved',
+  'otg.resolvedOption': 'Resolved · {letter}',
 }
 
 /** Keys shared by every dictionary of the area. */
@@ -101,6 +103,8 @@ export const zh: Record<OnTheGoKey, string> = {
   'otg.globalModeLabel': '随行模式分类',
   'otg.globalDecisions': '决策',
   'otg.globalQa': '问答',
+  'otg.resolved': '已决策',
+  'otg.resolvedOption': '已决策 · {letter}',
 }
 
 /** Other shipped locales fall back to English strings for On the Go until translated. */

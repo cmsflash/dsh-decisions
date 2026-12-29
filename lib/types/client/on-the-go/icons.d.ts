@@ -8,5 +8,6 @@ export declare function FollowUpIcon(): ReactElement;
 export declare function PlusQuestionIcon(): ReactElement;
 export declare function ArchiveIcon(): ReactElement;
 export declare function CloseIcon(): ReactElement;
+export declare function CheckIcon(): ReactElement;
 export declare function DetachedPersonIcon(): ReactElement;
 //# sourceMappingURL=icons.d.ts.map

@@ -196,6 +196,8 @@ declare const en: {
     'otg.globalModeLabel': string;
     'otg.globalDecisions': string;
     'otg.globalQa': string;
+    'otg.resolved': string;
+    'otg.resolvedOption': string;
 } & {
     'dictate.start': string;
     'dictate.stop': string;

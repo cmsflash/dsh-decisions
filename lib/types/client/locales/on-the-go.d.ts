@@ -47,6 +47,8 @@ export declare const en: {
     'otg.globalModeLabel': string;
     'otg.globalDecisions': string;
     'otg.globalQa': string;
+    'otg.resolved': string;
+    'otg.resolvedOption': string;
 };
 /** Keys shared by every dictionary of the area. */
 export type OnTheGoKey = keyof typeof en;

@@ -1264,7 +1264,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 4534,
+      "bytes": 4692,
       "imports": [],
       "format": "esm"
     },
@@ -1427,7 +1427,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/icons.tsx": {
-      "bytes": 3522,
+      "bytes": 3824,
       "imports": [
         {
           "path": "react/jsx-runtime",
@@ -1438,16 +1438,16 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 26389,
+      "bytes": 30021,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
-      "bytes": 3808,
+      "bytes": 3882,
       "imports": [],
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 44954,
+      "bytes": 51908,
       "imports": [
         {
           "path": "react",
@@ -2450,7 +2450,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 247116
+      "bytes": 251051
     },
     "lib/client.js": {
       "imports": [
@@ -3087,7 +3087,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 4881
+          "bytesInOutput": 5061
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3123,16 +3123,16 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 46241
+          "bytesInOutput": 52569
         },
         "src/client/on-the-go/icons.tsx": {
-          "bytesInOutput": 4935
+          "bytesInOutput": 5320
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3582
+          "bytesInOutput": 4250
         },
         "src/client/on-the-go/swipe.ts": {
-          "bytesInOutput": 1778
+          "bytesInOutput": 1836
         },
         "src/client/on-the-go/mount.ts": {
           "bytesInOutput": 959
@@ -3204,7 +3204,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 503572
+      "bytes": 515313
     }
   }
 }

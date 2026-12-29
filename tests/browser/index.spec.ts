@@ -2306,6 +2306,84 @@ describe('Decisions browser suite', () => {
     releaseArchiveRpc()
     await expect.poll(() => page.locator('[data-qa="Q1"]').count()).toBe(0)
   }, 90_000)
+
+  it('animates On the Go decision resolution and swipes in the next decision and Q&A', async () => {
+    await seeded({
+      decisions: [
+        importedDecision(1, 'Ship OTG resolution animation now?', {
+          context: 'First decision context.',
+          options: [
+            { letter: 'A', text: '**Ship now** — deploy the animation.' },
+            { letter: 'B', text: 'Wait until tomorrow.' },
+          ],
+          recommendation: { option: 'A', reason: 'Ready to go.' },
+        }),
+        importedDecision(2, 'Enable follow-up swipe next?', {
+          context: 'Second decision context.',
+          options: [
+            { letter: 'A', text: 'Keep current swipe.' },
+            { letter: 'B', text: '**Tune easing** — smoother deceleration.' },
+          ],
+          recommendation: { option: 'B', reason: 'Feels crisper.' },
+        }),
+      ],
+      questions: [
+        importedQuestion(1, 'How fast is the swipe-in?', 'Confirm holds 380ms, then slides in 280ms.'),
+      ],
+    })
+    const page = fixture.page
+    await page.getByRole('tab', { name: 'On the Go' }).click()
+    await expect.poll(() => page.locator('[data-on-the-go-deck]').count()).toBe(1)
+    await expect.poll(() => page.locator('[data-otg-summary]').textContent()).toContain('Ship OTG resolution animation')
+
+    // Observe resolving phase transitions via MutationObserver so short phases are never missed
+    await page.evaluate(() => {
+      const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+      const log: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] = []
+      const record = () => {
+        const phase = deck.getAttribute('data-otg-resolving')
+        const banner = deck.querySelector('[data-otg-resolved-banner]')?.textContent ?? null
+        const nextSlide = deck.querySelector('[data-otg-slide="next"] [data-otg-slide-kind]')
+        log.push({
+          phase,
+          banner,
+          nextKind: nextSlide?.getAttribute('data-otg-slide-kind') ?? null,
+          nextText: nextSlide?.textContent ?? null,
+        })
+      }
+      const obs = new MutationObserver(record)
+      obs.observe(deck, { attributes: true, attributeFilter: ['data-otg-resolving'], childList: true, subtree: true })
+      ;(window as unknown as { __otgLog: typeof log; __otgObs: MutationObserver }).__otgLog = log
+      ;(window as unknown as { __otgObs: MutationObserver }).__otgObs = obs
+    })
+
+    // 1. Resolve D1 -> animates confirmation then swipes in D2
+    await page.locator('[data-otg-option="A"]').click()
+    await expect.poll(() => page.locator('[data-otg-summary]').textContent()).toContain('Enable follow-up swipe next')
+    await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
+
+    const log1 = await page.evaluate(() => {
+      const w = window as unknown as { __otgLog: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] }
+      const copy = [...w.__otgLog]
+      w.__otgLog.length = 0
+      return copy
+    })
+    expect(log1.some(entry => entry.phase === 'confirming' && entry.banner?.includes('Resolved · A'))).toBe(true)
+    expect(log1.some(entry => entry.phase === 'sliding' && entry.nextKind === 'decision' && entry.nextText?.includes('Enable follow-up swipe next'))).toBe(true)
+
+    // 2. Resolve D2 -> animates confirmation then swipes in Q1 (Q&A)
+    await page.locator('[data-otg-option="B"]').click()
+    await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-kind')).toBe('qa-root')
+    await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
+
+    const log2 = await page.evaluate(() => {
+      const w = window as unknown as { __otgLog: { phase: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[]; __otgObs: MutationObserver }
+      w.__otgObs.disconnect()
+      return [...w.__otgLog]
+    })
+    expect(log2.some(entry => entry.phase === 'confirming' && entry.banner?.includes('Resolved · B'))).toBe(true)
+    expect(log2.some(entry => entry.phase === 'sliding' && entry.nextKind === 'qa-root' && entry.nextText?.includes('How fast is the swipe-in?'))).toBe(true)
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {
