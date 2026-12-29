@@ -7,7 +7,7 @@ import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { decisionMarkdown, decisionText, entryMarkdown, joined, questionVisible } from '../../host/markdown.ts'
-import type { DecisionAnswerId, DecisionItemId } from '../../host/types.ts'
+import type { DecisionItemId } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import {
   decisionOptionReadAloudKey, decisionReadAloudKey, READ_ALOUD_SOURCE,
@@ -42,17 +42,10 @@ export interface OnTheGoDeckProps {
   readonly startRecorder?: StartRecorder | undefined
 }
 
-interface ToastState {
-  readonly text: string
-  readonly error?: boolean
-  readonly undo?: { readonly itemId: DecisionItemId; readonly answerId: DecisionAnswerId }
-}
-
 type DictationKind = 'custom' | 'followUp' | 'chat' | 'ask'
 
 interface DictationTarget {
   readonly kind: DictationKind
-  readonly label: string
 }
 
 interface InlineDictation {
@@ -562,7 +555,7 @@ function OnTheGoSlide({
                   disabled={interactiveDisabled}
                   tabIndex={preview ? -1 : undefined}
                   data-otg-action={preview ? undefined : 'custom'}
-                  onClick={() => { onStartDictation({ kind: 'custom', label: page.label }) }}
+                  onClick={() => { onStartDictation({ kind: 'custom' }) }}
                 >
                   <span className={css.iconMd}><MicIcon /></span>
                   <span className={css.tileHint}>{t('otg.customOption')}</span>
@@ -573,11 +566,11 @@ function OnTheGoSlide({
             {renderVoiceRow({
               tall: false,
               leftLabel: t('otg.followUp'),
-              leftTarget: { kind: 'followUp', label: page.label },
+              leftTarget: { kind: 'followUp' },
               rightLabel: t('otg.dictateChat'),
               rightAction: 'chat',
               rightIcon: <ChatIcon />,
-              rightTarget: { kind: 'chat', label: page.label },
+              rightTarget: { kind: 'chat' },
             })}
           </div>
         ) : (
@@ -601,11 +594,11 @@ function OnTheGoSlide({
             {renderVoiceRow({
               tall: true,
               leftLabel: page.kind === 'decision-followup' ? t('otg.moreFollowUp') : t('otg.followUp'),
-              leftTarget: { kind: 'followUp', label: page.kind === 'qa-root' ? page.label : page.parentLabel },
+              leftTarget: { kind: 'followUp' },
               rightLabel: page.kind === 'decision-followup' ? t('otg.dictateAgent') : t('otg.separateQuestion'),
               rightAction: page.kind === 'decision-followup' ? 'chat' : 'ask',
               rightIcon: page.kind === 'decision-followup' ? <ChatIcon /> : <PlusQuestionIcon />,
-              rightTarget: { kind: page.kind === 'decision-followup' ? 'chat' : 'ask', label: page.label },
+              rightTarget: { kind: page.kind === 'decision-followup' ? 'chat' : 'ask' },
             })}
           </div>
         )}
@@ -630,7 +623,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [index, setIndex] = useState(0)
   const [peekKey, setPeekKey] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState<ToastState | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [dictation, setDictationState] = useState<InlineDictation | null>(null)
   const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
 
@@ -700,6 +693,21 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     readAloudSupport ? readAloudSupport.client.getSnapshot : GET_NO_CLIENT,
   )
 
+  const previousPagesRef = useRef<ReadonlyMap<string, OnTheGoPage>>(new Map())
+  useEffect(() => {
+    const previous = previousPagesRef.current
+    const current = new Map(pages.map(page => [page.key, page]))
+    for (const [key, removed] of previous) {
+      if (current.has(key)) continue
+      if (removed.kind === 'decision') {
+        readAloudSupport?.stopItem(removed.sessionId, removed.item.id, removed.item.followUps.map(entry => entry.index))
+      } else {
+        readAloudSupport?.stopEntry(removed.sessionId, removed.item.id, removed.entry.index)
+      }
+    }
+    previousPagesRef.current = current
+  }, [pages, readAloudSupport])
+
   const clamped = pages.length === 0 ? 0 : Math.min(index, pages.length - 1)
   useEffect(() => {
     if (clamped !== index) setIndex(clamped)
@@ -715,6 +723,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const page = pages[clamped]
 
   useEffect(() => {
+    setError(null)
     if (dictationRef.current !== null && page?.key !== dictationRef.current.pageKey) {
       cancelDictation()
     }
@@ -748,28 +757,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped) }, SWIPE_SNAP_MS + 60)
   }
 
-  const toastBanner = toast !== null && (
-    <div className={toast.error === true ? `${css.toastBar} ${css.toastBarError}` : css.toastBar} role={toast.error === true ? 'alert' : 'status'}>
-      <span className={css.toastText}>{toast.text}</span>
-      {toast.undo !== undefined && (
-        <button
-          type="button"
-          className={css.toastUndo}
-          onClick={() => {
-            const undo = toast.undo!
-            void requests.cancelAnswer(undo).then(() => { setToast(null) })
-          }}
-        >
-          {t('otg.undo')}
-        </button>
-      )}
-    </div>
-  )
-
   if (page === undefined) {
     return (
       <div className={css.otgDeck} data-on-the-go-deck="">
-        {toastBanner}
         <div className={css.emptyState} role="status">{emptyMessage}</div>
       </div>
     )
@@ -781,6 +771,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
     const decision = page as Extract<OnTheGoPage, { kind: 'decision' }>
+    setError(null)
+    readAloudSupport?.stopItem(decision.sessionId, decision.item.id, decision.item.followUps.map(entry => entry.index))
     setBusy(true)
     try {
       const result = await requests.answer({
@@ -792,13 +784,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         clientTimeZone,
       })
       if (!result.ok || result.value.outcome !== 'recorded') {
-        setToast({ text: t('otg.sendFailed'), error: true })
+        setError(t('otg.sendFailed'))
         return false
       }
-      setToast({
-        text: t('otg.answered', { label: decision.label, choice: letter ?? text! }),
-        undo: { itemId: decision.item.id, answerId: result.value.answerId },
-      })
       return true
     } finally {
       setBusy(false)
@@ -810,19 +798,16 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     if (active.kind === 'followUp') {
       const result = await requests.followUp({ itemId: page.item.id, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'recorded') return false
-      setToast({ text: t('otg.sentFollowUp', { label: active.label }) })
       return true
     }
     if (active.kind === 'ask') {
       const result = await requests.ask({ sessionId: page.sessionId, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'sent') return false
-      setToast({ text: t('otg.sentQuestion') })
       return true
     }
     if (requests.sendChat === undefined) return false
     const result = await requests.sendChat({ sessionId: page.sessionId, text, from, clientTimeZone })
     if (!result.ok || result.value.outcome !== 'sent') return false
-    setToast({ text: t('otg.sentChat') })
     return true
   }
 
@@ -831,7 +816,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     stopDictationTimers()
     recorderRef.current?.cancel()
     recorderRef.current = null
-    setToast(null)
+    setError(null)
     setDictation({ target, pageKey: page.key, phase: 'starting', elapsed: 0, bars: IDLE_WAVE_BARS })
     const startFn = props.startRecorder ?? startBrowserRecorder
     dictateClockRef.current = window.setInterval(() => {
@@ -853,7 +838,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         if (dictateGenRef.current !== gen) return
         stopDictationTimers()
         setDictation(null)
-        setToast({ text: t('otg.dictate.noMic'), error: true })
+        setError(t('otg.dictate.noMic'))
       },
     )
   }
@@ -868,35 +853,37 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       const clip = await active.stop()
       if (requests.transcribe === undefined) {
         setDictation(null)
-        setToast({ text: t('otg.dictate.failed'), error: true })
+        setError(t('otg.dictate.failed'))
         return
       }
       const result = await requests.transcribe({ audioBase64: clip.audioBase64, mimeType: clip.mimeType })
       if (!result.ok) {
         setDictation(null)
-        setToast({ text: t('otg.dictate.failed'), error: true })
+        setError(t('otg.dictate.failed'))
         return
       }
       const spoken = result.value.text.trim()
       if (spoken === '') {
         setDictation(null)
-        setToast({ text: t('otg.dictate.emptySpeech'), error: true })
+        setError(t('otg.dictate.emptySpeech'))
         return
       }
       setDictation({ ...current, phase: 'sending' })
       const sent = await submitDictation(current.target, spoken)
       setDictation(null)
-      if (!sent) setToast({ text: t('otg.sendFailed'), error: true })
+      if (!sent) setError(t('otg.sendFailed'))
     } catch (error) {
-      // Recorder stop failure or unexpected transport error surfaces as the localized retry toast.
+      // Recorder stop failure or unexpected transport error surfaces as the localized retry notice.
       void error
       setDictation(null)
-      setToast({ text: t('otg.dictate.failed'), error: true })
+      setError(t('otg.dictate.failed'))
     }
   }
 
   const dropCurrent = async (): Promise<void> => {
     const target = page as Exclude<OnTheGoPage, { kind: 'decision' }>
+    setError(null)
+    readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
     setBusy(true)
     try {
       const isRootAnswer = target.kind === 'qa-root'
@@ -906,15 +893,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
           : { itemId: target.item.id, entryIndex: target.entry.index },
       )
       if (!result.ok) {
-        setToast({ text: t('otg.dropFailed'), error: true })
+        setError(t('otg.dropFailed'))
         return
       }
-      readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
-      setToast({
-        text: isRootAnswer
-          ? t('otg.droppedAnswer', { label: target.label })
-          : t('otg.dropped', { label: target.label }),
-      })
     } finally {
       setBusy(false)
     }
@@ -1035,6 +1016,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       onKeyDown={onKeyDown}
     >
       {archived && <div className={css.archivedBanner} role="status">{t('otg.archived')}</div>}
+      {error !== null && <div className={css.errorBanner} role="alert">{error}</div>}
 
       <div
         ref={viewportRef}
@@ -1109,8 +1091,6 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
           )}
         </div>
       </div>
-
-      {toastBanner}
 
       <div className={css.pagerIndicator} aria-label={t('view.onTheGo')}>
         {pages.length > 1 && pages.length <= 9 && (

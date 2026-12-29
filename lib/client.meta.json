@@ -116,7 +116,7 @@
       "format": "esm"
     },
     "src/client/data/read-aloud.ts": {
-      "bytes": 4023,
+      "bytes": 7029,
       "imports": [],
       "format": "esm"
     },
@@ -174,8 +174,14 @@
       "format": "esm"
     },
     "src/client/data/threads.ts": {
-      "bytes": 7507,
-      "imports": [],
+      "bytes": 7703,
+      "imports": [
+        {
+          "path": "src/client/data/read-aloud.ts",
+          "kind": "import-statement",
+          "original": "./read-aloud.ts"
+        }
+      ],
       "format": "esm"
     },
     "src/client/contract.ts": {
@@ -1258,7 +1264,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5116,
+      "bytes": 4534,
       "imports": [],
       "format": "esm"
     },
@@ -1432,7 +1438,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 22854,
+      "bytes": 22141,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
@@ -1441,7 +1447,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 45234,
+      "bytes": 44450,
       "imports": [
         {
           "path": "react",
@@ -1517,7 +1523,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoView.tsx": {
-      "bytes": 3035,
+      "bytes": 3063,
       "imports": [
         {
           "path": "react",
@@ -2352,7 +2358,7 @@
       "format": "esm"
     },
     "src/client/mount.ts": {
-      "bytes": 3462,
+      "bytes": 3637,
       "imports": [
         {
           "path": "src/client/bridge.ts",
@@ -2373,6 +2379,11 @@
           "path": "src/client/data/archive.ts",
           "kind": "import-statement",
           "original": "./data/archive.ts"
+        },
+        {
+          "path": "src/client/data/read-aloud.ts",
+          "kind": "import-statement",
+          "original": "./data/read-aloud.ts"
         },
         {
           "path": "src/client/data/threads.ts",
@@ -2439,7 +2450,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 245425
+      "bytes": 246311
     },
     "lib/client.js": {
       "imports": [
@@ -2899,7 +2910,7 @@
           "bytesInOutput": 2360
         },
         "src/client/data/read-aloud.ts": {
-          "bytesInOutput": 1734
+          "bytesInOutput": 3871
         },
         "src/client/data/actions.ts": {
           "bytesInOutput": 1000
@@ -2917,7 +2928,7 @@
           "bytesInOutput": 10784
         },
         "src/client/data/threads.ts": {
-          "bytesInOutput": 5932
+          "bytesInOutput": 6073
         },
         "src/client/contract.ts": {
           "bytesInOutput": 58
@@ -3076,7 +3087,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 5562
+          "bytesInOutput": 4881
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3100,7 +3111,7 @@
           "bytesInOutput": 443
         },
         "src/client/on-the-go/OnTheGoView.tsx": {
-          "bytesInOutput": 1889
+          "bytesInOutput": 1905
         },
         "src/host/text-summary.ts": {
           "bytesInOutput": 474
@@ -3112,13 +3123,13 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 46225
+          "bytesInOutput": 45560
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 4192
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3480
+          "bytesInOutput": 3370
         },
         "src/client/on-the-go/swipe.ts": {
           "bytesInOutput": 1778
@@ -3190,10 +3201,10 @@
           "bytesInOutput": 2692
         },
         "src/client/mount.ts": {
-          "bytesInOutput": 1348
+          "bytesInOutput": 1462
         }
       },
-      "bytes": 496746
+      "bytes": 496994
     }
   }
 }

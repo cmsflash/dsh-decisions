@@ -2,7 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { DecisionItemId } from '../../host/types.ts'
+import type { DecisionItemId, ItemRecord, ItemSummary, QaEntry } from '../../host/types.ts'
+import type { CatalogSource } from '../contract.ts'
 
 /** Source name registered by the Host on `ctx.readAloud`. */
 export const READ_ALOUD_SOURCE = 'decisions'
@@ -80,6 +81,13 @@ export function createReadAloudSupport(ctx: Context): ReadAloudSupport {
   return {
     client,
     stopItem(sessionId, itemId, entryIndices = []) {
+      if (current !== undefined) {
+        const prefix = current.sourceKey(READ_ALOUD_SOURCE, `${itemId}:`)
+        const active = current.state(sessionId).getSnapshot().activeMessageId
+        if (active !== undefined && active.startsWith(prefix)) {
+          current.stopSource(sessionId, READ_ALOUD_SOURCE, active.slice(current.sourceKey(READ_ALOUD_SOURCE, '').length))
+        }
+      }
       current?.stopSource(sessionId, READ_ALOUD_SOURCE, decisionReadAloudKey(itemId))
       for (const index of entryIndices) {
         current?.stopSource(sessionId, READ_ALOUD_SOURCE, decisionReadAloudKey(itemId, index))
@@ -88,5 +96,72 @@ export function createReadAloudSupport(ctx: Context): ReadAloudSupport {
     stopEntry(sessionId, itemId, entryIndex) {
       current?.stopSource(sessionId, READ_ALOUD_SOURCE, decisionReadAloudKey(itemId, entryIndex))
     },
+  }
+}
+
+function isLiveItem(item: ItemSummary | ItemRecord): boolean {
+  return (item.kind === 'decision' && item.state === 'open')
+    || (item.kind === 'qa' && item.state === 'live')
+}
+
+function isLiveEntry(entry: QaEntry): boolean {
+  return entry.dropped === undefined && entry.archivedAt === undefined
+}
+
+function entriesOf(item: ItemRecord): readonly QaEntry[] {
+  return item.kind === 'decision' ? item.followUps : item.kind === 'qa' ? item.entries : []
+}
+
+/**
+ * Stop playback for any decision or Q&A family that leaves the open/live catalog state.
+ * @param catalog - shared catalog source over `decisions/follow`.
+ * @param readAloud - read-aloud support handle.
+ * @returns unsubscribe function.
+ */
+export function watchCatalogReadAloud(catalog: CatalogSource, readAloud: ReadAloudSupport): () => void {
+  let previous = catalog.state.getSnapshot()
+  return catalog.state.subscribe(() => {
+    const next = catalog.state.getSnapshot()
+    for (const [sessionId, rows] of previous.itemsBySession) {
+      const nextById = new Map((next.itemsBySession.get(sessionId) ?? []).map(row => [row.id, row]))
+      for (const row of rows) {
+        if (!isLiveItem(row)) continue
+        const updated = nextById.get(row.id)
+        if (updated === undefined || !isLiveItem(updated)) readAloud.stopItem(sessionId, row.id)
+      }
+    }
+    previous = next
+  })
+}
+
+/**
+ * Stop playback for items or entries that ceased to be live between two snapshots of a thread's bodies.
+ * @param sessionId - owning thread id.
+ * @param previous - item bodies before the update.
+ * @param next - item bodies after the update.
+ * @param readAloud - read-aloud support handle.
+ */
+export function stopRemovedItemAudio(
+  sessionId: SessionId,
+  previous: readonly ItemRecord[],
+  next: readonly ItemRecord[],
+  readAloud: ReadAloudSupport,
+): void {
+  const nextById = new Map(next.map(item => [item.id, item]))
+  for (const prev of previous) {
+    const updated = nextById.get(prev.id)
+    if (isLiveItem(prev) && (updated === undefined || !isLiveItem(updated))) {
+      readAloud.stopItem(sessionId, prev.id)
+      continue
+    }
+    if (updated === undefined) continue
+    const nextEntries = new Map(entriesOf(updated).map(entry => [entry.index, entry]))
+    for (const entry of entriesOf(prev)) {
+      if (!isLiveEntry(entry)) continue
+      const currentEntry = nextEntries.get(entry.index)
+      if (currentEntry === undefined || !isLiveEntry(currentEntry)) {
+        readAloud.stopEntry(sessionId, prev.id, entry.index)
+      }
+    }
   }
 }

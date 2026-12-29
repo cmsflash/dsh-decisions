@@ -2,12 +2,14 @@
 /** Optional read-aloud client bridge, Play/Pause states, placement, and stop-on-action integration. */
 import { useState } from 'react'
 import { Context } from '@deepseek-ai/cordis'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { DecisionsActions } from '../../src/client/contract.ts'
+import type { CatalogState, DecisionsActions } from '../../src/client/contract.ts'
 import {
   createReadAloudSupport, decisionReadAloudKey, READ_ALOUD_SOURCE,
+  stopRemovedItemAudio, watchCatalogReadAloud,
   type ReadAloudClientLink, type ReadAloudPlaybackView,
 } from '../../src/client/data/read-aloud.ts'
 import { DecisionItem } from '../../src/client/decisions/DecisionItem.tsx'
@@ -20,12 +22,12 @@ import { ArchivedItems } from '../../src/client/archive/ArchivedItems.tsx'
 import { ArchivedFollowUps } from '../../src/client/archive/ArchivedFollowUps.tsx'
 import { ItemMarkdownScope, itemMarkdownLabels } from '../../src/client/shared/ItemMarkdown.tsx'
 import { ReadAloudButton, ReadAloudProvider } from '../../src/client/shared/read-aloud.tsx'
-import type { DecisionRecord, QaFamilyRecord } from '../../src/host/types.ts'
+import type { DecisionRecord, ItemRecord, LogEntryRecord, QaFamilyRecord } from '../../src/host/types.ts'
 import { archivedDecision, archiveState } from './archive-fixtures.client.ts'
 import { pageBench } from './global-page-fixtures.client.tsx'
 import { qaFamily } from './qa-view-fixtures.client.ts'
 import { answer, ok } from './view-interactive-fixtures.client.ts'
-import { decision, SID, summary } from './view-read-fixtures.client.ts'
+import { decision, itemId, OTHER, SID, summary } from './view-read-fixtures.client.ts'
 
 const t = makeTranslate(dictionaries.en)
 const labels = itemMarkdownLabels({ copy: 'Copy', copied: 'Copied', code: 'Code', wrap: 'Wrap', unwrap: 'Unwrap', footnotes: 'Footnotes' })
@@ -133,6 +135,102 @@ it('stays hidden when readAloudClient is absent or incompatible, and appears/dis
   await ctx.fiber.dispose()
 })
 
+it('stops playback reactively when catalog items resolve/drop/archive or thread body entries drop/archive', async () => {
+  const stopItem = vi.fn()
+  const stopEntry = vi.fn()
+  const support = { client: createSnapshotStore(undefined), stopItem, stopEntry }
+
+  // 1. watchCatalogReadAloud: stops open decisions and live Q&As on state change or removal, ignoring already-settled rows.
+  const d1 = summary(1)
+  const d2 = summary(2, { state: 'answered', move: 'none' })
+  const q1 = summary(3, { kind: 'qa', label: 'Q3', state: 'live', move: 'none' })
+  const q2 = summary(4, { kind: 'qa', label: 'Q4', state: 'live', move: 'none' })
+  const otherOpen = summary(5, { sessionId: OTHER })
+  const catalogState = createSnapshotStore<CatalogState>({
+    status: 'ready',
+    threads: new Map(),
+    itemsBySession: new Map([
+      [SID, [d1, d2, q1, q2]],
+      [OTHER, [otherOpen]],
+    ]),
+  })
+  const unsubscribe = watchCatalogReadAloud({ state: catalogState, start: () => () => {} }, support)
+  catalogState.set({
+    status: 'ready',
+    threads: new Map(),
+    itemsBySession: new Map([
+      [SID, [
+        { ...d1, state: 'answered', move: 'none' },
+        { ...q1, state: 'dropped' },
+        q2,
+      ]],
+    ]),
+  })
+  expect(stopItem).toHaveBeenCalledWith(SID, d1.id)
+  expect(stopItem).toHaveBeenCalledWith(SID, q1.id)
+  expect(stopItem).toHaveBeenCalledWith(OTHER, otherOpen.id)
+  expect(stopItem).not.toHaveBeenCalledWith(SID, d2.id)
+  expect(stopItem).not.toHaveBeenCalledWith(SID, q2.id)
+
+  stopItem.mockClear()
+  catalogState.set({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+  expect(stopItem).toHaveBeenCalledExactlyOnceWith(SID, q2.id)
+  unsubscribe()
+
+  // 2. stopRemovedItemAudio: handles resolved items, dropped/archived/missing entries, logs, and already-inactive records.
+  stopItem.mockClear()
+  stopEntry.mockClear()
+  const openDec = decision(1, {
+    followUps: [
+      { index: 1, question: 'Stay live?', askedAt: '2026-11-12T10:00:00Z', askedIn: 'view', answer: 'Yes', answeredAt: '2026-11-12T10:01:00Z' },
+      { index: 2, question: 'Will drop?', askedAt: '2026-11-12T10:02:00Z', askedIn: 'view', answer: 'Ok', answeredAt: '2026-11-12T10:03:00Z' },
+      { index: 3, question: 'Already dropped', askedAt: '2026-11-12T10:04:00Z', askedIn: 'view', dropped: { at: '2026-11-12T10:05:00Z', by: 'user' } },
+      { index: 4, question: 'Will vanish?', askedAt: '2026-11-12T10:06:00Z', askedIn: 'view', answer: 'Bye', answeredAt: '2026-11-12T10:07:00Z' },
+    ],
+  })
+  const resolvingDec = decision(2)
+  const liveQa = qaFamily(3, {
+    entries: [
+      { index: 0, question: 'Root?', askedAt: '2026-11-12T10:00:00Z', askedIn: 'view', answer: 'Ans', answeredAt: '2026-11-12T10:01:00Z' },
+      { index: 1, question: 'FU?', askedAt: '2026-11-12T10:02:00Z', askedIn: 'view', answer: 'Ans2', answeredAt: '2026-11-12T10:03:00Z' },
+    ],
+  })
+  const droppingQa = qaFamily(4)
+  const logItem: LogEntryRecord = {
+    kind: 'log', id: itemId('dui_9'), sessionId: SID, number: 1, entryKind: 'call', title: 'Log', text: 'Note',
+    at: '2026-11-12T10:00:00Z', loggedAt: '2026-11-12T10:00:00Z',
+  }
+  const vanishedSettled = decision(6, { state: 'answered' })
+  const previous: ItemRecord[] = [openDec, resolvingDec, liveQa, droppingQa, logItem, vanishedSettled]
+  const next: ItemRecord[] = [
+    decision(1, {
+      followUps: [
+        openDec.followUps[0]!,
+        { ...openDec.followUps[1]!, dropped: { at: '2026-11-12T11:00:00Z', by: 'user' } },
+        openDec.followUps[2]!,
+      ],
+    }),
+    decision(2, { state: 'answered' }),
+    qaFamily(3, {
+      entries: [
+        { ...liveQa.entries[0]!, archivedAt: '2026-11-12T11:00:00Z' },
+        liveQa.entries[1]!,
+      ],
+    }),
+    logItem,
+  ]
+  stopRemovedItemAudio(SID, previous, next, support)
+  expect(stopItem).toHaveBeenCalledWith(SID, resolvingDec.id)
+  expect(stopItem).toHaveBeenCalledWith(SID, droppingQa.id)
+  expect(stopItem).not.toHaveBeenCalledWith(SID, vanishedSettled.id)
+  expect(stopEntry).toHaveBeenCalledWith(SID, openDec.id, 2)
+  expect(stopEntry).toHaveBeenCalledWith(SID, openDec.id, 4)
+  expect(stopEntry).toHaveBeenCalledWith(SID, liveQa.id, 0)
+  expect(stopEntry).not.toHaveBeenCalledWith(SID, openDec.id, 1)
+  expect(stopEntry).not.toHaveBeenCalledWith(SID, openDec.id, 3)
+  expect(stopEntry).not.toHaveBeenCalledWith(SID, liveQa.id, 1)
+})
+
 it('renders idle, loading, playing, paused, and error states and dispatches toggleSource', async () => {
   const ctx = new Context()
   const support = createReadAloudSupport(ctx)
@@ -174,6 +272,17 @@ it('renders idle, loading, playing, paused, and error states and dispatches togg
 
   act(() => { fake.publish({ activeMessageId: 'other-key', status: 'playing', truncated: false }) })
   expect(button().getAttribute('data-read-aloud-state')).toBe('idle')
+
+  fake.stopSource.mockClear()
+  act(() => { fake.publish({ activeMessageId: fake.client.sourceKey(READ_ALOUD_SOURCE, `${item.id}:option:A`), status: 'playing', truncated: false }) })
+  support.stopItem(SID, item.id)
+  expect(fake.stopSource).toHaveBeenCalledWith(SID, READ_ALOUD_SOURCE, `${item.id}:option:A`)
+
+  fake.stopSource.mockClear()
+  act(() => { fake.publish({ activeMessageId: fake.client.sourceKey(READ_ALOUD_SOURCE, 'other:core'), status: 'playing', truncated: false }) })
+  support.stopItem(SID, item.id)
+  expect(fake.stopSource).toHaveBeenCalledWith(SID, READ_ALOUD_SOURCE, `${item.id}:core`)
+  expect(fake.stopSource).not.toHaveBeenCalledWith(SID, READ_ALOUD_SOURCE, 'other:core')
 
   await ctx.fiber.dispose()
 })

@@ -6,6 +6,7 @@ import type {} from '../../host/remote-contribution.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ArchivedItemRecord, DecisionItemId, ItemRecord } from '../../host/types.ts'
 import type { CatalogSource, CatalogState, DecisionsActions, ThreadBodies, ThreadBodiesState } from '../contract.ts'
+import { stopRemovedItemAudio } from './read-aloud.ts'
 
 const EMPTY: ThreadBodiesState = { status: 'loading', view: undefined }
 const MAX_CACHED_THREADS = 32
@@ -88,9 +89,11 @@ export function createThreadBodies(ctx: Context, catalog: CatalogSource, actions
       const archived = [...prefetched, ...extra]
       const failed = archived.some(item => item?.ok !== true)
       const records = archived.map((item, index) => item?.ok === true ? item.value : previous.find(record => record.id === fetchedIds[index]) ?? null)
+      const merged = mergeBodies(result.value.items, previous, records)
+      if (actions?.readAloud !== undefined) stopRemovedItemAudio(sessionId, previous, merged, actions.readAloud)
       publish(entry, {
         status: failed ? 'error' : 'ready',
-        view: { ...result.value, items: mergeBodies(result.value.items, previous, records) },
+        view: { ...result.value, items: merged },
       })
     }).catch(() => {
       if (entries.get(sessionId) !== entry || entry.fetches !== fetchNumber) return

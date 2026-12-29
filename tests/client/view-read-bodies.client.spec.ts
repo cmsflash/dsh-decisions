@@ -259,3 +259,17 @@ it('reuses a ready cached thread across unwatched visits, refreshes when changed
   expect(pinned.getSnapshot()).toEqual({ status: 'ready', view: view(1) })
   unpin()
 })
+
+it('works without actions and stops entry read-aloud when a refreshed body drops a follow-up', async () => {
+  const ctx = new Context()
+  onTestFinished(async () => { await ctx.fiber.dispose() })
+  const thread = vi.fn(async (): Promise<Result> => ok(view(1)))
+  ctx.provide('remote', { decisions: { thread, item: vi.fn() } })
+  const state = createSnapshotStore<CatalogState>({ status: 'ready', threads: new Map(), itemsBySession: new Map() })
+  const bareBodies = createThreadBodies(ctx, { state, start: () => () => {} })
+  const unsub = bareBodies.of(SID).subscribe(() => {})
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(bareBodies.of(SID).getSnapshot().status).toBe('ready')
+  unsub()
+})

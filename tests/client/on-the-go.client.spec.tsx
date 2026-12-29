@@ -576,9 +576,11 @@ describe('Inline button-only dictation (D1: A)', () => {
 })
 
 describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
-  it('navigates all 4 page types in OnTheGoView, plays audio, answers decisions with undo, peeks full text, and dictates', async () => {
+  it('navigates all 4 page types in OnTheGoView, plays audio, answers without a toast, peeks full text, and dictates', async () => {
     const t = makeT()
     const toggleSource = vi.fn()
+    const stopItem = vi.fn()
+    const stopEntry = vi.fn()
     const readAloudClient = {
       state: () => createSnapshotStore({ activeMessageId: undefined, status: 'idle' as const, truncated: false }),
       sourceKey: (s: string, k: string) => `${s}:${k}`,
@@ -588,8 +590,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     const actions = makeActions({
       readAloud: {
         client: createSnapshotStore(readAloudClient),
-        stopItem: vi.fn(),
-        stopEntry: vi.fn(),
+        stopItem,
+        stopEntry,
       },
     })
     const items: ItemRecord[] = [decisionItem(), qaItem()]
@@ -638,17 +640,19 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     expect(screen.getByText(/Full decision context/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
 
-    // Click option A and undo
+    // Click option A: no confirmation toast, and its audio stops
     fireEvent.click(screen.getByRole('button', { name: /A/ }))
     await waitFor(() => { expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'A', from: 'view' })) })
-    fireEvent.click(screen.getByRole('button', { name: /Undo/i }))
-    await waitFor(() => { expect(actions.cancelAnswer).toHaveBeenCalledOnce() })
+    expect(stopItem).toHaveBeenCalledWith(SID, items[0]!.id, [1, 2])
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
 
     // Swipe left -> Page 2: Decision Follow-up with Giant Play Orb (D2: B)
     swipeViewport(240, 120)
     expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Drop$/i }))
     await waitFor(() => { expect(actions.drop).toHaveBeenCalledWith({ itemId: items[0]!.id, entryIndex: 1 }) })
+    expect(stopEntry).toHaveBeenCalledWith(SID, items[0]!.id, 1)
     fireEvent.click(screen.getByRole('button', { name: /Play follow-up/i }))
     expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:entry:1`)
 
@@ -663,6 +667,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Drop answer$/i }))
     await waitFor(() => { expect(actions.drop).toHaveBeenCalledWith({ itemId: items[1]!.id, entryIndex: 0, answerOnly: true }) })
+    expect(stopEntry).toHaveBeenCalledWith(SID, items[1]!.id, 0)
     fireEvent.click(screen.getByRole('button', { name: /New question/i }))
     await waitFor(() => { expect(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')?.disabled).toBe(false) })
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-recording="true"]')!)
@@ -673,6 +678,62 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     expect(screen.getByText('What about redirect port?')).toBeTruthy()
     expect((screen.getByRole('button', { name: /Waiting for answer/i }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByRole('button', { name: /^Drop$/i })).toBeTruthy()
+  })
+
+  it('stops read-aloud for pages that leave the deck when a decision resolves or a follow-up is dropped', async () => {
+    const t = makeT()
+    const stopItem = vi.fn()
+    const stopEntry = vi.fn()
+    const actions = makeActions({
+      readAloud: {
+        client: createSnapshotStore(undefined),
+        stopItem,
+        stopEntry,
+      },
+    })
+    const items: ItemRecord[] = [decisionItem(), qaItem()]
+    const bodiesStore = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items },
+    })
+    const view = () => (
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={vi.fn()}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodiesStore.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />
+    )
+    const { rerender } = render(view())
+    bodiesStore.set({
+      status: 'ready',
+      view: {
+        thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } },
+        items: [
+          decisionItem({ state: 'answered' }),
+          qaItem({
+            entries: [
+              items[1]!.kind === 'qa' ? items[1]!.entries[0]! : qaItem().entries[0]!,
+              {
+                ...qaItem().entries[1]!,
+                dropped: { at: AT, by: 'user' },
+              },
+            ],
+          }),
+        ],
+      },
+    })
+    rerender(view())
+    await waitFor(() => { expect(stopItem).toHaveBeenCalledWith(SID, items[0]!.id, [1, 2]) })
+    expect(stopEntry).toHaveBeenCalledWith(SID, items[0]!.id, 1)
+    expect(stopEntry).toHaveBeenCalledWith(SID, items[1]!.id, 1)
   })
 
   it('renders DecisionsPage 4-tab header, switches to Global On the Go with big Decisions/Q&A toggle, and renders Quiet tab', async () => {

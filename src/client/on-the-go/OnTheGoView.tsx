@@ -47,6 +47,7 @@ export function OnTheGoView(props: OnTheGoViewProps): ReactElement {
           <div className={css.emptyState} role="status" aria-label={t('otg.loading')}><StateDot state="ongoing" /></div>
         ) : (
           <OnTheGoDeck
+            key={sessionId}
             pages={pages}
             from="view"
             requests={requests}

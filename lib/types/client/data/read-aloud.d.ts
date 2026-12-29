@@ -2,7 +2,8 @@
 import type { Context } from '@deepseek-ai/cordis';
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { DecisionItemId } from '../../host/types.ts';
+import type { DecisionItemId, ItemRecord } from '../../host/types.ts';
+import type { CatalogSource } from '../contract.ts';
 /** Source name registered by the Host on `ctx.readAloud`. */
 export declare const READ_ALOUD_SOURCE = "decisions";
 /** Playback status reported by `dsh-read-aloud`. */
@@ -37,4 +38,19 @@ export declare function decisionOptionReadAloudKey(itemId: DecisionItemId, lette
  * @returns reactive support whose `client` snapshot is `undefined` while read-aloud is absent.
  */
 export declare function createReadAloudSupport(ctx: Context): ReadAloudSupport;
+/**
+ * Stop playback for any decision or Q&A family that leaves the open/live catalog state.
+ * @param catalog - shared catalog source over `decisions/follow`.
+ * @param readAloud - read-aloud support handle.
+ * @returns unsubscribe function.
+ */
+export declare function watchCatalogReadAloud(catalog: CatalogSource, readAloud: ReadAloudSupport): () => void;
+/**
+ * Stop playback for items or entries that ceased to be live between two snapshots of a thread's bodies.
+ * @param sessionId - owning thread id.
+ * @param previous - item bodies before the update.
+ * @param next - item bodies after the update.
+ * @param readAloud - read-aloud support handle.
+ */
+export declare function stopRemovedItemAudio(sessionId: SessionId, previous: readonly ItemRecord[], next: readonly ItemRecord[], readAloud: ReadAloudSupport): void;
 //# sourceMappingURL=read-aloud.d.ts.map

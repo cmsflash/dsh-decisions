@@ -102,6 +102,21 @@
   color: var(--dsw-alias-label-secondary);
 }
 
+.errorBanner {
+  flex: none;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 6px 12px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2);
+  border: 0.5px solid color-mix(in srgb, #dc2626 42%, transparent);
+  font-size: 12px;
+  text-align: center;
+  color: #dc2626;
+}
+
 .swipeViewport {
   position: relative;
   flex: 1 1 0;
@@ -778,52 +793,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-/* Floating toast so feedback never pushes the page or triggers scroll */
-.toastBar {
-  position: absolute;
-  left: 50%;
-  bottom: 28px;
-  transform: translateX(-50%);
-  z-index: 25;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: min(calc(100% - 16px), 440px);
-  padding: 8px 12px;
-  box-sizing: border-box;
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-2);
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-  font-size: 13px;
-}
-
-.toastBarError {
-  border-color: color-mix(in srgb, #dc2626 42%, transparent);
-  color: #dc2626;
-}
-
-.toastText {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.toastUndo {
-  flex: none;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 10px;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
 .emptyState {
   display: flex;
   align-items: center;
@@ -1076,8 +1045,7 @@
   .modeBtn,
   .dropBtn,
   .peekBtn,
-  .threadJump,
-  .toastUndo {
+  .threadJump {
     min-height: 44px;
   }
 }

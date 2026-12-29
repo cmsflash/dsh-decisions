@@ -174,11 +174,6 @@ declare const en: {
     'otg.separateQuestion': string;
     'otg.pageOf': string;
     'otg.openThread': string;
-    'otg.undo': string;
-    'otg.answered': string;
-    'otg.sentFollowUp': string;
-    'otg.sentChat': string;
-    'otg.sentQuestion': string;
     'otg.sendFailed': string;
     'otg.archived': string;
     'otg.kind.decision': string;
@@ -188,8 +183,6 @@ declare const en: {
     'otg.urgent': string;
     'otg.drop': string;
     'otg.dropAnswer': string;
-    'otg.dropped': string;
-    'otg.droppedAnswer': string;
     'otg.dropFailed': string;
     'otg.followUpCount': string;
     'otg.optionPlaying': string;

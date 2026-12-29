@@ -15,6 +15,7 @@ import { createBridge, type DecisionsBridge } from './bridge.ts'
 import { createActions } from './data/actions.ts'
 import { createCatalogSource } from './data/catalog.ts'
 import { createArchiveSource } from './data/archive.ts'
+import { watchCatalogReadAloud } from './data/read-aloud.ts'
 import { createThreadBodies } from './data/threads.ts'
 import { mountDecisionsArea } from './decisions/mount.ts'
 import { createViewExtensions } from './extensions.ts'
@@ -54,6 +55,7 @@ function registerUi(ctx: Context): void {
   const catalog = createCatalogSource(ctx)
   const archives = createArchiveSource(ctx, catalog)
   const actions = createActions(ctx, archives)
+  ctx.effect(() => watchCatalogReadAloud(catalog, actions.readAloud!), 'decisions: read-aloud catalog lifecycle')
   const deps: AreaDeps = {
     catalog,
     archives,
