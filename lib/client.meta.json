@@ -1785,7 +1785,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 12018,
+      "bytes": 12197,
       "imports": [
         {
           "path": "react",
@@ -2360,7 +2360,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 221175
+      "bytes": 221260
     },
     "lib/client.js": {
       "imports": [
@@ -3018,7 +3018,7 @@
           "bytesInOutput": 673
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 11314
+          "bytesInOutput": 11495
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 13369
@@ -3084,7 +3084,7 @@
           "bytesInOutput": 1348
         }
       },
-      "bytes": 440810
+      "bytes": 440991
     }
   }
 }

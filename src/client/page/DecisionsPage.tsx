@@ -97,8 +97,10 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
     refresh: props.refresh, openItem: props.openItem, openFile: props.openFile, openExternalLink: props.openExternalLink, t,
     focusArchive: archiveFocus.focusArchive,
   }
+  const hasDecisionArchives = props.useArchive?.('decision', hasArchivedItems) ?? false
+  const hasQaArchives = props.useArchive?.('qa', hasArchivedItems) ?? false
   const archiveFor = (kind: ArchiveKind): ReactElement | null => {
-    const hasArchives = props.useArchive?.(kind, hasArchivedItems)
+    const hasArchives = kind === 'decision' ? hasDecisionArchives : hasQaArchives
     if (!hasArchives) return null
     return <div className={css.summaryRow}><ArchivedItems scope={{ kind }} useArchive={selector => props.useArchive(kind, selector)}
       open={() => { props.openArchive(kind) }} close={() => { props.closeArchive(kind) }} more={() => { props.moreArchive(kind) }}
