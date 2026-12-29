@@ -198,6 +198,7 @@ declare const en: {
     'otg.globalQa': string;
     'otg.resolved': string;
     'otg.resolvedOption': string;
+    'otg.archivedConfirm': string;
 } & {
     'dictate.start': string;
     'dictate.stop': string;

@@ -61,29 +61,36 @@ type SwipeState =
   | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1 }
   | { readonly phase: 'animating'; readonly offsetPx: number; readonly targetDelta: -1 | 0 | 1; readonly neighbor: -1 | 0 | 1 }
 
-type ResolutionPhase = 'submitting' | 'confirming' | 'sliding'
+type DismissalPhase = 'submitting' | 'confirming' | 'sliding'
+type DismissalKind = 'resolve' | 'archive'
 
-interface ResolvedVisual {
-  readonly phase: ResolutionPhase
-  readonly letter: string | undefined
+interface DismissalVisual {
+  readonly kind: DismissalKind
+  readonly phase: DismissalPhase
+  readonly letter?: string | undefined
 }
 
-type ResolutionState =
-  | {
-    readonly phase: 'submitting' | 'confirming'
-    readonly page: Extract<OnTheGoPage, { kind: 'decision' }>
-    readonly letter: string | undefined
-    readonly fromIndex: number
-  }
-  | {
+interface DismissalBase {
+  readonly kind: DismissalKind
+  readonly page: OnTheGoPage
+  readonly letter?: string | undefined
+  readonly fromIndex: number
+}
+
+type DismissalState =
+  | (DismissalBase & { readonly phase: 'submitting' | 'confirming' })
+  | (DismissalBase & {
     readonly phase: 'sliding'
-    readonly page: Extract<OnTheGoPage, { kind: 'decision' }>
-    readonly letter: string | undefined
-    readonly fromIndex: number
     readonly nextPage: OnTheGoPage | undefined
     readonly nextIndex: number
     readonly offsetPx: number
-  }
+  })
+
+function remainingAfterDismiss(pages: readonly OnTheGoPage[], dismissed: DismissalBase): readonly OnTheGoPage[] {
+  return dismissed.kind === 'resolve'
+    ? pages.filter(item => item.item.id !== dismissed.page.item.id)
+    : pages.filter(item => item.key !== dismissed.page.key)
+}
 
 interface ActiveGesture {
   readonly pointerId: number
@@ -243,7 +250,7 @@ function PlayControl({
 function OnTheGoSlide({
   page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
   threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer,
-  dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop, resolved,
+  dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop, dismissal,
 }: {
   readonly page: OnTheGoPage
   readonly preview: boolean
@@ -264,7 +271,7 @@ function OnTheGoSlide({
   readonly onStopDictation: () => void
   readonly onCancelDictation: () => void
   readonly onDrop?: (() => void) | undefined
-  readonly resolved?: ResolvedVisual | undefined
+  readonly dismissal?: DismissalVisual | undefined
 }): ReactElement {
   const playbackStore = readAloudClient?.state(page.sessionId)
   const playbackView = useSyncExternalStore(
@@ -290,9 +297,10 @@ function OnTheGoSlide({
   const isRecording = activeDictation !== null
   const recordingKind = activeDictation?.target.kind ?? null
   const recordingBusy = activeDictation !== null && (activeDictation.phase === 'transcribing' || activeDictation.phase === 'sending')
-  const isConfirming = !preview && resolved !== undefined && (resolved.phase === 'confirming' || resolved.phase === 'sliding')
-  const isSubmitting = !preview && resolved?.phase === 'submitting'
-  const isResolving = isSubmitting || isConfirming
+  const isConfirming = !preview && dismissal !== undefined && (dismissal.phase === 'confirming' || dismissal.phase === 'sliding')
+  const isSubmitting = !preview && dismissal?.phase === 'submitting'
+  const isDismissing = isSubmitting || isConfirming
+  const isArchiveConfirming = isConfirming && dismissal.kind === 'archive'
 
   const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
     if (preview || isRecording || readAloudClient === undefined) return
@@ -330,12 +338,13 @@ function OnTheGoSlide({
   const dropControl = canDrop ? (
     <button
       type="button"
-      className={css.dropBtn}
+      className={isArchiveConfirming ? `${css.dropBtn} ${css.dropBtnConfirmed}` : css.dropBtn}
       disabled={interactiveDisabled}
       tabIndex={preview ? -1 : undefined}
       aria-label={dropLabel}
       title={dropLabel}
       data-otg-action={preview ? undefined : 'drop'}
+      data-otg-action-confirmed={isArchiveConfirming ? 'true' : undefined}
       onClick={onDrop}
     >
       <span className={css.dropIcon}><ArchiveIcon /></span>
@@ -537,7 +546,7 @@ function OnTheGoSlide({
               {page.item.options.map((option) => {
                 const isRec = page.item.recommendation.option.toUpperCase() === option.letter
                 const isSpeaking = speakingOption === option.letter
-                const isChosen = isResolving && resolved!.letter === option.letter
+                const isChosen = isDismissing && dismissal!.letter === option.letter
                 const isResolvedTile = isConfirming && isChosen
                 const isSubmittingTile = isSubmitting && isChosen
                 const isMutedTile = isConfirming && !isChosen
@@ -598,7 +607,7 @@ function OnTheGoSlide({
                 </button>
               ) : (
                 (() => {
-                  const isCustomChosen = isResolving && resolved!.letter === undefined
+                  const isCustomChosen = isDismissing && dismissal!.letter === undefined
                   const isCustomResolved = isConfirming && isCustomChosen
                   const isCustomMuted = isConfirming && !isCustomChosen
                   const customClasses = [
@@ -673,9 +682,11 @@ function OnTheGoSlide({
             <div className={css.resolvedPill}>
               <span className={css.resolvedIcon}><CheckIcon /></span>
               <span className={css.resolvedText}>
-                {resolved!.letter !== undefined
-                  ? t('otg.resolvedOption', { letter: resolved!.letter })
-                  : t('otg.resolved')}
+                {dismissal!.kind === 'archive'
+                  ? t('otg.archivedConfirm')
+                  : dismissal!.letter !== undefined
+                    ? t('otg.resolvedOption', { letter: dismissal!.letter })
+                    : t('otg.resolved')}
               </span>
             </div>
           </div>
@@ -704,14 +715,14 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [error, setError] = useState<string | null>(null)
   const [dictation, setDictationState] = useState<InlineDictation | null>(null)
   const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
-  const [resolving, setResolvingState] = useState<ResolutionState | null>(null)
+  const [dismissal, setDismissalState] = useState<DismissalState | null>(null)
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const pagesRef = useRef<readonly OnTheGoPage[]>(pages)
   pagesRef.current = pages
   const gestureRef = useRef<ActiveGesture | null>(null)
   const swipeRef = useRef<SwipeState>(swipe)
-  const resolvingRef = useRef<ResolutionState | null>(resolving)
+  const dismissalRef = useRef<DismissalState | null>(dismissal)
   const suppressClickKeyRef = useRef<string | null>(null)
   const suppressTimerRef = useRef<number | undefined>(undefined)
   const snapTimerRef = useRef<number | null>(null)
@@ -729,9 +740,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     setSwipeState(next)
   }
 
-  const setResolving = (next: ResolutionState | null): void => {
-    resolvingRef.current = next
-    setResolvingState(next)
+  const setDismissal = (next: DismissalState | null): void => {
+    dismissalRef.current = next
+    setDismissalState(next)
   }
 
   const setDictation = (next: InlineDictation | null | ((prev: InlineDictation | null) => InlineDictation | null)): void => {
@@ -812,7 +823,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     }
   }, [pages.length])
 
-  const activePage = resolving !== null ? resolving.page : pages[clamped]
+  const activePage = dismissal !== null ? dismissal.page : pages[clamped]
 
   useEffect(() => {
     setError(null)
@@ -836,31 +847,31 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     setSwipe({ phase: 'idle' })
   }
 
-  const finishResolution = (nextIndex: number): void => {
+  const finishDismissal = (nextIndex: number): void => {
     clearTimers()
     setPeekKey(null)
-    setResolving(null)
+    setDismissal(null)
     setIndex(nextIndex)
   }
 
-  const beginResolutionSlide = (current: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }>): void => {
-    const remaining = pagesRef.current.filter(item => item.item.id !== current.page.item.id)
+  const beginDismissalSlide = (current: Extract<DismissalState, { phase: 'submitting' | 'confirming' }>): void => {
+    const remaining = remainingAfterDismiss(pagesRef.current, current)
     const nextIndex = Math.max(0, Math.min(current.fromIndex, remaining.length - 1))
     const nextPage = remaining[nextIndex]
     const width = viewportRef.current!.getBoundingClientRect().width
     const travel = width + SWIPE_GAP_PX
-    const sliding: Extract<ResolutionState, { phase: 'sliding' }> = {
+    const sliding: Extract<DismissalState, { phase: 'sliding' }> = {
       ...current,
       phase: 'sliding',
       nextPage,
       nextIndex,
       offsetPx: 0,
     }
-    setResolving(sliding)
+    setDismissal(sliding)
     rafRef.current = window.requestAnimationFrame(() => {
       rafRef.current = null
-      setResolving({ ...sliding, offsetPx: -travel })
-      snapTimerRef.current = window.setTimeout(() => { finishResolution(nextIndex) }, RESOLVE_SLIDE_MS + 60)
+      setDismissal({ ...sliding, offsetPx: -travel })
+      snapTimerRef.current = window.setTimeout(() => { finishDismissal(nextIndex) }, RESOLVE_SLIDE_MS + 60)
     })
   }
 
@@ -887,53 +898,66 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const clientTimeZone = browserTimeZone()
   const showPeek = peekKey === activePage.key
-  const disabledActions = archived || busy || resolving !== null
+  const disabledActions = archived || busy || dismissal !== null
 
-  const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
-    const decision = activePage as Extract<OnTheGoPage, { kind: 'decision' }>
+  const runDismissal = async (
+    base: DismissalBase,
+    request: () => Promise<boolean>,
+    failureMessage: string,
+  ): Promise<boolean> => {
     setError(null)
-    readAloudSupport?.stopItem(decision.sessionId, decision.item.id, decision.item.followUps.map(entry => entry.index))
     setBusy(true)
-    const pending: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }> = {
+    const pending: Extract<DismissalState, { phase: 'submitting' | 'confirming' }> = {
+      ...base,
       phase: 'submitting',
-      page: decision,
-      letter,
-      fromIndex: clamped,
     }
-    setResolving(pending)
+    setDismissal(pending)
     try {
-      const result = await requests.answer({
-        itemId: decision.item.id,
-        revision: decision.item.revision,
-        ...letter === undefined ? {} : { option: letter },
-        ...text === undefined ? {} : { text },
-        from,
-        clientTimeZone,
-      })
-      if (!result.ok || result.value.outcome !== 'recorded') {
-        setResolving(null)
-        setError(t('otg.sendFailed'))
+      const ok = await request()
+      if (!ok) {
+        setDismissal(null)
+        setError(failureMessage)
         return false
       }
       const width = viewportRef.current!.getBoundingClientRect().width
       if (width <= 0 || prefersReducedMotion()) {
-        const remaining = pagesRef.current.filter(item => item.item.id !== decision.item.id)
-        finishResolution(Math.max(0, Math.min(clamped, remaining.length - 1)))
+        const remaining = remainingAfterDismiss(pagesRef.current, pending)
+        finishDismissal(Math.max(0, Math.min(pending.fromIndex, remaining.length - 1)))
         return true
       }
-      const confirming: Extract<ResolutionState, { phase: 'submitting' | 'confirming' }> = {
+      const confirming: Extract<DismissalState, { phase: 'submitting' | 'confirming' }> = {
         ...pending,
         phase: 'confirming',
       }
-      setResolving(confirming)
+      setDismissal(confirming)
       resolveTimerRef.current = window.setTimeout(() => {
         resolveTimerRef.current = null
-        beginResolutionSlide(confirming)
+        beginDismissalSlide(confirming)
       }, RESOLVE_CONFIRM_MS)
       return true
     } finally {
       setBusy(false)
     }
+  }
+
+  const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
+    const decision = activePage as Extract<OnTheGoPage, { kind: 'decision' }>
+    readAloudSupport?.stopItem(decision.sessionId, decision.item.id, decision.item.followUps.map(entry => entry.index))
+    return await runDismissal(
+      { kind: 'resolve', page: decision, letter, fromIndex: clamped },
+      async () => {
+        const result = await requests.answer({
+          itemId: decision.item.id,
+          revision: decision.item.revision,
+          ...letter === undefined ? {} : { option: letter },
+          ...text === undefined ? {} : { text },
+          from,
+          clientTimeZone,
+        })
+        return result.ok && result.value.outcome === 'recorded'
+      },
+      t('otg.sendFailed'),
+    )
   }
 
   const submitDictation = async (active: DictationTarget, text: string): Promise<boolean> => {
@@ -1025,28 +1049,25 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const dropCurrent = async (): Promise<void> => {
     const target = activePage as Exclude<OnTheGoPage, { kind: 'decision' }>
-    setError(null)
     readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
-    setBusy(true)
-    try {
-      const isRootAnswer = target.kind === 'qa-root'
-      const result = await requests.drop!(
-        isRootAnswer
-          ? { itemId: target.item.id, entryIndex: 0, answerOnly: true }
-          : { itemId: target.item.id, entryIndex: target.entry.index },
-      )
-      if (!result.ok) {
-        setError(t('otg.dropFailed'))
-        return
-      }
-    } finally {
-      setBusy(false)
-    }
+    const isRootAnswer = target.kind === 'qa-root'
+    await runDismissal(
+      { kind: 'archive', page: target, fromIndex: clamped },
+      async () => {
+        const result = await requests.drop!(
+          isRootAnswer
+            ? { itemId: target.item.id, entryIndex: 0, answerOnly: true }
+            : { itemId: target.item.id, entryIndex: target.entry.index },
+        )
+        return result.ok
+      },
+      t('otg.dropFailed'),
+    )
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     suppressClickKeyRef.current = null
-    if (pages.length < 2 || showPeek || dictation !== null || resolving !== null) return
+    if (pages.length < 2 || showPeek || dictation !== null || dismissal !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
       finishAnimation(swipeRef.current.targetDelta, clamped)
@@ -1117,7 +1138,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-    if (showPeek || dictation !== null || resolving !== null || pages.length < 2) return
+    if (showPeek || dictation !== null || dismissal !== null || pages.length < 2) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     const delta: -1 | 1 = event.key === 'ArrowRight' ? 1 : -1
     if ((delta === -1 && clamped === 0) || (delta === 1 && clamped >= pages.length - 1)) return
@@ -1137,27 +1158,27 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const onTrackTransitionEnd = (event: TransitionEvent<HTMLDivElement>): void => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
-    if (resolvingRef.current?.phase === 'sliding') {
-      finishResolution(resolvingRef.current.nextIndex)
+    if (dismissalRef.current?.phase === 'sliding') {
+      finishDismissal(dismissalRef.current.nextIndex)
       return
     }
     if (swipeRef.current.phase === 'animating') finishAnimation(swipeRef.current.targetDelta, clamped)
   }
 
-  const isResolveSliding = resolving?.phase === 'sliding'
-  const isResolveAnimating = isResolveSliding && resolving.offsetPx !== 0
-  const offsetPx = isResolveSliding ? resolving.offsetPx : swipe.phase === 'idle' ? 0 : swipe.offsetPx
-  const neighborDelta = isResolveSliding ? 1 : swipe.phase === 'idle' ? 0 : swipe.neighbor
-  const neighborPage = isResolveSliding
-    ? resolving.nextPage
+  const isDismissSliding = dismissal?.phase === 'sliding'
+  const isDismissAnimating = isDismissSliding && dismissal.offsetPx !== 0
+  const offsetPx = isDismissSliding ? dismissal.offsetPx : swipe.phase === 'idle' ? 0 : swipe.offsetPx
+  const neighborDelta = isDismissSliding ? 1 : swipe.phase === 'idle' ? 0 : swipe.neighbor
+  const neighborPage = isDismissSliding
+    ? dismissal.nextPage
     : neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
-  const showNextEmpty = isResolveSliding && resolving.nextPage === undefined
-  const trackClass = isResolveAnimating
+  const showNextEmpty = isDismissSliding && dismissal.nextPage === undefined
+  const trackClass = isDismissAnimating
     ? `${css.swipeTrack} ${css.swipeTrackResolving}`
     : swipe.phase === 'animating'
       ? `${css.swipeTrack} ${css.swipeTrackAnimating}`
       : css.swipeTrack
-  const activeSlideClass = isResolveAnimating
+  const activeSlideClass = isDismissAnimating
     ? `${css.swipeSlide} ${css.swipeSlideExiting}`
     : css.swipeSlide
   const togglePeek = (): void => { setPeekKey(showPeek ? null : activePage.key) }
@@ -1171,7 +1192,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       data-on-the-go-deck=""
       data-otg-kind={activePage.kind}
       data-otg-swiping={swipe.phase !== 'idle' ? 'true' : undefined}
-      data-otg-resolving={resolving?.phase}
+      data-otg-resolving={dismissal?.phase}
+      data-otg-dismiss-kind={dismissal?.kind}
       tabIndex={0}
       onKeyDown={onKeyDown}
     >
@@ -1215,7 +1237,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               onStopDictation={handleStopDictation}
               onCancelDictation={cancelDictation}
               onDrop={handleDrop}
-              resolved={resolving === null ? undefined : { phase: resolving.phase, letter: resolving.letter }}
+              dismissal={dismissal === null ? undefined : { kind: dismissal.kind, phase: dismissal.phase, letter: dismissal.letter }}
             />
           </div>
 

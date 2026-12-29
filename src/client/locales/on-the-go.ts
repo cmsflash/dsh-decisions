@@ -50,6 +50,7 @@ export const en = {
   'otg.globalQa': 'Q&A',
   'otg.resolved': 'Resolved',
   'otg.resolvedOption': 'Resolved · {letter}',
+  'otg.archivedConfirm': 'Archived',
 }
 
 /** Keys shared by every dictionary of the area. */
@@ -105,6 +106,7 @@ export const zh: Record<OnTheGoKey, string> = {
   'otg.globalQa': '问答',
   'otg.resolved': '已决策',
   'otg.resolvedOption': '已决策 · {letter}',
+  'otg.archivedConfirm': '已归档',
 }
 
 /** Other shipped locales fall back to English strings for On the Go until translated. */

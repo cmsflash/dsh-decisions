@@ -486,6 +486,18 @@
   cursor: default;
 }
 
+.dropBtnConfirmed {
+  border-color: #16a34a;
+  background: color-mix(in srgb, #16a34a 14%, var(--dsw-alias-bg-layer-2));
+  color: #16a34a;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 22%, transparent);
+  animation: otgTileConfirm 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dropBtnConfirmed:disabled {
+  opacity: 1;
+}
+
 .dropIcon {
   width: clamp(20px, min(7cqw, 5cqh), 30px);
   height: clamp(20px, min(7cqw, 5cqh), 30px);
@@ -711,6 +723,12 @@
 
 .slideInner[data-otg-slide-resolved='true'] .voiceRow {
   opacity: 0.42;
+  transition: opacity 200ms ease;
+}
+
+.slideInner[data-otg-slide-resolved='true'] .playOrb,
+.slideInner[data-otg-slide-resolved='true'] .orbLabel {
+  opacity: 0.35;
   transition: opacity 200ms ease;
 }
 
@@ -1293,6 +1311,7 @@
   .spinner,
   .letterTileSpeaking,
   .letterTileResolved,
+  .dropBtnConfirmed,
   .resolvedCheckBadge,
   .resolvedCheckBadge polyline,
   .resolvedPill,

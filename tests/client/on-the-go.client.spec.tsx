@@ -1626,4 +1626,81 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       vi.useRealTimers()
     }
   })
+
+  it('animates OTG archival via the shared dismissal path across follow-ups, Q&A root answers, empty state, failure, and reduced motion', async () => {
+    vi.useFakeTimers()
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb)
+      return rafCallbacks.length
+    })
+    const origMatchMedia = window.matchMedia
+    try {
+      // 1. Archive a Q&A root answer (Q1) while Q1.1 exists -> only Q1 leaves and Q1.1 swipes in
+      const q1 = qaItem()
+      const q1ArchivedRoot = qaItem({
+        entries: [{ ...q1.entries[0]!, archivedAt: AT }, q1.entries[1]!],
+      })
+      const view = renderLiveView([q1], makeActions())
+      mockViewportWidth(390)
+
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
+      view.updateItems([q1ArchivedRoot])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('confirming')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-dismiss-kind')).toBe('archive')
+      expect(document.querySelector('[data-otg-action="drop"]')?.getAttribute('data-otg-action-confirmed')).toBe('true')
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Archived')
+      expect(screen.queryByRole('status')).toBeNull()
+
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBe('sliding')
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('What about redirect port?')
+      act(() => { rafCallbacks.shift()!(16) })
+      const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
+      expect(track.style.transform).toBe('translate3d(-406px, 0, 0)')
+      fireTransformTransitionEnd(track)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-followup')
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+
+      // 2. Archive final Q&A follow-up (Q1.1) -> swipes in empty state cleanly
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
+      view.updateItems([])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-otg-resolved-banner]')?.textContent).toBe('Archived')
+      act(() => { vi.advanceTimersByTime(RESOLVE_CONFIRM_MS) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Nothing open in On the Go')
+      act(() => { rafCallbacks.shift()!(16) })
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+      view.unmount()
+
+      // 3. Failed archive RPC clears dismissal and surfaces error without leaving the card
+      const failDrop = makeActions({
+        drop: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'fail' } as never })),
+      })
+      const viewFail = renderLiveView([q1], failDrop)
+      mockViewportWidth(390)
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+      expect(screen.getByRole('alert').textContent).toContain('Could not drop')
+      viewFail.unmount()
+
+      // 4. Reduced motion skips archive hold & slide
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: true }), configurable: true })
+      const viewReduced = renderLiveView([q1], makeActions())
+      mockViewportWidth(390)
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="drop"]')!)
+      viewReduced.updateItems([q1ArchivedRoot])
+      await act(async () => { await Promise.resolve() })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-resolving')).toBeNull()
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-followup')
+      viewReduced.unmount()
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
+      rafSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
 })

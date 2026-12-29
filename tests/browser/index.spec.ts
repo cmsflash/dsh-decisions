@@ -2384,6 +2384,49 @@ describe('Decisions browser suite', () => {
     expect(log2.some(entry => entry.phase === 'confirming' && entry.banner?.includes('Resolved · B'))).toBe(true)
     expect(log2.some(entry => entry.phase === 'sliding' && entry.nextKind === 'qa-root' && entry.nextText?.includes('How fast is the swipe-in?'))).toBe(true)
   }, 90_000)
+
+  it('animates On the Go archival with confirmation beat and next-item swipe-in', async () => {
+    await seeded({
+      questions: [
+        importedQuestion(1, 'First answered question?', 'Yes, archive this root answer.'),
+        importedQuestion(2, 'Second live question?', 'Next item in the queue.'),
+      ],
+    })
+    const page = fixture.page
+    await page.getByRole('tab', { name: 'On the Go' }).click()
+    await expect.poll(() => page.locator('[data-otg-summary]').textContent()).toContain('First answered question?')
+
+    await page.evaluate(() => {
+      const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+      const log: { phase: string | null; kind: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[] = []
+      const record = () => {
+        const nextSlide = deck.querySelector('[data-otg-slide="next"] [data-otg-slide-kind]')
+        log.push({
+          phase: deck.getAttribute('data-otg-resolving'),
+          kind: deck.getAttribute('data-otg-dismiss-kind'),
+          banner: deck.querySelector('[data-otg-resolved-banner]')?.textContent ?? null,
+          nextKind: nextSlide?.getAttribute('data-otg-slide-kind') ?? null,
+          nextText: nextSlide?.textContent ?? null,
+        })
+      }
+      const obs = new MutationObserver(record)
+      obs.observe(deck, { attributes: true, attributeFilter: ['data-otg-resolving', 'data-otg-dismiss-kind'], childList: true, subtree: true })
+      ;(window as unknown as { __otgArchiveLog: typeof log; __otgArchiveObs: MutationObserver }).__otgArchiveLog = log
+      ;(window as unknown as { __otgArchiveObs: MutationObserver }).__otgArchiveObs = obs
+    })
+
+    await page.locator('[data-otg-action="drop"]').click()
+    await expect.poll(() => page.locator('[data-otg-summary]').textContent()).toContain('Second live question?')
+    await expect.poll(() => page.locator('[data-on-the-go-deck]').getAttribute('data-otg-resolving')).toBeNull()
+
+    const log = await page.evaluate(() => {
+      const w = window as unknown as { __otgArchiveLog: { phase: string | null; kind: string | null; banner: string | null; nextKind: string | null; nextText: string | null }[]; __otgArchiveObs: MutationObserver }
+      w.__otgArchiveObs.disconnect()
+      return [...w.__otgArchiveLog]
+    })
+    expect(log.some(entry => entry.phase === 'confirming' && entry.kind === 'archive' && entry.banner === 'Archived')).toBe(true)
+    expect(log.some(entry => entry.phase === 'sliding' && entry.kind === 'archive' && entry.nextKind === 'qa-root' && entry.nextText?.includes('Second live question?'))).toBe(true)
+  }, 90_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {
