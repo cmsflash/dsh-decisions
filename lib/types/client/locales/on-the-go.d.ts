@@ -37,6 +37,9 @@ export declare const en: {
     'otg.dropFailed': string;
     'otg.followUpCount': string;
     'otg.optionPlaying': string;
+    'otg.optionPause': string;
+    'otg.optionResume': string;
+    'otg.optionLoading': string;
     'otg.dictate.tapToSend': string;
     'otg.dictate.transcribing': string;
     'otg.dictate.cancel': string;

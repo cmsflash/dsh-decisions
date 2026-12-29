@@ -106,21 +106,30 @@ const GET_IDLE_PLAYBACK = () => IDLE_PLAYBACK
 const GET_NO_CLIENT = () => undefined
 const MAX_VELOCITY_SAMPLES = 8
 const LONG_PRESS_MS = 420
+const LONG_PRESS_CLICK_SUPPRESS_MS = 400
 const METER_INTERVAL_MS = 65
 
-function speakingOptionOf(
+type OptionAudioStatus = 'loading' | 'playing' | 'paused'
+
+interface OptionAudioState {
+  readonly letter: string
+  readonly status: OptionAudioStatus
+  readonly source: 'option' | 'core'
+}
+
+function optionAudioStateOf(
   client: ReadAloudClientLink | undefined,
   view: ReadAloudPlaybackView,
   itemId: DecisionItemId,
-): string | null {
-  if (client === undefined || (view.status !== 'playing' && view.status !== 'loading')) return null
-  const coreKey = client.sourceKey(READ_ALOUD_SOURCE, decisionReadAloudKey(itemId))
-  if (view.activeMessageId === coreKey && view.partLabel !== undefined && view.partLabel.startsWith('option:')) {
-    return view.partLabel.slice('option:'.length)
-  }
+): OptionAudioState | null {
+  if (client === undefined || (view.status !== 'playing' && view.status !== 'loading' && view.status !== 'paused')) return null
   const optionPrefix = client.sourceKey(READ_ALOUD_SOURCE, `${itemId}:option:`)
   if (view.activeMessageId !== undefined && view.activeMessageId.startsWith(optionPrefix)) {
-    return view.activeMessageId.slice(optionPrefix.length)
+    return { letter: view.activeMessageId.slice(optionPrefix.length), status: view.status, source: 'option' }
+  }
+  const coreKey = client.sourceKey(READ_ALOUD_SOURCE, decisionReadAloudKey(itemId))
+  if (view.activeMessageId === coreKey && view.status !== 'paused' && view.partLabel !== undefined && view.partLabel.startsWith('option:')) {
+    return { letter: view.partLabel.slice('option:'.length), status: view.status, source: 'core' }
   }
   return null
 }
@@ -278,12 +287,19 @@ function OnTheGoSlide({
     playbackStore ? playbackStore.subscribe : NOOP_SUBSCRIBE,
     playbackStore ? playbackStore.getSnapshot : GET_IDLE_PLAYBACK,
   )
-  const speakingOption = page.kind === 'decision' ? speakingOptionOf(readAloudClient, playbackView, page.item.id) : null
+  const optionAudio = page.kind === 'decision' ? optionAudioStateOf(readAloudClient, playbackView, page.item.id) : null
   const followUpCount = page.kind === 'decision' ? page.item.followUps.filter(questionVisible).length : 0
 
   const longPressTimerRef = useRef<number | undefined>(undefined)
   const longPressOriginRef = useRef<{ readonly x: number; readonly y: number } | null>(null)
   const longPressedLetterRef = useRef<string | null>(null)
+  const longPressClearTimerRef = useRef<number | undefined>(undefined)
+
+  const clearLongPressSuppression = (): void => {
+    window.clearTimeout(longPressClearTimerRef.current)
+    longPressClearTimerRef.current = undefined
+    longPressedLetterRef.current = null
+  }
 
   const cancelLongPress = (): void => {
     window.clearTimeout(longPressTimerRef.current)
@@ -291,7 +307,24 @@ function OnTheGoSlide({
     longPressOriginRef.current = null
   }
 
-  useEffect(() => () => { window.clearTimeout(longPressTimerRef.current) }, [])
+  const releaseLongPress = (): void => {
+    cancelLongPress()
+    if (longPressedLetterRef.current === null) return
+    window.clearTimeout(longPressClearTimerRef.current)
+    longPressClearTimerRef.current = window.setTimeout(() => {
+      longPressedLetterRef.current = null
+      longPressClearTimerRef.current = undefined
+    }, LONG_PRESS_CLICK_SUPPRESS_MS)
+  }
+
+  useEffect(() => {
+    cancelLongPress()
+    clearLongPressSuppression()
+    return () => {
+      window.clearTimeout(longPressTimerRef.current)
+      window.clearTimeout(longPressClearTimerRef.current)
+    }
+  }, [page.key])
 
   const activeDictation = !preview && dictation !== null && dictation.pageKey === page.key ? dictation : null
   const isRecording = activeDictation !== null
@@ -303,6 +336,7 @@ function OnTheGoSlide({
   const isArchiveConfirming = isConfirming && dismissal.kind === 'archive'
 
   const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
+    clearLongPressSuppression()
     if (preview || isRecording || readAloudClient === undefined) return
     cancelLongPress()
     longPressOriginRef.current = { x: event.clientX, y: event.clientY }
@@ -310,8 +344,31 @@ function OnTheGoSlide({
       longPressTimerRef.current = undefined
       longPressOriginRef.current = null
       longPressedLetterRef.current = letter
-      readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, decisionOptionReadAloudKey(page.item.id, letter))
+      const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
+      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
+      if (latest !== null && latest.source === 'option' && latest.letter === letter) {
+        readAloudClient.stopSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
+      } else {
+        readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
+      }
     }, LONG_PRESS_MS)
+  }
+
+  const handleOptionClick = (letter: string): void => {
+    if (longPressedLetterRef.current === letter) {
+      clearLongPressSuppression()
+      return
+    }
+    if (readAloudClient !== undefined) {
+      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
+      if (latest !== null && latest.source === 'option' && latest.letter === letter) {
+        const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
+        if (latest.status === 'loading') readAloudClient.stopSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
+        else readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
+        return
+      }
+    }
+    onAnswer(letter)
   }
 
   const moveOptionLongPress = (event: PointerEvent<HTMLButtonElement>): void => {
@@ -545,20 +602,34 @@ function OnTheGoSlide({
             >
               {page.item.options.map((option) => {
                 const isRec = page.item.recommendation.option.toUpperCase() === option.letter
-                const isSpeaking = speakingOption === option.letter
                 const isChosen = isDismissing && dismissal!.letter === option.letter
                 const isResolvedTile = isConfirming && isChosen
                 const isSubmittingTile = isSubmitting && isChosen
                 const isMutedTile = isConfirming && !isChosen
+                const optionState = optionAudio !== null && optionAudio.source === 'option' && optionAudio.letter === option.letter
+                  ? optionAudio.status
+                  : 'idle'
+                const isCoreSpeaking = optionAudio !== null && optionAudio.source === 'core' && optionAudio.letter === option.letter
+                const isSpeaking = optionState === 'playing' || optionState === 'loading' || isCoreSpeaking
+                const isPaused = optionState === 'paused'
+                const isOptionAudio = optionState !== 'idle'
                 const tileClasses = [
                   css.letterTile,
                   isRec ? css.letterTileRec : '',
                   isSpeaking ? css.letterTileSpeaking : '',
+                  isPaused ? css.letterTilePaused : '',
                   isSubmittingTile ? css.letterTileSubmitting : '',
                   isResolvedTile ? css.letterTileResolved : '',
                   isMutedTile ? css.letterTileMuted : '',
                   isRecording ? css.dimmed : '',
                 ].filter(Boolean).join(' ')
+                const optionAriaLabel = optionState === 'playing'
+                  ? t('otg.optionPause', { letter: option.letter })
+                  : optionState === 'paused'
+                    ? t('otg.optionResume', { letter: option.letter })
+                    : optionState === 'loading'
+                      ? t('otg.optionLoading', { letter: option.letter })
+                      : undefined
                 return (
                   <button
                     key={option.letter}
@@ -566,21 +637,20 @@ function OnTheGoSlide({
                     className={tileClasses}
                     disabled={interactiveDisabled}
                     tabIndex={preview ? -1 : undefined}
+                    aria-label={optionAriaLabel}
                     data-otg-option={preview ? undefined : option.letter}
                     data-otg-option-speaking={isSpeaking && !preview ? 'true' : undefined}
                     data-otg-option-resolved={isResolvedTile ? 'true' : undefined}
+                    data-otg-option-audio={isOptionAudio && !preview ? optionState : undefined}
                     onPointerDown={(event) => { startOptionLongPress(option.letter, event) }}
                     onPointerMove={moveOptionLongPress}
-                    onPointerUp={cancelLongPress}
-                    onPointerCancel={cancelLongPress}
+                    onPointerUp={releaseLongPress}
+                    onPointerCancel={releaseLongPress}
                     onContextMenu={(event) => { if (readAloudClient !== undefined) event.preventDefault() }}
-                    onClick={() => {
-                      if (longPressedLetterRef.current === option.letter) {
-                        longPressedLetterRef.current = null
-                        return
-                      }
-                      onAnswer(option.letter)
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') clearLongPressSuppression()
                     }}
+                    onClick={() => { handleOptionClick(option.letter) }}
                   >
                     {isRec && !isResolvedTile && <span className={css.recTag}>{t('otg.recommended')}</span>}
                     {isResolvedTile && <span className={css.resolvedCheckBadge} aria-hidden="true"><CheckIcon /></span>}
@@ -589,7 +659,33 @@ function OnTheGoSlide({
                         <span /><span /><span />
                       </span>
                     )}
-                    <span className={css.bigLetter}>{option.letter}</span>
+                    <span className={css.letterBadge} data-otg-option-glyph={isOptionAudio ? optionState : 'letter'}>
+                      <span
+                        className={isOptionAudio ? `${css.bigLetter} ${css.letterGlyphHidden}` : css.bigLetter}
+                        aria-hidden={isOptionAudio ? 'true' : undefined}
+                      >
+                        {option.letter}
+                      </span>
+                      <span
+                        className={isOptionAudio ? `${css.transportGlyph} ${css.transportGlyphVisible}` : css.transportGlyph}
+                        aria-hidden="true"
+                      >
+                        {isOptionAudio && (
+                          <span
+                            key={optionState}
+                            className={isPaused
+                              ? `${css.transportCircle} ${css.transportCirclePaused}`
+                              : `${css.transportCircle} ${css.transportCirclePlaying}`}
+                          >
+                            {optionState === 'loading'
+                              ? <span className={css.transportSpinner}><IconLoadingOutlineRegular className={css.spinner} /></span>
+                              : optionState === 'playing'
+                                ? <span className={css.transportIcon}><PauseIcon /></span>
+                                : <span className={`${css.transportIcon} ${css.transportIconPlay}`}><PlayIcon /></span>}
+                          </span>
+                        )}
+                      </span>
+                    </span>
                     <span className={css.tileHint}>{shortOptionHint(option.text)}</span>
                   </button>
                 )

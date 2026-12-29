@@ -1399,6 +1399,173 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     const barBtn = document.querySelector<HTMLButtonElement>('[data-otg-play="bar"]')!
     expect(barBtn.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
   })
+
+  it('commits on short tap after long-press playback finishes even when long-press emits no trailing click, and enforces idle/playing/paused option gestures', async () => {
+    const t = makeT()
+    const d1 = decisionItem({ followUps: [] })
+    const optionAKey = `${d1.id}:option:A`
+    const playback = createSnapshotStore<{
+      activeMessageId: string | undefined
+      status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'
+      truncated: boolean
+      partLabel?: string
+    }>({ activeMessageId: undefined, status: 'idle', truncated: false })
+    const toggleSource = vi.fn((_sid: string, source: string, key: string) => {
+      const full = `${source}:${key}`
+      const cur = playback.getSnapshot()
+      if (cur.activeMessageId === full && cur.status === 'playing') {
+        playback.set({ activeMessageId: full, status: 'paused', truncated: false })
+      } else if (cur.activeMessageId === full && cur.status === 'paused') {
+        playback.set({ activeMessageId: full, status: 'playing', truncated: false })
+      } else {
+        playback.set({ activeMessageId: full, status: 'playing', truncated: false })
+      }
+    })
+    const stopSource = vi.fn((_sid: string, source: string, key: string) => {
+      if (playback.getSnapshot().activeMessageId === `${source}:${key}`) {
+        playback.set({ activeMessageId: undefined, status: 'idle', truncated: false })
+      }
+    })
+    const readAloudClient = {
+      state: () => playback,
+      sourceKey: (s: string, k: string) => `${s}:${k}`,
+      toggleSource,
+      stopSource,
+    }
+    const actions = makeActions({
+      readAloud: { client: createSnapshotStore(readAloudClient), stopItem: vi.fn(), stopEntry: vi.fn() },
+    })
+    const bodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [d1] },
+    })
+    render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+
+    const optionA = document.querySelector<HTMLButtonElement>('[data-otg-option="A"]')!
+    const optionB = document.querySelector<HTMLButtonElement>('[data-otg-option="B"]')!
+
+    vi.useFakeTimers()
+    try {
+      // 1. Repro: long-press on A starts playback, mobile browser suppresses trailing click (no click event on pointerUp)
+      fireEvent.pointerDown(optionA, { pointerId: 101, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', optionAKey)
+      expect(optionA.getAttribute('data-otg-option-audio')).toBe('playing')
+      expect(optionA.getAttribute('data-otg-option-speaking')).toBe('true')
+      fireEvent.pointerUp(optionA, { pointerId: 101, pointerType: 'touch', clientX: 40, clientY: 40 })
+
+      // 2. While playing: short tap pauses (does NOT commit)
+      fireEvent.pointerDown(optionA, { pointerId: 102, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.pointerUp(optionA, { pointerId: 102, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionA)
+      expect(playback.getSnapshot().status).toBe('paused')
+      expect(optionA.getAttribute('data-otg-option-audio')).toBe('paused')
+      expect(optionA.getAttribute('data-otg-option-speaking')).toBeNull()
+      expect(actions.answer).not.toHaveBeenCalled()
+
+      // 3. While paused: short tap resumes (does NOT commit)
+      fireEvent.pointerDown(optionA, { pointerId: 103, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.pointerUp(optionA, { pointerId: 103, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionA)
+      expect(playback.getSnapshot().status).toBe('playing')
+      expect(optionA.getAttribute('data-otg-option-audio')).toBe('playing')
+      expect(actions.answer).not.toHaveBeenCalled()
+
+      // 4. While playing: long-press stops playback and returns to idle (trailing click suppressed so it does NOT commit)
+      fireEvent.pointerDown(optionA, { pointerId: 104, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      expect(stopSource).toHaveBeenCalledWith(SID, 'decisions', optionAKey)
+      expect(playback.getSnapshot().status).toBe('idle')
+      expect(optionA.getAttribute('data-otg-option-audio')).toBeNull()
+      fireEvent.pointerUp(optionA, { pointerId: 104, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionA)
+      expect(actions.answer).not.toHaveBeenCalled()
+
+      // 5. While paused: long-press also stops playback and returns to idle (without trailing click)
+      fireEvent.pointerDown(optionA, { pointerId: 105, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      fireEvent.pointerUp(optionA, { pointerId: 105, pointerType: 'touch', clientX: 40, clientY: 40 })
+      // Pause it
+      fireEvent.pointerDown(optionA, { pointerId: 106, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.pointerUp(optionA, { pointerId: 106, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionA)
+      expect(playback.getSnapshot().status).toBe('paused')
+      // Long-press while paused stops back to idle
+      fireEvent.pointerDown(optionA, { pointerId: 107, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      expect(playback.getSnapshot().status).toBe('idle')
+      fireEvent.pointerUp(optionA, { pointerId: 107, pointerType: 'touch', clientX: 40, clientY: 40 })
+
+      // 6. While loading: short tap cancels loading back to idle without committing
+      act(() => { playback.set({ activeMessageId: `decisions:${optionAKey}`, status: 'loading', truncated: false }) })
+      expect(optionA.getAttribute('data-otg-option-audio')).toBe('loading')
+      fireEvent.pointerDown(optionA, { pointerId: 108, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.pointerUp(optionA, { pointerId: 108, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionA)
+      expect(playback.getSnapshot().status).toBe('idle')
+      expect(actions.answer).not.toHaveBeenCalled()
+
+      // 7. Repro core bug: long-press without trailing click, audio plays and ends naturally -> next short tap MUST commit A
+      fireEvent.pointerDown(optionA, { pointerId: 109, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      fireEvent.pointerCancel(optionA, { pointerId: 109, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { playback.set({ activeMessageId: undefined, status: 'idle', truncated: false }) })
+      // Short tap A (even via keyboard after suppression window expires)
+      act(() => { vi.advanceTimersByTime(450) })
+      fireEvent.click(optionA)
+      expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'A' }))
+      await act(async () => { await Promise.resolve() })
+
+      // 8. Also immediate pointer short-tap right after pointerUp with NO delay still commits (because pointerDown clears suppression)
+      ;(actions.answer as ReturnType<typeof vi.fn>).mockClear()
+      fireEvent.pointerDown(optionB, { pointerId: 110, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      fireEvent.pointerUp(optionB, { pointerId: 110, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { playback.set({ activeMessageId: undefined, status: 'idle', truncated: false }) })
+      fireEvent.pointerDown(optionB, { pointerId: 111, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.pointerUp(optionB, { pointerId: 111, pointerType: 'touch', clientX: 40, clientY: 40 })
+      fireEvent.click(optionB)
+      expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'B' }))
+      await act(async () => { await Promise.resolve() })
+
+      // 9. Keyboard Enter/Space clears any lingering long-press suppression immediately too; other keys leave it intact
+      ;(actions.answer as ReturnType<typeof vi.fn>).mockClear()
+      fireEvent.pointerDown(optionA, { pointerId: 112, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { vi.advanceTimersByTime(450) })
+      fireEvent.pointerUp(optionA, { pointerId: 112, pointerType: 'touch', clientX: 40, clientY: 40 })
+      act(() => { playback.set({ activeMessageId: undefined, status: 'idle', truncated: false }) })
+      fireEvent.keyDown(optionA, { key: 'Tab' })
+      fireEvent.keyDown(optionA, { key: ' ' })
+      fireEvent.click(optionA)
+      expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'A' }))
+      await act(async () => { await Promise.resolve() })
+
+      // 10. Core decision playback paused on option:A does not hijack option A's tile morph
+      ;(actions.answer as ReturnType<typeof vi.fn>).mockClear()
+      act(() => { playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'paused', truncated: false, partLabel: 'option:A' }) })
+      expect(optionA.getAttribute('data-otg-option-audio')).toBeNull()
+      expect(optionA.getAttribute('data-otg-option-speaking')).toBeNull()
+      fireEvent.click(optionA)
+      expect(actions.answer).toHaveBeenCalledWith(expect.objectContaining({ option: 'A' }))
+      await act(async () => { await Promise.resolve() })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe('On the Go decision resolution & next-item swipe-in animation', () => {
