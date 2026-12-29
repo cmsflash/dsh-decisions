@@ -149,12 +149,14 @@ export function DictateOverlay(props: DictateOverlayProps): ReactElement {
             autoFocus
             onChange={(event) => { setDraft(event.target.value) }}
           />
-          <button type="button" className={css.dictateStopBtn} disabled={draft.trim() === '' || phase === 'sending'} onClick={() => { void sendDraft() }}>
-            {t('otg.dictate.send')}
-          </button>
-          <button type="button" className={css.pagerBtn} onClick={cancel}>
-            {t('otg.dictate.cancel')}
-          </button>
+          <div className={css.dictateActions}>
+            <button type="button" className={css.dictateStopBtn} disabled={draft.trim() === '' || phase === 'sending'} onClick={() => { void sendDraft() }}>
+              {t('otg.dictate.send')}
+            </button>
+            <button type="button" className={css.dictateCancelLight} onClick={cancel}>
+              {t('otg.dictate.cancel')}
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -200,13 +202,15 @@ export function DictateOverlay(props: DictateOverlayProps): ReactElement {
           )}
           {error !== null && <div className={css.dictateError} role="alert">{error}</div>}
         </div>
-        <button type="button" className={css.dictateStopBtn} disabled={phase !== 'recording'} onClick={() => { void stopAndSend() }}>
-          <span className={css.iconMd}><StopIcon /></span>
-          <span>{busy ? t('otg.dictate.transcribing') : t('otg.dictate.stopAndSend')}</span>
-        </button>
-        <button type="button" className={css.dictateCancelDark} onClick={cancel}>
-          {t('otg.dictate.cancel')}
-        </button>
+        <div className={css.dictateActions}>
+          <button type="button" className={css.dictateStopBtn} disabled={phase !== 'recording'} onClick={() => { void stopAndSend() }}>
+            <span className={css.iconMd}><StopIcon /></span>
+            <span>{busy ? t('otg.dictate.transcribing') : t('otg.dictate.stopAndSend')}</span>
+          </button>
+          <button type="button" className={css.dictateCancelDark} onClick={cancel}>
+            {t('otg.dictate.cancel')}
+          </button>
+        </div>
       </div>
     </div>
   )

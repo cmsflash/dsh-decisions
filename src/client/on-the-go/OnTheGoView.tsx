@@ -42,24 +42,22 @@ export function OnTheGoView(props: OnTheGoViewProps): ReactElement {
 
   return (
     <ReadAloudProvider support={requests.readAloud} t={t}>
-      <section className={css.otgRoot} aria-label={t('view.onTheGo')} data-on-the-go-view="">
-        <div className={css.otgScroll}>
-          {bodies.status === 'loading' && bodies.view === undefined ? (
-            <div className={css.emptyState} role="status" aria-label={t('otg.loading')}><StateDot state="ongoing" /></div>
-          ) : (
-            <OnTheGoDeck
-              pages={pages}
-              from="view"
-              requests={requests}
-              t={t}
-              emptyMessage={t('otg.empty')}
-              archived={archived}
-              openFile={props.openFile === undefined ? undefined : (_id, p, o) => { props.openFile!(p, o) }}
-              openExternalLink={props.openExternalLink}
-              startRecorder={props.startRecorder}
-            />
-          )}
-        </div>
+      <section className={css.otgRoot} aria-label={t('view.onTheGo')} data-on-the-go-view="" data-conversation-composer-overlay="">
+        {bodies.status === 'loading' && bodies.view === undefined ? (
+          <div className={css.emptyState} role="status" aria-label={t('otg.loading')}><StateDot state="ongoing" /></div>
+        ) : (
+          <OnTheGoDeck
+            pages={pages}
+            from="view"
+            requests={requests}
+            t={t}
+            emptyMessage={t('otg.empty')}
+            archived={archived}
+            openFile={props.openFile === undefined ? undefined : (_id, p, o) => { props.openFile!(p, o) }}
+            openExternalLink={props.openExternalLink}
+            startRecorder={props.startRecorder}
+          />
+        )}
       </section>
     </ReadAloudProvider>
   )

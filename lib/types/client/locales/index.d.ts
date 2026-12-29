@@ -172,8 +172,6 @@ declare const en: {
     'otg.dictateChat': string;
     'otg.dictateAgent': string;
     'otg.separateQuestion': string;
-    'otg.prev': string;
-    'otg.next': string;
     'otg.pageOf': string;
     'otg.openThread': string;
     'otg.undo': string;

@@ -63,6 +63,46 @@
   padding: 16px var(--decisions-table-edge) 48px;
 }
 
+.page[data-page-view='on-the-go'] .pageScroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.page[data-page-view='on-the-go'] .pageContent {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: clamp(6px, 1.4vh, 14px) var(--decisions-table-edge) clamp(6px, 1.4vh, 12px);
+}
+
+@media (max-height: 600px) {
+  .page[data-page-view='on-the-go'] .pageHeaderInner {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 6px 12px;
+  }
+
+  :global([data-platform='darwin']) .page[data-page-view='on-the-go'] .pageHeaderInner {
+    padding-top: calc(8px + var(--dsh-frame-top-clearance, 0px));
+  }
+
+  .page[data-page-view='on-the-go'] .pageHeading h1 {
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .page[data-page-view='on-the-go'] .pageHeading p {
+    display: none;
+  }
+}
+
 .pageScroll .summaryRow [data-item-document] {
   --decisions-table-right-inset: 20px;
 }

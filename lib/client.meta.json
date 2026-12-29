@@ -1203,7 +1203,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5484,
+      "bytes": 5386,
       "imports": [],
       "format": "esm"
     },
@@ -1337,7 +1337,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 13398,
+      "bytes": 23328,
       "imports": []
     },
     "src/client/on-the-go/recorder.ts": {
@@ -1346,7 +1346,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/DictateOverlay.tsx": {
-      "bytes": 8008,
+      "bytes": 8168,
       "imports": [
         {
           "path": "react",
@@ -1386,8 +1386,13 @@
       ],
       "format": "esm"
     },
+    "src/client/on-the-go/swipe.ts": {
+      "bytes": 3808,
+      "imports": [],
+      "format": "esm"
+    },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 18239,
+      "bytes": 30843,
       "imports": [
         {
           "path": "react",
@@ -1450,6 +1455,11 @@
           "original": "./on-the-go.module.css"
         },
         {
+          "path": "src/client/on-the-go/swipe.ts",
+          "kind": "import-statement",
+          "original": "./swipe.ts"
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "import-statement",
           "external": true
@@ -1458,7 +1468,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoView.tsx": {
-      "bytes": 3082,
+      "bytes": 3035,
       "imports": [
         {
           "path": "react",
@@ -1520,7 +1530,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 8673,
+      "bytes": 9598,
       "imports": []
     },
     "src/client/page/shared.ts": {
@@ -1785,7 +1795,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 12197,
+      "bytes": 12219,
       "imports": [
         {
           "path": "react",
@@ -2360,7 +2370,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 221260
+      "bytes": 229608
     },
     "lib/client.js": {
       "imports": [
@@ -2970,7 +2980,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 5998
+          "bytesInOutput": 5882
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -2988,7 +2998,7 @@
           "bytesInOutput": 585
         },
         "src/client/on-the-go/OnTheGoView.tsx": {
-          "bytesInOutput": 1955
+          "bytesInOutput": 1889
         },
         "src/host/text-summary.ts": {
           "bytesInOutput": 474
@@ -3000,25 +3010,28 @@
           "bytesInOutput": 3832
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 20068
+          "bytesInOutput": 32366
         },
         "src/client/on-the-go/DictateOverlay.tsx": {
-          "bytesInOutput": 8774
+          "bytesInOutput": 9062
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 4035
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 2660
+          "bytesInOutput": 3536
         },
         "src/client/on-the-go/recorder.ts": {
           "bytesInOutput": 2387
+        },
+        "src/client/on-the-go/swipe.ts": {
+          "bytesInOutput": 1778
         },
         "src/client/on-the-go/mount.ts": {
           "bytesInOutput": 673
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 11495
+          "bytesInOutput": 11519
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 13369
@@ -3084,7 +3097,7 @@
           "bytesInOutput": 1348
         }
       },
-      "bytes": 440991
+      "bytes": 467363
     }
   }
 }

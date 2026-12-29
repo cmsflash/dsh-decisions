@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Client tests for On the Go mode (thread tab, global On the Go toggle, Quiet tab, and 1-tap dictation). */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Context } from '@deepseek-ai/cordis'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
@@ -14,6 +14,9 @@ import { formatElapsed, quietThreads, shortOptionHint, threadOnTheGoPages } from
 import { mountOnTheGoArea } from '../../src/client/on-the-go/mount.ts'
 import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/OnTheGoView.tsx'
 import { startBrowserRecorder, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
+import {
+  classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
+} from '../../src/client/on-the-go/swipe.ts'
 import { DecisionsPage, type DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
 import { QuietThreads } from '../../src/client/page/QuietThreads.tsx'
 import { ReadAloudProvider } from '../../src/client/shared/read-aloud.tsx'
@@ -27,6 +30,22 @@ const SID_DETACHED = SessionId('session-detached')
 const SID_ATTACHED = SessionId('session-attached')
 const SID_BLANK = SessionId('session-blank')
 const SID_ARCHIVED = SessionId('session-archived')
+
+function swipeViewport(fromX: number, toX: number, opts?: { readonly pointerId?: number; readonly dy?: number }): void {
+  const viewport = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+  const pointerId = opts?.pointerId ?? 1
+  const dy = opts?.dy ?? 0
+  fireEvent.pointerDown(viewport, { pointerId, pointerType: 'touch', button: 0, clientX: fromX, clientY: 200 })
+  fireEvent.pointerMove(viewport, { pointerId, pointerType: 'touch', clientX: (fromX + toX) / 2, clientY: 200 + dy / 2 })
+  fireEvent.pointerMove(viewport, { pointerId, pointerType: 'touch', clientX: toX, clientY: 200 + dy })
+  fireEvent.pointerUp(viewport, { pointerId, pointerType: 'touch', clientX: toX, clientY: 200 + dy })
+}
+
+function fireTransformTransitionEnd(element: HTMLElement, propertyName = 'transform'): void {
+  const event = new Event('transitionend', { bubbles: true })
+  Object.defineProperty(event, 'propertyName', { value: propertyName })
+  fireEvent(element, event)
+}
 
 const CONV_OWNER = {} as OnTheGoViewProps
 const PAGE_OWNER = {} as DecisionsPageProps
@@ -226,6 +245,44 @@ describe('On the Go model & helpers', () => {
       [SID_DETACHED, true],
       [SID2, false],
     ])
+  })
+
+  it('computes swipe axis lock, rubber-banding, velocity, commit decisions, and reduced-motion detection', () => {
+    expect(classifyMove(3, 4)).toBe('pending')
+    expect(classifyMove(14, 2)).toBe('horizontal')
+    expect(classifyMove(4, 14)).toBe('vertical')
+
+    expect(rubberBandOffset(-60, 400, false, true)).toBe(-60)
+    expect(rubberBandOffset(60, 400, true, false)).toBe(60)
+    const resistedRight = rubberBandOffset(100, 400, false, true)
+    expect(resistedRight).toBeGreaterThan(0)
+    expect(resistedRight).toBeLessThan(100)
+    const resistedLeft = rubberBandOffset(-100, 0, true, false)
+    expect(resistedLeft).toBeLessThan(0)
+    expect(resistedLeft).toBeGreaterThan(-100)
+
+    expect(computeVelocity([])).toBe(0)
+    expect(computeVelocity([{ x: 100, t: 10 }])).toBe(0)
+    expect(computeVelocity([{ x: 200, t: 0 }, { x: 180, t: 100 }, { x: 120, t: 150 }])).toBe(-1.2)
+    expect(computeVelocity([{ x: 200, t: 100 }, { x: 180, t: 120 }, { x: 120, t: 150 }])).toBe(-1.6)
+    expect(computeVelocity([{ x: 100, t: 100 }, { x: 120, t: 100 }])).toBe(20)
+
+    expect(decideSwipeTarget(-100, 0, 360, false, true)).toBe(1)
+    expect(decideSwipeTarget(-30, -0.5, 360, false, true)).toBe(1)
+    expect(decideSwipeTarget(100, 0, 360, true, false)).toBe(-1)
+    expect(decideSwipeTarget(30, 0.5, 360, true, false)).toBe(-1)
+    expect(decideSwipeTarget(-20, -0.1, 360, true, true)).toBe(0)
+    expect(decideSwipeTarget(-50, 0, 0, false, true)).toBe(1)
+
+    const origMatchMedia = window.matchMedia
+    try {
+      Object.defineProperty(window, 'matchMedia', { value: undefined, configurable: true })
+      expect(prefersReducedMotion()).toBe(false)
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: true }), configurable: true })
+      expect(prefersReducedMotion()).toBe(true)
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
+    }
   })
 })
 
@@ -525,12 +582,15 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Page 1: Decision Cockpit Split (D1: A)
     expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Prev/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Next/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Play decision/i }))
     expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:core`)
 
     // Peek full text
     fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
     expect(screen.getByText(/Full decision context/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
 
     // Click option A and undo
     fireEvent.click(screen.getByRole('button', { name: /A/ }))
@@ -538,8 +598,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Undo/i }))
     await waitFor(() => { expect(actions.cancelAnswer).toHaveBeenCalledOnce() })
 
-    // Next -> Page 2: Decision Follow-up with Giant Play Orb (D2: B)
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    // Swipe left -> Page 2: Decision Follow-up with Giant Play Orb (D2: B)
+    swipeViewport(240, 120)
     expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Play follow-up/i }))
     expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:entry:1`)
@@ -550,16 +610,16 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
     await waitFor(() => { expect(actions.sendChat).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
 
-    // Next -> Page 3: Root Q&A with Giant Play Orb
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    // Swipe left -> Page 3: Root Q&A with Giant Play Orb
+    swipeViewport(240, 120)
     expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /New question/i }))
     await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
     fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
     await waitFor(() => { expect(actions.ask).toHaveBeenCalledWith(expect.objectContaining({ sessionId: SID, text: 'Spoken reply text' })) })
 
-    // Next -> Page 4: Unanswered Q&A Follow-up (Play orb disabled)
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    // Swipe left -> Page 4: Unanswered Q&A Follow-up (Play orb disabled)
+    swipeViewport(240, 120)
     expect(screen.getByText('What about redirect port?')).toBeTruthy()
     expect((screen.getByRole('button', { name: /Waiting for answer/i }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -626,6 +686,17 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     // Click thread jump pill
     fireEvent.click(screen.getByRole('button', { name: /Open thread: Active thread/i }))
     expect(openItem).toHaveBeenCalledWith(SID)
+    // Swipe on GlobalOnTheGo to cover threadJump inside preview neighbor slide
+    const globalViewport = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    vi.spyOn(globalViewport, 'getBoundingClientRect').mockReturnValue({
+      width: 390, height: 600, top: 0, left: 0, right: 390, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(globalViewport, { pointerId: 1, pointerType: 'touch', button: 0, clientX: 260, clientY: 200 })
+    fireEvent.pointerMove(globalViewport, { pointerId: 1, pointerType: 'touch', clientX: 160, clientY: 200 })
+    expect(document.querySelector('[data-otg-slide="next"]')).toBeTruthy()
+    fireEvent.pointerCancel(globalViewport, { pointerId: 1, pointerType: 'touch', clientX: 160, clientY: 200 })
+    fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!, 'transform')
+    vi.restoreAllMocks()
     // Toggle to Q&A on big top toggle, then back to Decisions
     fireEvent.click(screen.getByRole('button', { name: /Q&A/i }))
     await waitFor(() => { expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy() })
@@ -734,22 +805,104 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
     await waitFor(() => { expect(actions.followUp).toHaveBeenCalledWith(expect.objectContaining({ text: 'Spoken reply text' })) })
 
-    // Swipe left to page 2 (also test playing orb state & small ignored swipe), then Prev back to page 1, then swipe right
-    const deck = document.querySelector('[data-on-the-go-deck]')!
-    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
-    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 190 }] })
-    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
-    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 100 }] })
+    // Animated finger-following swipe, click suppression, snap-back, cancel, pointer capture, and keyboard navigation
+    const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+    const viewport = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
+    const origRect = viewport.getBoundingClientRect.bind(viewport)
+    vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
+      ...origRect(), width: 390, height: 600, top: 0, left: 0, right: 390, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+
+    // Non-primary mouse button & vertical drag & small tap wobble are ignored
+    fireEvent.pointerDown(viewport, { pointerId: 9, pointerType: 'mouse', button: 2, clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(viewport, { pointerId: 9, pointerType: 'mouse', clientX: 100, clientY: 200 })
+    fireEvent.pointerUp(viewport, { pointerId: 9, pointerType: 'mouse', clientX: 100, clientY: 200 })
+
+    fireEvent.pointerDown(viewport, { pointerId: 2, pointerType: 'touch', button: 0, clientX: 200, clientY: 200 })
+    fireEvent.pointerMove(viewport, { pointerId: 2, pointerType: 'touch', clientX: 202, clientY: 202 })
+    fireEvent.pointerMove(viewport, { pointerId: 2, pointerType: 'touch', clientX: 202, clientY: 260 })
+    fireEvent.pointerMove(viewport, { pointerId: 2, pointerType: 'touch', clientX: 120, clientY: 260 })
+    fireEvent.pointerUp(viewport, { pointerId: 2, pointerType: 'touch', clientX: 120, clientY: 260 })
+    expect(track.style.transform).toBe('translate3d(0px, 0, 0)')
+
+    // Pointer capture throwing is swallowed gracefully; dragging moves track 1:1 with finger and shows next preview slide
+    viewport.setPointerCapture = vi.fn(() => { throw new Error('synthetic pointer') })
+    viewport.hasPointerCapture = vi.fn(() => true)
+    viewport.releasePointerCapture = vi.fn()
+    const callsBeforeSwipe = (actions.answer as ReturnType<typeof vi.fn>).mock.calls.length
+    fireEvent.pointerDown(viewport, { pointerId: 3, pointerType: 'touch', button: 0, clientX: 260, clientY: 200 })
+    for (let step = 1; step <= 9; step += 1) {
+      fireEvent.pointerMove(viewport, { pointerId: 3, pointerType: 'touch', clientX: 260 - step * 16, clientY: 200 })
+    }
+    expect(track.style.transform).toBe('translate3d(-144px, 0, 0)')
+    expect(document.querySelector('[data-otg-slide="next"]')).toBeTruthy()
+    fireEvent.pointerUp(viewport, { pointerId: 3, pointerType: 'touch', clientX: 116, clientY: 200 })
+    // Synthetic click immediately after swipe is suppressed so Option A is never triggered accidentally
+    fireEvent.click(screen.getByRole('button', { name: /A/ }))
+    expect((actions.answer as ReturnType<typeof vi.fn>).mock.calls.length).toBe(callsBeforeSwipe)
+    // Non-transform and child transitionEnd events are ignored; transform transitionEnd finishes commit to page 2
+    fireTransformTransitionEnd(viewport, 'transform')
+    fireTransformTransitionEnd(track, 'opacity')
+    fireTransformTransitionEnd(track, 'transform')
     expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+    expect(document.querySelector('[data-otg-slide="next"]')).toBeNull()
     playback.set({ activeMessageId: `decisions:${d1.id}:entry:1`, status: 'playing', truncated: false })
     await waitFor(() => { expect(screen.getByRole('button', { name: /Pause/i })).toBeTruthy() })
-    fireEvent.click(screen.getByRole('button', { name: /Prev/i }))
+
+    // Pointer cancel snaps back to page 2; dragging right reveals prev preview slide and commits back to page 1
+    viewport.setPointerCapture = vi.fn()
+    fireEvent.pointerDown(viewport, { pointerId: 4, pointerType: 'touch', button: 0, clientX: 100, clientY: 200 })
+    fireEvent.pointerMove(viewport, { pointerId: 4, pointerType: 'touch', clientX: 160, clientY: 200 })
+    expect(document.querySelector('[data-otg-slide="prev"]')).toBeTruthy()
+    fireEvent.pointerCancel(viewport, { pointerId: 4, pointerType: 'touch', clientX: 160, clientY: 200 })
+    fireTransformTransitionEnd(track, 'transform')
+    expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+    expect(document.querySelector('[data-otg-slide="prev"]')).toBeNull()
+
+    // Drag right to page 1 and tap mid-animation to settle immediately
+    fireEvent.pointerDown(viewport, { pointerId: 5, pointerType: 'touch', button: 0, clientX: 100, clientY: 200 })
+    fireEvent.pointerMove(viewport, { pointerId: 5, pointerType: 'touch', clientX: 240, clientY: 200 })
+    fireEvent.pointerUp(viewport, { pointerId: 5, pointerType: 'touch', clientX: 240, clientY: 200 })
+    fireEvent.pointerDown(viewport, { pointerId: 6, pointerType: 'touch', button: 0, clientX: 100, clientY: 200 })
     expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
-    fireEvent.touchStart(deck, { touches: [{ clientX: 200 }] })
-    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 100 }] })
-    fireEvent.touchStart(deck, { touches: [{ clientX: 100 }] })
-    fireEvent.touchEnd(deck, { changedTouches: [{ clientX: 200 }] })
-    expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+
+    // Drag right at page 0 rubber-bands with no neighbor slide, then timeout clears suppressClick when no click fires
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerDown(viewport, { pointerId: 7, pointerType: 'touch', button: 0, clientX: 100, clientY: 200 })
+      fireEvent.pointerMove(viewport, { pointerId: 7, pointerType: 'touch', clientX: 140, clientY: 200 })
+      expect(document.querySelector('[data-otg-slide="prev"]')).toBeNull()
+      fireEvent.pointerUp(viewport, { pointerId: 7, pointerType: 'touch', clientX: 140, clientY: 200 })
+      act(() => { vi.advanceTimersByTime(400) })
+      expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+
+      // Keyboard ArrowRight / ArrowLeft animate via RAF + snap timeout, ignoring boundaries & non-arrow keys
+      fireEvent.keyDown(deck, { key: 'Enter' })
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      fireEvent.keyDown(deck, { key: 'ArrowRight' })
+      fireEvent.keyDown(deck, { key: 'ArrowRight' })
+      act(() => { vi.advanceTimersByTime(400) })
+      expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      act(() => { vi.advanceTimersByTime(400) })
+      expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+
+      // Cover second swipe before previous suppress timer expires, plus transitionEnd while idle
+      fireEvent.pointerDown(viewport, { pointerId: 8, pointerType: 'touch', button: 0, clientX: 200, clientY: 200 })
+      fireEvent.pointerMove(viewport, { pointerId: 8, pointerType: 'touch', clientX: 100, clientY: 200 })
+      fireEvent.pointerUp(viewport, { pointerId: 8, pointerType: 'touch', clientX: 100, clientY: 200 })
+      fireTransformTransitionEnd(track, 'transform')
+      fireTransformTransitionEnd(track, 'transform')
+      fireEvent.pointerDown(viewport, { pointerId: 9, pointerType: 'touch', button: 0, clientX: 100, clientY: 200 })
+      fireEvent.pointerMove(viewport, { pointerId: 9, pointerType: 'touch', clientX: 220, clientY: 200 })
+      fireEvent.pointerUp(viewport, { pointerId: 9, pointerType: 'touch', clientX: 220, clientY: 200 })
+      fireTransformTransitionEnd(track, 'transform')
+      expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    }
 
     // Failed answer toast + archived banner
     const failingActions = makeActions({
@@ -862,8 +1015,13 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
         startRecorder={async () => fakeRecorder}
       />,
     )
-    fireEvent.touchEnd(document.querySelector('[data-on-the-go-deck]')!, { changedTouches: [{ clientX: 50 }] })
+    // Ignore pointerUp without prior pointerDown and ignore pointer/key navigation while peek is open
+    const viewport2 = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    const deck2 = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+    fireEvent.pointerUp(viewport2, { pointerId: 1, clientX: 50, clientY: 50 })
     fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
+    fireEvent.pointerDown(viewport2, { pointerId: 1, clientX: 200, clientY: 200 })
+    fireEvent.keyDown(deck2, { key: 'ArrowRight' })
     fireEvent.click(screen.getByText('spec.ts'))
     expect(openFile).toHaveBeenCalledWith('/tmp/spec.ts', undefined)
     fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
@@ -907,8 +1065,11 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
         startRecorder={async () => fakeRecorder}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    fireEvent.keyDown(deck2, { key: 'ArrowRight' })
     // Page 2 (Decision follow-up): More follow-up + failed sendChat
+    fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
+    expect(screen.getByText(/No, branches stay on GitHub/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
     fireEvent.click(screen.getByRole('button', { name: /More follow-up/i }))
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
     fireEvent.click(screen.getByRole('button', { name: /To agent/i }))
@@ -917,7 +1078,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('Could not send') })
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
     // Page 3 (Q&A root): click Follow-up & failed New question
-    fireEvent.click(screen.getByRole('button', { name: /Next/i }))
+    fireEvent.keyDown(deck2, { key: 'ArrowRight' })
     fireEvent.click(screen.getByRole('button', { name: /^Follow-up$/i }))
     await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
     fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
@@ -929,6 +1090,32 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cancel/i }))
 
     // Shrink pages to trigger clamped index effect & empty state + touchEnd with single page
+    const viewportBeforeShrink = document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!
+    vi.spyOn(viewportBeforeShrink, 'getBoundingClientRect').mockReturnValue({
+      width: 390, height: 600, top: 0, left: 0, right: 390, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+    fireEvent.pointerDown(viewportBeforeShrink, { pointerId: 11, pointerType: 'touch', button: 0, clientX: 240, clientY: 200 })
+    fireEvent.pointerMove(viewportBeforeShrink, { pointerId: 11, pointerType: 'touch', clientX: 180, clientY: 200 })
+    const singleBodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [{ ...dWithLink, followUps: [] }] },
+    })
+    rerender(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={failSendChat}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(singleBodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    fireEvent.pointerUp(viewportBeforeShrink, { pointerId: 11, pointerType: 'touch', clientX: 180, clientY: 200 })
     const emptyBodies = createSnapshotStore<ThreadBodiesState>({ status: 'ready', view: { thread: null, items: [] } })
     rerender(
       <OnTheGoView
@@ -946,6 +1133,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       />,
     )
     expect(screen.getByText(/Nothing open in On the Go/i)).toBeTruthy()
+    vi.restoreAllMocks()
     cleanup()
 
     // 4. GlobalOnTheGo loading state (bodies.view === undefined) & empty Q&A state

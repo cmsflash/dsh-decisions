@@ -114,7 +114,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   return (
     <ImagesProvider support={props.requests.images} t={t}>
       <ReadAloudProvider support={props.requests.readAloud} t={t}>
-      <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="">
+      <section ref={archiveFocus.root} className={css.page} aria-label={t('page.panel')} data-decisions-page="" data-page-view={view}>
         <header className={css.pageHeader} data-page-header="">
           <div className={css.pageHeaderInner}>
             <div className={css.pageHeading}>

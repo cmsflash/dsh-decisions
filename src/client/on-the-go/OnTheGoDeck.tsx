@@ -1,5 +1,8 @@
-/** Shared paged On the Go topic deck (D1: Cockpit Split for Decisions, D2: Giant Play Orb for Follow-ups & Q&A). */
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement, type TouchEvent } from 'react'
+/** Shared paged On the Go topic deck with adaptive zero-scroll layout and animated finger-following swipe. */
+import {
+  useEffect, useMemo, useRef, useState, useSyncExternalStore,
+  type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type TransitionEvent,
+} from 'react'
 import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -16,6 +19,10 @@ import { ChatIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon 
 import { shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
 import type { StartRecorder } from './recorder.ts'
+import {
+  classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
+  SWIPE_GAP_PX, SWIPE_SNAP_MS, type SwipeSample,
+} from './swipe.ts'
 
 /** Props of {@link OnTheGoDeck}. */
 export interface OnTheGoDeckProps {
@@ -38,14 +45,42 @@ interface ToastState {
   readonly undo?: { readonly itemId: DecisionItemId; readonly answerId: DecisionAnswerId }
 }
 
-const SWIPE_THRESHOLD_PX = 48
+type SwipeState =
+  | { readonly phase: 'idle' }
+  | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1 }
+  | { readonly phase: 'animating'; readonly offsetPx: number; readonly targetDelta: -1 | 0 | 1; readonly neighbor: -1 | 0 | 1 }
+
+interface ActiveGesture {
+  readonly pointerId: number
+  readonly startX: number
+  readonly startY: number
+  lock: 'pending' | 'horizontal' | 'vertical'
+  readonly samples: SwipeSample[]
+}
+
 const NOOP_SUBSCRIBE = (): (() => void) => () => {}
 const IDLE_PLAYBACK = { activeMessageId: undefined, status: 'idle' as const, truncated: false }
 const GET_IDLE_PLAYBACK = () => IDLE_PLAYBACK
 const GET_NO_CLIENT = () => undefined
+const MAX_VELOCITY_SAMPLES = 8
+
+function trySetPointerCapture(element: HTMLElement, pointerId: number): void {
+  if (typeof element.setPointerCapture !== 'function') return
+  try {
+    element.setPointerCapture(pointerId)
+  } catch (error) {
+    // Synthetic or already-released pointers reject capture; drag tracking continues on the viewport.
+    void error
+  }
+}
+
+function tryReleasePointerCapture(element: HTMLElement, pointerId: number): void {
+  if (typeof element.hasPointerCapture !== 'function' || !element.hasPointerCapture(pointerId)) return
+  element.releasePointerCapture(pointerId)
+}
 
 function PlayControl({
-  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, t,
+  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, preview, t,
 }: {
   readonly client: ReadAloudClientLink | undefined
   readonly sessionId: SessionId
@@ -55,6 +90,7 @@ function PlayControl({
   readonly idleLabel: string
   readonly disabled?: boolean | undefined
   readonly disabledLabel?: string | undefined
+  readonly preview: boolean
   readonly t: TranslateNS<'decisions'>
 }): ReactElement {
   const partKey = decisionReadAloudKey(itemId, entryIndex)
@@ -92,7 +128,8 @@ function PlayControl({
           disabled={unavailable}
           aria-label={label}
           aria-pressed={status === 'playing'}
-          data-otg-play="orb"
+          data-otg-play={preview ? undefined : 'orb'}
+          tabIndex={preview ? -1 : undefined}
           onClick={toggle}
         >
           <span className={css.iconXl}>{icon}</span>
@@ -108,17 +145,246 @@ function PlayControl({
       className={status === 'playing' ? `${css.playBar} ${css.playBarPlaying}` : css.playBar}
       disabled={unavailable}
       aria-pressed={status === 'playing'}
-      data-otg-play="bar"
+      data-otg-play={preview ? undefined : 'bar'}
+      tabIndex={preview ? -1 : undefined}
       onClick={toggle}
     >
       <span className={css.iconMd}>{icon}</span>
-      <span>{label}</span>
+      <span className={css.btnText}>{label}</span>
     </button>
   )
 }
 
+function OnTheGoSlide({
+  page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
+  threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer, onDictate,
+}: {
+  readonly page: OnTheGoPage
+  readonly preview: boolean
+  readonly showPeek: boolean
+  readonly onTogglePeek: () => void
+  readonly disabledActions: boolean
+  readonly readAloudClient: ReadAloudClientLink | undefined
+  readonly threadTitle: string | undefined
+  readonly onOpenThread: ((sessionId: SessionId) => void) | undefined
+  readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
+  readonly openExternalLink: (url: string) => void
+  readonly labels: ReturnType<typeof itemMarkdownLabels>
+  readonly words: ReturnType<typeof decisionWords>
+  readonly t: TranslateNS<'decisions'>
+  readonly onAnswer: (letter: string) => void
+  readonly onDictate: (target: DictationTarget) => void
+}): ReactElement {
+  const kindLabel = page.kind === 'decision'
+    ? t('otg.kind.decision', { label: page.label })
+    : page.kind === 'decision-followup'
+      ? t('otg.kind.decisionFollowUp', { label: page.label })
+      : page.kind === 'qa-root'
+        ? t('otg.kind.qaRoot', { label: page.label })
+        : t('otg.kind.qaFollowUp', { label: page.label })
+
+  const interactiveDisabled = disabledActions
+  const openFileForSession = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
+    openFile(page.sessionId, path, options)
+  }
+
+  const fullMarkdown = !preview && showPeek
+    ? page.kind === 'decision'
+      ? decisionText(decisionMarkdown(page.item, page.label, words))
+      : (() => {
+          const rendered = entryMarkdown(page.entry, page.label, words)
+          return joined([rendered.question, rendered.answer])
+        })()
+    : null
+
+  return (
+    <div className={css.slideInner} data-otg-slide-kind={page.kind}>
+      <div className={css.metaBar}>
+        <div className={css.badgeGroup}>
+          <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
+            {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
+          </span>
+          {threadTitle !== undefined && onOpenThread !== undefined && (
+            <button
+              type="button"
+              className={css.threadJump}
+              tabIndex={preview ? -1 : undefined}
+              onClick={() => { onOpenThread(page.sessionId) }}
+              aria-label={`${t('otg.openThread')}: ${threadTitle}`}
+            >
+              <span className={css.threadJumpText}>{threadTitle}</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+          )}
+        </div>
+        <button
+          type="button"
+          className={css.peekBtn}
+          tabIndex={preview ? -1 : undefined}
+          aria-expanded={!preview && showPeek}
+          onClick={onTogglePeek}
+        >
+          {!preview && showPeek ? t('otg.hideFullText') : t('otg.fullText')}
+        </button>
+      </div>
+
+      <div className={css.slideFrame}>
+        {page.kind === 'decision' ? (
+          <div className={css.decisionBody}>
+            <h2 className={css.heroSummary} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
+
+            <div className={css.playSlot}>
+              <PlayControl
+                client={readAloudClient}
+                sessionId={page.sessionId}
+                itemId={page.item.id}
+                variant="bar"
+                idleLabel={t('otg.playDecision')}
+                preview={preview}
+                t={t}
+              />
+            </div>
+
+            <div
+              className={css.tileGrid}
+              data-otg-tiles={String(page.item.options.length + 1)}
+              role="group"
+              aria-label={t('view.decisions')}
+            >
+              {page.item.options.map((option) => {
+                const isRec = page.item.recommendation.option.toUpperCase() === option.letter
+                return (
+                  <button
+                    key={option.letter}
+                    type="button"
+                    className={isRec ? `${css.letterTile} ${css.letterTileRec}` : css.letterTile}
+                    disabled={interactiveDisabled}
+                    tabIndex={preview ? -1 : undefined}
+                    data-otg-option={preview ? undefined : option.letter}
+                    onClick={() => { onAnswer(option.letter) }}
+                  >
+                    {isRec && <span className={css.recTag}>{t('otg.recommended')}</span>}
+                    <span className={css.bigLetter}>{option.letter}</span>
+                    <span className={css.tileHint}>{shortOptionHint(option.text)}</span>
+                  </button>
+                )
+              })}
+              <button
+                type="button"
+                className={`${css.letterTile} ${css.customTile}`}
+                disabled={interactiveDisabled}
+                tabIndex={preview ? -1 : undefined}
+                data-otg-action={preview ? undefined : 'custom'}
+                onClick={() => { onDictate({ kind: 'custom', label: page.label, promptSummary: page.summary }) }}
+              >
+                <span className={css.iconMd}><MicIcon /></span>
+                <span className={css.tileHint}>{t('otg.customOption')}</span>
+              </button>
+            </div>
+
+            <div className={css.voiceRow}>
+              <button
+                type="button"
+                className={css.voiceBtn}
+                disabled={interactiveDisabled}
+                tabIndex={preview ? -1 : undefined}
+                data-otg-action={preview ? undefined : 'follow-up'}
+                onClick={() => { onDictate({ kind: 'followUp', label: page.label, promptSummary: page.summary }) }}
+              >
+                <span className={css.iconSm}><FollowUpIcon /></span>
+                <span className={css.btnText}>{t('otg.followUp')}</span>
+              </button>
+              <button
+                type="button"
+                className={`${css.voiceBtn} ${css.voiceBtnPrimary}`}
+                disabled={interactiveDisabled}
+                tabIndex={preview ? -1 : undefined}
+                data-otg-action={preview ? undefined : 'chat'}
+                onClick={() => { onDictate({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
+              >
+                <span className={css.iconSm}><ChatIcon /></span>
+                <span className={css.btnText}>{t('otg.dictateChat')}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className={css.orbBody}>
+            <h2 className={`${css.heroSummary} ${css.heroCentered}`} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
+
+            <PlayControl
+              client={readAloudClient}
+              sessionId={page.sessionId}
+              itemId={page.item.id}
+              entryIndex={page.entry.index}
+              variant="orb"
+              idleLabel={page.kind === 'decision-followup' ? t('otg.playFollowUp') : t('otg.playQa')}
+              disabled={page.entry.answer === undefined}
+              disabledLabel={t('otg.waitingAnswer')}
+              preview={preview}
+              t={t}
+            />
+
+            <div className={css.voiceRow}>
+              <button
+                type="button"
+                className={`${css.voiceBtn} ${css.voiceBtnTall}`}
+                disabled={interactiveDisabled}
+                tabIndex={preview ? -1 : undefined}
+                data-otg-action={preview ? undefined : 'follow-up'}
+                onClick={() => {
+                  onDictate({
+                    kind: 'followUp',
+                    label: page.kind === 'qa-root' ? page.label : page.parentLabel,
+                    promptSummary: page.summary,
+                  })
+                }}
+              >
+                <span className={css.iconMd}><FollowUpIcon /></span>
+                <span className={css.btnText}>{page.kind === 'decision-followup' ? t('otg.moreFollowUp') : t('otg.followUp')}</span>
+              </button>
+              {page.kind === 'decision-followup' ? (
+                <button
+                  type="button"
+                  className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
+                  disabled={interactiveDisabled}
+                  tabIndex={preview ? -1 : undefined}
+                  data-otg-action={preview ? undefined : 'chat'}
+                  onClick={() => { onDictate({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
+                >
+                  <span className={css.iconMd}><ChatIcon /></span>
+                  <span className={css.btnText}>{t('otg.dictateAgent')}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
+                  disabled={interactiveDisabled}
+                  tabIndex={preview ? -1 : undefined}
+                  data-otg-action={preview ? undefined : 'ask'}
+                  onClick={() => { onDictate({ kind: 'ask', label: page.label, promptSummary: page.summary }) }}
+                >
+                  <span className={css.iconMd}><PlusQuestionIcon /></span>
+                  <span className={css.btnText}>{t('otg.separateQuestion')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {fullMarkdown !== null && (
+          <div className={css.peekOverlay} data-otg-peek="">
+            <ItemMarkdownScope openFile={openFileForSession} openExternalLink={openExternalLink}>
+              <ItemDocument><ItemMarkdown text={fullMarkdown} labels={labels} /></ItemDocument>
+            </ItemMarkdownScope>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /**
- * Render one unified On the Go topic page at a time with swipe/Prev/Next paging, read-aloud, and 1-tap dictation.
+ * Render one unified On the Go topic page at a time with adaptive layout, animated swipe paging, read-aloud, and 1-tap dictation.
  */
 export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const { pages, from, requests, t, emptyMessage, archived = false, threadTitleOf, onOpenThread, openFile, openExternalLink } = props
@@ -127,7 +393,36 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<ToastState | null>(null)
   const [dictating, setDictating] = useState<DictationTarget | null>(null)
-  const touchStartX = useRef<number | null>(null)
+  const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
+
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const gestureRef = useRef<ActiveGesture | null>(null)
+  const swipeRef = useRef<SwipeState>(swipe)
+  const suppressClickKeyRef = useRef<string | null>(null)
+  const suppressTimerRef = useRef<number | undefined>(undefined)
+  const snapTimerRef = useRef<number | null>(null)
+  const rafRef = useRef<number | null>(null)
+
+  const setSwipe = (next: SwipeState): void => {
+    swipeRef.current = next
+    setSwipeState(next)
+  }
+
+  const clearTimers = (): void => {
+    if (snapTimerRef.current !== null) {
+      window.clearTimeout(snapTimerRef.current)
+      snapTimerRef.current = null
+    }
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+  }
+
+  useEffect(() => () => {
+    clearTimers()
+    window.clearTimeout(suppressTimerRef.current)
+  }, [])
 
   const readAloudSupport = useReadAloudSupport()
   const readAloudClient = useSyncExternalStore(
@@ -140,6 +435,13 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     if (clamped !== index) setIndex(clamped)
   }, [clamped, index])
 
+  useEffect(() => {
+    if (pages.length < 2 && swipeRef.current.phase !== 'idle') {
+      clearTimers()
+      setSwipe({ phase: 'idle' })
+    }
+  }, [pages.length])
+
   const page = pages[clamped]
 
   const labels = useMemo(() => itemMarkdownLabels({
@@ -148,26 +450,31 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }), [t])
   const words = useMemo(() => decisionWords(t), [t])
 
-  const goTo = (next: number): void => {
-    setPeekKey(null)
-    setIndex(Math.max(0, Math.min(next, pages.length - 1)))
+  const finishAnimation = (commitDelta: -1 | 0 | 1, fromIndex: number): void => {
+    clearTimers()
+    if (commitDelta !== 0) {
+      setPeekKey(null)
+      setIndex(Math.max(0, Math.min(fromIndex + commitDelta, pages.length - 1)))
+    }
+    setSwipe({ phase: 'idle' })
   }
 
-  const onTouchStart = (event: TouchEvent<HTMLDivElement>): void => {
-    touchStartX.current = event.touches[0]!.clientX
-  }
-  const onTouchEnd = (event: TouchEvent<HTMLDivElement>): void => {
-    const startX = touchStartX.current
-    touchStartX.current = null
-    if (startX === null || pages.length < 2) return
-    const delta = event.changedTouches[0]!.clientX - startX
-    if (delta <= -SWIPE_THRESHOLD_PX && clamped < pages.length - 1) goTo(clamped + 1)
-    else if (delta >= SWIPE_THRESHOLD_PX && clamped > 0) goTo(clamped - 1)
+  const startSnap = (targetDelta: -1 | 0 | 1, fallbackNeighbor: -1 | 0 | 1, width: number): void => {
+    clearTimers()
+    if (width <= 0 || prefersReducedMotion()) {
+      finishAnimation(targetDelta, clamped)
+      return
+    }
+    const travel = width + SWIPE_GAP_PX
+    const offsetPx = targetDelta === 1 ? -travel : targetDelta === -1 ? travel : 0
+    const neighbor = targetDelta !== 0 ? targetDelta : fallbackNeighbor
+    setSwipe({ phase: 'animating', offsetPx, targetDelta, neighbor })
+    snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped) }, SWIPE_SNAP_MS + 60)
   }
 
   const toastBanner = toast !== null && (
     <div className={css.toastBar} role="status">
-      <span>{toast.text}</span>
+      <span className={css.toastText}>{toast.text}</span>
       {toast.undo !== undefined && (
         <button
           type="button"
@@ -185,7 +492,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   if (page === undefined) {
     return (
-      <div className={css.otgColumn} data-on-the-go-deck="">
+      <div className={css.otgDeck} data-on-the-go-deck="">
         {toastBanner}
         <div className={css.emptyState} role="status">{emptyMessage}</div>
       </div>
@@ -194,6 +501,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const clientTimeZone = browserTimeZone()
   const showPeek = peekKey === page.key
+  const disabledActions = archived || busy
 
   const answerDecision = async (letter?: string, text?: string): Promise<boolean> => {
     const decision = page as Extract<OnTheGoPage, { kind: 'decision' }>
@@ -243,190 +551,198 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     return true
   }
 
-  const kindLabel = page.kind === 'decision'
-    ? t('otg.kind.decision', { label: page.label })
-    : page.kind === 'decision-followup'
-      ? t('otg.kind.decisionFollowUp', { label: page.label })
-      : page.kind === 'qa-root'
-        ? t('otg.kind.qaRoot', { label: page.label })
-        : t('otg.kind.qaFollowUp', { label: page.label })
-
-  const fullMarkdown = page.kind === 'decision'
-    ? decisionText(decisionMarkdown(page.item, page.label, words))
-    : (() => {
-        const rendered = entryMarkdown(page.entry, page.label, words)
-        return joined([rendered.question, rendered.answer])
-      })()
-
-  const disabledActions = archived || busy
-  const threadTitle = threadTitleOf?.(page.sessionId)
-  const openFileForSession = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
-    openFile(page.sessionId, path, options)
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
+    suppressClickKeyRef.current = null
+    if (pages.length < 2 || showPeek || dictating !== null) return
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    if (swipeRef.current.phase === 'animating') {
+      finishAnimation(swipeRef.current.targetDelta, clamped)
+      return
+    }
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lock: 'pending',
+      samples: [{ x: event.clientX, t: event.timeStamp }],
+    }
   }
-  const peekDrawer = showPeek && (
-    <div className={css.peekDrawer}>
-      <ItemMarkdownScope openFile={openFileForSession} openExternalLink={openExternalLink}>
-        <ItemDocument><ItemMarkdown text={fullMarkdown} labels={labels} /></ItemDocument>
-      </ItemMarkdownScope>
-    </div>
-  )
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    const gesture = gestureRef.current
+    if (gesture === null || gesture.pointerId !== event.pointerId || gesture.lock === 'vertical') return
+    const dx = event.clientX - gesture.startX
+    const dy = event.clientY - gesture.startY
+    if (gesture.lock === 'pending') {
+      const axis = classifyMove(dx, dy)
+      if (axis === 'pending') return
+      gesture.lock = axis
+      if (axis === 'vertical') return
+      suppressClickKeyRef.current = page.key
+      trySetPointerCapture(event.currentTarget, event.pointerId)
+    }
+    gesture.samples.push({ x: event.clientX, t: event.timeStamp })
+    if (gesture.samples.length > MAX_VELOCITY_SAMPLES) gesture.samples.shift()
+    const width = event.currentTarget.getBoundingClientRect().width
+    const offsetPx = rubberBandOffset(dx, width, clamped > 0, clamped < pages.length - 1)
+    const neighbor: -1 | 0 | 1 = offsetPx < 0 && clamped < pages.length - 1
+      ? 1
+      : offsetPx > 0 && clamped > 0
+        ? -1
+        : 0
+    setSwipe({ phase: 'dragging', offsetPx, neighbor })
+  }
+
+  const finishPointer = (event: PointerEvent<HTMLDivElement>, cancelled: boolean): void => {
+    const gesture = gestureRef.current
+    if (gesture === null || gesture.pointerId !== event.pointerId) return
+    gestureRef.current = null
+    if (gesture.lock !== 'horizontal') return
+    tryReleasePointerCapture(event.currentTarget, event.pointerId)
+    window.clearTimeout(suppressTimerRef.current)
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickKeyRef.current = null
+      suppressTimerRef.current = undefined
+    }, 0)
+    const dx = event.clientX - gesture.startX
+    const width = event.currentTarget.getBoundingClientRect().width
+    const velocity = computeVelocity(gesture.samples)
+    const targetDelta = cancelled
+      ? 0
+      : decideSwipeTarget(dx, velocity, width, clamped > 0, clamped < pages.length - 1)
+    const fallbackNeighbor = swipeRef.current.phase === 'idle' ? 0 : swipeRef.current.neighbor
+    startSnap(targetDelta, fallbackNeighbor, width)
+  }
+
+  const onClickCapture = (event: MouseEvent<HTMLDivElement>): void => {
+    if (suppressClickKeyRef.current !== page.key) return
+    suppressClickKeyRef.current = null
+    window.clearTimeout(suppressTimerRef.current)
+    suppressTimerRef.current = undefined
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (showPeek || dictating !== null || pages.length < 2) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const delta: -1 | 1 = event.key === 'ArrowRight' ? 1 : -1
+    if ((delta === -1 && clamped === 0) || (delta === 1 && clamped >= pages.length - 1)) return
+    event.preventDefault()
+    const width = viewportRef.current!.getBoundingClientRect().width
+    if (width <= 0 || prefersReducedMotion()) {
+      finishAnimation(delta, clamped)
+      return
+    }
+    clearTimers()
+    setSwipe({ phase: 'dragging', offsetPx: 0, neighbor: delta })
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null
+      startSnap(delta, delta, width)
+    })
+  }
+
+  const onTrackTransitionEnd = (event: TransitionEvent<HTMLDivElement>): void => {
+    if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
+    if (swipeRef.current.phase === 'animating') finishAnimation(swipeRef.current.targetDelta, clamped)
+  }
+
+  const offsetPx = swipe.phase === 'idle' ? 0 : swipe.offsetPx
+  const neighborDelta = swipe.phase === 'idle' ? 0 : swipe.neighbor
+  const neighborPage = neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
+  const trackClass = swipe.phase === 'animating' ? `${css.swipeTrack} ${css.swipeTrackAnimating}` : css.swipeTrack
+  const togglePeek = (): void => { setPeekKey(showPeek ? null : page.key) }
+  const handleAnswer = (letter: string): void => { void answerDecision(letter) }
 
   return (
-    <div className={css.otgColumn} data-on-the-go-deck="" data-otg-kind={page.kind} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      {toastBanner}
+    <div
+      className={css.otgDeck}
+      data-on-the-go-deck=""
+      data-otg-kind={page.kind}
+      data-otg-swiping={swipe.phase !== 'idle' ? 'true' : undefined}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+    >
+      {archived && <div className={css.archivedBanner} role="status">{t('otg.archived')}</div>}
 
-      {archived && <div className={css.toastBar} role="status">{t('otg.archived')}</div>}
+      <div
+        ref={viewportRef}
+        className={css.swipeViewport}
+        data-otg-swipe-viewport=""
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(event) => { finishPointer(event, false) }}
+        onPointerCancel={(event) => { finishPointer(event, true) }}
+        onClickCapture={onClickCapture}
+      >
+        <div
+          className={trackClass}
+          data-otg-swipe-track=""
+          style={{ transform: `translate3d(${offsetPx}px, 0, 0)` }}
+          onTransitionEnd={onTrackTransitionEnd}
+        >
+          <div className={css.swipeSlide} data-otg-slide="active">
+            <OnTheGoSlide
+              page={page}
+              preview={false}
+              showPeek={showPeek}
+              onTogglePeek={togglePeek}
+              disabledActions={disabledActions}
+              readAloudClient={readAloudClient}
+              threadTitle={threadTitleOf?.(page.sessionId)}
+              onOpenThread={onOpenThread}
+              openFile={openFile}
+              openExternalLink={openExternalLink}
+              labels={labels}
+              words={words}
+              t={t}
+              onAnswer={handleAnswer}
+              onDictate={setDictating}
+            />
+          </div>
 
-      <div className={css.metaBar}>
-        <div className={css.badgeGroup}>
-          <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
-            {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
-          </span>
-          {threadTitle !== undefined && onOpenThread !== undefined && (
-            <button type="button" className={css.threadJump} onClick={() => { onOpenThread(page.sessionId) }} aria-label={`${t('otg.openThread')}: ${threadTitle}`}>
-              {threadTitle} ↗
-            </button>
+          {neighborPage !== undefined && (
+            <div
+              className={neighborDelta < 0
+                ? `${css.swipeSlide} ${css.swipeSlidePreview} ${css.swipeSlidePrev}`
+                : `${css.swipeSlide} ${css.swipeSlidePreview} ${css.swipeSlideNext}`}
+              data-otg-slide={neighborDelta < 0 ? 'prev' : 'next'}
+              aria-hidden="true"
+            >
+              <OnTheGoSlide
+                page={neighborPage}
+                preview={true}
+                showPeek={false}
+                onTogglePeek={togglePeek}
+                disabledActions={disabledActions}
+                readAloudClient={readAloudClient}
+                threadTitle={threadTitleOf?.(neighborPage.sessionId)}
+                onOpenThread={onOpenThread}
+                openFile={openFile}
+                openExternalLink={openExternalLink}
+                labels={labels}
+                words={words}
+                t={t}
+                onAnswer={handleAnswer}
+                onDictate={setDictating}
+              />
+            </div>
           )}
         </div>
-        <button type="button" className={css.peekBtn} aria-expanded={showPeek} onClick={() => { setPeekKey(showPeek ? null : page.key) }}>
-          {showPeek ? t('otg.hideFullText') : t('otg.fullText')}
-        </button>
       </div>
 
-      <h2 className={page.kind === 'decision' ? css.heroSummary : `${css.heroSummary} ${css.heroCentered}`} data-otg-summary="">{page.summary}</h2>
-      {peekDrawer}
+      {toastBanner}
 
-      {page.kind === 'decision' ? (
-        <>
-          <PlayControl
-            client={readAloudClient}
-            sessionId={page.sessionId}
-            itemId={page.item.id}
-            variant="bar"
-            idleLabel={t('otg.playDecision')}
-            t={t}
-          />
-
-          <div className={css.tileGrid} role="group" aria-label={t('view.decisions')}>
-            {page.item.options.map((option) => {
-              const isRec = page.item.recommendation.option.toUpperCase() === option.letter
-              return (
-                <button
-                  key={option.letter}
-                  type="button"
-                  className={isRec ? `${css.letterTile} ${css.letterTileRec}` : css.letterTile}
-                  disabled={disabledActions}
-                  data-otg-option={option.letter}
-                  onClick={() => { void answerDecision(option.letter) }}
-                >
-                  {isRec && <span className={css.recTag}>{t('otg.recommended')}</span>}
-                  <span className={css.bigLetter}>{option.letter}</span>
-                  <span className={css.tileHint}>{shortOptionHint(option.text)}</span>
-                </button>
-              )
-            })}
-            <button
-              type="button"
-              className={`${css.letterTile} ${css.customTile}`}
-              disabled={disabledActions}
-              data-otg-action="custom"
-              onClick={() => { setDictating({ kind: 'custom', label: page.label, promptSummary: page.summary }) }}
-            >
-              <span className={css.iconMd}><MicIcon /></span>
-              <span className={css.tileHint}>{t('otg.customOption')}</span>
-            </button>
-          </div>
-
-          <div className={css.voiceRow}>
-            <button
-              type="button"
-              className={css.voiceBtn}
-              disabled={disabledActions}
-              data-otg-action="follow-up"
-              onClick={() => { setDictating({ kind: 'followUp', label: page.label, promptSummary: page.summary }) }}
-            >
-              <span className={css.iconSm}><FollowUpIcon /></span>
-              <span>{t('otg.followUp')}</span>
-            </button>
-            <button
-              type="button"
-              className={`${css.voiceBtn} ${css.voiceBtnPrimary}`}
-              disabled={disabledActions}
-              data-otg-action="chat"
-              onClick={() => { setDictating({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
-            >
-              <span className={css.iconSm}><ChatIcon /></span>
-              <span>{t('otg.dictateChat')}</span>
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <PlayControl
-            client={readAloudClient}
-            sessionId={page.sessionId}
-            itemId={page.item.id}
-            entryIndex={page.entry.index}
-            variant="orb"
-            idleLabel={page.kind === 'decision-followup' ? t('otg.playFollowUp') : t('otg.playQa')}
-            disabled={page.entry.answer === undefined}
-            disabledLabel={t('otg.waitingAnswer')}
-            t={t}
-          />
-
-          <div className={css.voiceRow}>
-            <button
-              type="button"
-              className={`${css.voiceBtn} ${css.voiceBtnTall}`}
-              disabled={disabledActions}
-              data-otg-action="follow-up"
-              onClick={() => {
-                setDictating({
-                  kind: 'followUp',
-                  label: page.kind === 'qa-root' ? page.label : page.parentLabel,
-                  promptSummary: page.summary,
-                })
-              }}
-            >
-              <span className={css.iconMd}><FollowUpIcon /></span>
-              <span>{page.kind === 'decision-followup' ? t('otg.moreFollowUp') : t('otg.followUp')}</span>
-            </button>
-            {page.kind === 'decision-followup' ? (
-              <button
-                type="button"
-                className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
-                disabled={disabledActions}
-                data-otg-action="chat"
-                onClick={() => { setDictating({ kind: 'chat', label: page.label, promptSummary: page.summary }) }}
-              >
-                <span className={css.iconMd}><ChatIcon /></span>
-                <span>{t('otg.dictateAgent')}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary}`}
-                disabled={disabledActions}
-                data-otg-action="ask"
-                onClick={() => { setDictating({ kind: 'ask', label: page.label, promptSummary: page.summary }) }}
-              >
-                <span className={css.iconMd}><PlusQuestionIcon /></span>
-                <span>{t('otg.separateQuestion')}</span>
-              </button>
-            )}
-          </div>
-        </>
-      )}
-
-      <nav className={css.pagerBar} aria-label={t('view.onTheGo')}>
-        <button type="button" className={css.pagerBtn} disabled={clamped === 0} onClick={() => { goTo(clamped - 1) }}>
-          ‹ {t('otg.prev')}
-        </button>
+      <div className={css.pagerIndicator} aria-label={t('view.onTheGo')}>
+        {pages.length > 1 && pages.length <= 9 && (
+          <span className={css.pagerDots} aria-hidden="true">
+            {pages.map((item, idx) => (
+              <span key={item.key} className={idx === clamped ? `${css.pagerDot} ${css.pagerDotActive}` : css.pagerDot} />
+            ))}
+          </span>
+        )}
         <span className={css.pagerCount}>{t('otg.pageOf', { current: clamped + 1, total: pages.length })}</span>
-        <button type="button" className={css.pagerBtn} disabled={clamped >= pages.length - 1} onClick={() => { goTo(clamped + 1) }}>
-          {t('otg.next')} ›
-        </button>
-      </nav>
+      </div>
 
       {dictating !== null && (
         <DictateOverlay

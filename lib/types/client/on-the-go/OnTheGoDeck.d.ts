@@ -1,4 +1,4 @@
-/** Shared paged On the Go topic deck (D1: Cockpit Split for Decisions, D2: Giant Play Orb for Follow-ups & Q&A). */
+/** Shared paged On the Go topic deck with adaptive zero-scroll layout and animated finger-following swipe. */
 import { type ReactElement } from 'react';
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
@@ -23,7 +23,7 @@ export interface OnTheGoDeckProps {
     readonly startRecorder?: StartRecorder | undefined;
 }
 /**
- * Render one unified On the Go topic page at a time with swipe/Prev/Next paging, read-aloud, and 1-tap dictation.
+ * Render one unified On the Go topic page at a time with adaptive layout, animated swipe paging, read-aloud, and 1-tap dictation.
  */
 export declare function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement;
 //# sourceMappingURL=OnTheGoDeck.d.ts.map
