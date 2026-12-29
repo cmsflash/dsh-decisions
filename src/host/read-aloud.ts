@@ -8,10 +8,17 @@ import type { DecisionItemId, DecisionRecord, ItemRecord, QaEntry, QaFamilyRecor
 /** Source name registered on `ctx.readAloud`. */
 export const READ_ALOUD_SOURCE = 'decisions'
 
+/** One labelled spoken section of a decision reading. */
+export interface SpokenPart {
+  readonly text: string
+  readonly label?: string
+}
+
 /** Spoken content returned to `ReadAloudService.sourceAudio`. */
 export interface SpokenContent {
   readonly text: string
   readonly kind: 'markdown'
+  readonly parts?: readonly SpokenPart[]
 }
 
 /** Structural subset of `@dsh-external/dsh-read-aloud`'s `ReadAloudService`. */
@@ -25,12 +32,16 @@ export interface ReadAloudHostService {
   ) => void
 }
 
-const KEY_PATTERN = /^([^:]+):(core|entry:(\d+))$/u
+const KEY_PATTERN = /^([^:]+):(core|entry:(\d+)|option:([A-Z]))$/u
 const DEFAULT_LETTERS = { decision: 'D', qa: 'Q' } as const
 
 function spokenOptionsList(letters: readonly string[]): string {
   const named = letters.map(letter => `Option ${letter}`)
   return named.length === 1 ? named[0]! : `${named.slice(0, -1).join(', ')} and ${named.at(-1)!}`
+}
+
+function optionSpeech(option: DecisionRecord['options'][number]): string {
+  return `Option ${option.letter}. ${withoutHeadings(option.text)}`
 }
 
 function decisionCoreSpeech(item: DecisionRecord, label: string): string {
@@ -49,6 +60,30 @@ function decisionCoreSpeech(item: DecisionRecord, label: string): string {
   }
   parts.push(`Recommendation. Option ${item.recommendation.option}. ${withoutHeadings(item.recommendation.reason)}`)
   return parts.join('\n\n')
+}
+
+function decisionCoreParts(item: DecisionRecord, label: string): readonly SpokenPart[] {
+  const intro: string[] = [`${label}. ${item.title}`]
+  if (item.comment !== undefined) {
+    intro.push(`Comment by ${item.comment.author}.\n\n${withoutHeadings(item.comment.text)}`)
+  }
+  intro.push(`Context.\n\n${withoutHeadings(item.context)}`)
+  intro.push('Options.')
+  const parts: SpokenPart[] = [{ label: 'intro', text: intro.join('\n\n') }]
+  for (const option of item.options) {
+    parts.push({ label: `option:${option.letter}`, text: optionSpeech(option) })
+  }
+  const tail: string[] = []
+  const replies = draftReplies(item)
+  if (replies.length === 1) {
+    const reply = replies[0]!
+    tail.push(`Draft reply for ${spokenOptionsList(reply.letters)}.\n\n${withoutHeadings(reply.text)}`)
+  } else if (replies.length > 1) {
+    tail.push(`Draft replies.\n${replies.map(reply => `- For ${spokenOptionsList(reply.letters)}. ${withoutHeadings(reply.text)}`).join('\n')}`)
+  }
+  tail.push(`Recommendation. Option ${item.recommendation.option}. ${withoutHeadings(item.recommendation.reason)}`)
+  parts.push({ label: 'recommendation', text: tail.join('\n\n') })
+  return parts
 }
 
 function entrySpeech(entry: QaEntry | undefined, heading: string): SpokenContent | undefined {
@@ -83,7 +118,14 @@ export function resolveDecisionSpeech(
   const letters = store.thread(request.sessionId)?.letters ?? DEFAULT_LETTERS
   if (match[2] === 'core') {
     if (item.kind !== 'decision') return undefined
-    return { kind: 'markdown', text: decisionCoreSpeech(item, `${letters.decision}${item.number}`) }
+    const label = `${letters.decision}${item.number}`
+    return { kind: 'markdown', text: decisionCoreSpeech(item, label), parts: decisionCoreParts(item, label) }
+  }
+  if (match[4] !== undefined) {
+    if (item.kind !== 'decision') return undefined
+    const option = item.options.find(candidate => candidate.letter === match[4])
+    if (option === undefined) return undefined
+    return { kind: 'markdown', text: optionSpeech(option) }
   }
   const index = Number(match[3])
   if (item.kind === 'decision') {

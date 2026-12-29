@@ -12,6 +12,7 @@ export interface ReadAloudPlaybackView {
     readonly activeMessageId: string | undefined;
     readonly status: ReadAloudStatus;
     readonly truncated: boolean;
+    readonly partLabel?: string;
 }
 /** Structural subset of `@dsh-external/dsh-read-aloud`'s `readAloudClient` service. */
 export interface ReadAloudClientLink {
@@ -28,6 +29,8 @@ export interface ReadAloudSupport {
 }
 /** Encode one decision core or follow-up/Q&A entry key for the `'decisions'` read-aloud source. */
 export declare function decisionReadAloudKey(itemId: DecisionItemId, entryIndex?: number): string;
+/** Encode one single-option read-aloud key for the `'decisions'` source. */
+export declare function decisionOptionReadAloudKey(itemId: DecisionItemId, letter: string): string;
 /**
  * Subscribe reactively to `ctx.readAloudClient` when `@dsh-external/dsh-read-aloud` is present.
  * @param ctx - Client plugin context.

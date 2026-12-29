@@ -38,7 +38,7 @@
       "format": "esm"
     },
     "src/host/remote-schemas.ts": {
-      "bytes": 5975,
+      "bytes": 6020,
       "imports": [
         {
           "path": "zod",
@@ -116,12 +116,12 @@
       "format": "esm"
     },
     "src/client/data/read-aloud.ts": {
-      "bytes": 3782,
+      "bytes": 4023,
       "imports": [],
       "format": "esm"
     },
     "src/client/data/actions.ts": {
-      "bytes": 1744,
+      "bytes": 1787,
       "imports": [
         {
           "path": "src/client/data/images.ts",
@@ -179,7 +179,7 @@
       "format": "esm"
     },
     "src/client/contract.ts": {
-      "bytes": 9408,
+      "bytes": 9507,
       "imports": [],
       "format": "esm"
     },
@@ -227,7 +227,7 @@
       "format": "esm"
     },
     "src/host/markdown.ts": {
-      "bytes": 12028,
+      "bytes": 12213,
       "imports": [],
       "format": "esm"
     },
@@ -1203,7 +1203,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5386,
+      "bytes": 5978,
       "imports": [],
       "format": "esm"
     },
@@ -1279,7 +1279,7 @@
       "format": "esm"
     },
     "src/client/page/model.ts": {
-      "bytes": 13301,
+      "bytes": 13336,
       "imports": [
         {
           "path": "src/host/markdown.ts",
@@ -1300,7 +1300,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/model.ts": {
-      "bytes": 7233,
+      "bytes": 7288,
       "imports": [
         {
           "path": "src/host/markdown.ts",
@@ -1337,7 +1337,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 23328,
+      "bytes": 25504,
       "imports": []
     },
     "src/client/on-the-go/recorder.ts": {
@@ -1392,7 +1392,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 30843,
+      "bytes": 36773,
       "imports": [
         {
           "path": "react",
@@ -2370,7 +2370,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 229608
+      "bytes": 233635
     },
     "lib/client.js": {
       "imports": [
@@ -2794,7 +2794,7 @@
           "bytesInOutput": 4444
         },
         "src/host/remote-schemas.ts": {
-          "bytesInOutput": 5728
+          "bytesInOutput": 5785
         },
         "dsh:/packages/util/brand/src/index.ts": {
           "bytesInOutput": 48
@@ -2815,10 +2815,10 @@
           "bytesInOutput": 2360
         },
         "src/client/data/read-aloud.ts": {
-          "bytesInOutput": 1635
+          "bytesInOutput": 1734
         },
         "src/client/data/actions.ts": {
-          "bytesInOutput": 955
+          "bytesInOutput": 1000
         },
         "src/client/data/catalog.ts": {
           "bytesInOutput": 5232
@@ -2854,7 +2854,7 @@
           "bytesInOutput": 8559
         },
         "src/host/markdown.ts": {
-          "bytesInOutput": 6262
+          "bytesInOutput": 6447
         },
         "src/client/shared/images.tsx": {
           "bytesInOutput": 14202
@@ -2980,7 +2980,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 5882
+          "bytesInOutput": 6573
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3004,13 +3004,13 @@
           "bytesInOutput": 474
         },
         "src/client/page/model.ts": {
-          "bytesInOutput": 6212
+          "bytesInOutput": 6240
         },
         "src/client/on-the-go/model.ts": {
-          "bytesInOutput": 3832
+          "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 32366
+          "bytesInOutput": 38311
         },
         "src/client/on-the-go/DictateOverlay.tsx": {
           "bytesInOutput": 9062
@@ -3019,7 +3019,7 @@
           "bytesInOutput": 4035
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3536
+          "bytesInOutput": 3824
         },
         "src/client/on-the-go/recorder.ts": {
           "bytesInOutput": 2387
@@ -3097,7 +3097,7 @@
           "bytesInOutput": 1348
         }
       },
-      "bytes": 467363
+      "bytes": 477170
     }
   }
 }

@@ -4,10 +4,16 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import type { DecisionStore } from './store.ts';
 /** Source name registered on `ctx.readAloud`. */
 export declare const READ_ALOUD_SOURCE = "decisions";
+/** One labelled spoken section of a decision reading. */
+export interface SpokenPart {
+    readonly text: string;
+    readonly label?: string;
+}
 /** Spoken content returned to `ReadAloudService.sourceAudio`. */
 export interface SpokenContent {
     readonly text: string;
     readonly kind: 'markdown';
+    readonly parts?: readonly SpokenPart[];
 }
 /** Structural subset of `@dsh-external/dsh-read-aloud`'s `ReadAloudService`. */
 export interface ReadAloudHostService {

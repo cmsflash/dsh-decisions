@@ -252,9 +252,10 @@ export function questionVisible(entry: QaEntry): boolean {
  * @returns one entry per question that was not dropped, in order.
  */
 export function familyMarkdown(item: QaFamilyRecord, label: string, words: ItemWords): EntryMarkdown[] {
-  return item.entries.filter(questionVisible).map(entry => ({
+  const hasLiveFollowUp = item.entries.some(entry => entry.index > 0 && questionVisible(entry))
+  return item.entries.filter(entry => questionVisible(entry) || (entry.index === 0 && hasLiveFollowUp)).map(entry => ({
     ...entryMarkdown(entry, entry.index === 0 ? label : `${label}.${entry.index}`, words, entry.origin ?? (entry.index === 0 ? item.links.origin : undefined)),
-    ...entry.archivedAt === undefined ? {} : { answerHidden: true as const },
+    ...entry.archivedAt === undefined && entry.dropped === undefined ? {} : { answerHidden: true as const },
   }))
 }
 

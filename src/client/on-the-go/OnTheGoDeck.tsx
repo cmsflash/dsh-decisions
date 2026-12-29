@@ -6,10 +6,13 @@ import {
 import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { decisionMarkdown, decisionText, entryMarkdown, joined } from '../../host/markdown.ts'
+import { decisionMarkdown, decisionText, entryMarkdown, joined, questionVisible } from '../../host/markdown.ts'
 import type { DecisionAnswerId, DecisionItemId } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
-import { decisionReadAloudKey, READ_ALOUD_SOURCE, type ReadAloudClientLink, type ReadAloudStatus } from '../data/read-aloud.ts'
+import {
+  decisionOptionReadAloudKey, decisionReadAloudKey, READ_ALOUD_SOURCE,
+  type ReadAloudClientLink, type ReadAloudPlaybackView, type ReadAloudStatus,
+} from '../data/read-aloud.ts'
 import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
@@ -21,7 +24,7 @@ import css from './on-the-go.module.css'
 import type { StartRecorder } from './recorder.ts'
 import {
   classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
-  SWIPE_GAP_PX, SWIPE_SNAP_MS, type SwipeSample,
+  SWIPE_GAP_PX, SWIPE_SLOP_PX, SWIPE_SNAP_MS, type SwipeSample,
 } from './swipe.ts'
 
 /** Props of {@link OnTheGoDeck}. */
@@ -59,10 +62,28 @@ interface ActiveGesture {
 }
 
 const NOOP_SUBSCRIBE = (): (() => void) => () => {}
-const IDLE_PLAYBACK = { activeMessageId: undefined, status: 'idle' as const, truncated: false }
+const IDLE_PLAYBACK: ReadAloudPlaybackView = { activeMessageId: undefined, status: 'idle', truncated: false }
 const GET_IDLE_PLAYBACK = () => IDLE_PLAYBACK
 const GET_NO_CLIENT = () => undefined
 const MAX_VELOCITY_SAMPLES = 8
+const LONG_PRESS_MS = 420
+
+function speakingOptionOf(
+  client: ReadAloudClientLink | undefined,
+  view: ReadAloudPlaybackView,
+  itemId: DecisionItemId,
+): string | null {
+  if (client === undefined || (view.status !== 'playing' && view.status !== 'loading')) return null
+  const coreKey = client.sourceKey(READ_ALOUD_SOURCE, decisionReadAloudKey(itemId))
+  if (view.activeMessageId === coreKey && view.partLabel !== undefined && view.partLabel.startsWith('option:')) {
+    return view.partLabel.slice('option:'.length)
+  }
+  const optionPrefix = client.sourceKey(READ_ALOUD_SOURCE, `${itemId}:option:`)
+  if (view.activeMessageId !== undefined && view.activeMessageId.startsWith(optionPrefix)) {
+    return view.activeMessageId.slice(optionPrefix.length)
+  }
+  return null
+}
 
 function trySetPointerCapture(element: HTMLElement, pointerId: number): void {
   if (typeof element.setPointerCapture !== 'function') return
@@ -157,7 +178,7 @@ function PlayControl({
 
 function OnTheGoSlide({
   page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
-  threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer, onDictate,
+  threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer, onDictate, onDrop,
 }: {
   readonly page: OnTheGoPage
   readonly preview: boolean
@@ -174,7 +195,46 @@ function OnTheGoSlide({
   readonly t: TranslateNS<'decisions'>
   readonly onAnswer: (letter: string) => void
   readonly onDictate: (target: DictationTarget) => void
+  readonly onDrop?: (() => void) | undefined
 }): ReactElement {
+  const playbackStore = readAloudClient?.state(page.sessionId)
+  const playbackView = useSyncExternalStore(
+    playbackStore ? playbackStore.subscribe : NOOP_SUBSCRIBE,
+    playbackStore ? playbackStore.getSnapshot : GET_IDLE_PLAYBACK,
+  )
+  const speakingOption = page.kind === 'decision' ? speakingOptionOf(readAloudClient, playbackView, page.item.id) : null
+  const followUpCount = page.kind === 'decision' ? page.item.followUps.filter(questionVisible).length : 0
+
+  const longPressTimerRef = useRef<number | undefined>(undefined)
+  const longPressOriginRef = useRef<{ readonly x: number; readonly y: number } | null>(null)
+  const longPressedLetterRef = useRef<string | null>(null)
+
+  const cancelLongPress = (): void => {
+    window.clearTimeout(longPressTimerRef.current)
+    longPressTimerRef.current = undefined
+    longPressOriginRef.current = null
+  }
+
+  useEffect(() => () => { window.clearTimeout(longPressTimerRef.current) }, [])
+
+  const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
+    if (preview || readAloudClient === undefined) return
+    cancelLongPress()
+    longPressOriginRef.current = { x: event.clientX, y: event.clientY }
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = undefined
+      longPressOriginRef.current = null
+      longPressedLetterRef.current = letter
+      readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, decisionOptionReadAloudKey(page.item.id, letter))
+    }, LONG_PRESS_MS)
+  }
+
+  const moveOptionLongPress = (event: PointerEvent<HTMLButtonElement>): void => {
+    const origin = longPressOriginRef.current
+    if (origin === null) return
+    if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= SWIPE_SLOP_PX) cancelLongPress()
+  }
+
   const kindLabel = page.kind === 'decision'
     ? t('otg.kind.decision', { label: page.label })
     : page.kind === 'decision-followup'
@@ -184,6 +244,11 @@ function OnTheGoSlide({
         : t('otg.kind.qaFollowUp', { label: page.label })
 
   const interactiveDisabled = disabledActions
+  const canDrop = onDrop !== undefined && (
+    page.kind === 'decision-followup'
+    || page.kind === 'qa-followup'
+    || (page.kind === 'qa-root' && page.entry.answer !== undefined)
+  )
   const openFileForSession = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
     openFile(page.sessionId, path, options)
   }
@@ -204,6 +269,15 @@ function OnTheGoSlide({
           <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
             {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
           </span>
+          {followUpCount > 0 && (
+            <span
+              className={css.followUpBadge}
+              data-otg-followup-count={preview ? undefined : String(followUpCount)}
+              aria-label={t('otg.followUpCount', { count: followUpCount })}
+            >
+              {followUpCount}
+            </span>
+          )}
           {threadTitle !== undefined && onOpenThread !== undefined && (
             <button
               type="button"
@@ -217,15 +291,29 @@ function OnTheGoSlide({
             </button>
           )}
         </div>
-        <button
-          type="button"
-          className={css.peekBtn}
-          tabIndex={preview ? -1 : undefined}
-          aria-expanded={!preview && showPeek}
-          onClick={onTogglePeek}
-        >
-          {!preview && showPeek ? t('otg.hideFullText') : t('otg.fullText')}
-        </button>
+        <div className={css.metaActions}>
+          {canDrop && (
+            <button
+              type="button"
+              className={css.dropBtn}
+              disabled={interactiveDisabled}
+              tabIndex={preview ? -1 : undefined}
+              data-otg-action={preview ? undefined : 'drop'}
+              onClick={onDrop}
+            >
+              {page.kind === 'qa-root' ? t('otg.dropAnswer') : t('otg.drop')}
+            </button>
+          )}
+          <button
+            type="button"
+            className={css.peekBtn}
+            tabIndex={preview ? -1 : undefined}
+            aria-expanded={!preview && showPeek}
+            onClick={onTogglePeek}
+          >
+            {!preview && showPeek ? t('otg.hideFullText') : t('otg.fullText')}
+          </button>
+        </div>
       </div>
 
       <div className={css.slideFrame}>
@@ -253,17 +341,40 @@ function OnTheGoSlide({
             >
               {page.item.options.map((option) => {
                 const isRec = page.item.recommendation.option.toUpperCase() === option.letter
+                const isSpeaking = speakingOption === option.letter
+                const tileClasses = [
+                  css.letterTile,
+                  isRec ? css.letterTileRec : '',
+                  isSpeaking ? css.letterTileSpeaking : '',
+                ].filter(Boolean).join(' ')
                 return (
                   <button
                     key={option.letter}
                     type="button"
-                    className={isRec ? `${css.letterTile} ${css.letterTileRec}` : css.letterTile}
+                    className={tileClasses}
                     disabled={interactiveDisabled}
                     tabIndex={preview ? -1 : undefined}
                     data-otg-option={preview ? undefined : option.letter}
-                    onClick={() => { onAnswer(option.letter) }}
+                    data-otg-option-speaking={isSpeaking && !preview ? 'true' : undefined}
+                    onPointerDown={(event) => { startOptionLongPress(option.letter, event) }}
+                    onPointerMove={moveOptionLongPress}
+                    onPointerUp={cancelLongPress}
+                    onPointerCancel={cancelLongPress}
+                    onContextMenu={(event) => { if (readAloudClient !== undefined) event.preventDefault() }}
+                    onClick={() => {
+                      if (longPressedLetterRef.current === option.letter) {
+                        longPressedLetterRef.current = null
+                        return
+                      }
+                      onAnswer(option.letter)
+                    }}
                   >
                     {isRec && <span className={css.recTag}>{t('otg.recommended')}</span>}
+                    {isSpeaking && (
+                      <span className={css.speakingBars} aria-label={t('otg.optionPlaying', { letter: option.letter })}>
+                        <span /><span /><span />
+                      </span>
+                    )}
                     <span className={css.bigLetter}>{option.letter}</span>
                     <span className={css.tileHint}>{shortOptionHint(option.text)}</span>
                   </button>
@@ -551,6 +662,31 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     return true
   }
 
+  const dropCurrent = async (): Promise<void> => {
+    const target = page as Exclude<OnTheGoPage, { kind: 'decision' }>
+    setBusy(true)
+    try {
+      const isRootAnswer = target.kind === 'qa-root'
+      const result = await requests.drop!(
+        isRootAnswer
+          ? { itemId: target.item.id, entryIndex: 0, answerOnly: true }
+          : { itemId: target.item.id, entryIndex: target.entry.index },
+      )
+      if (!result.ok) {
+        setToast({ text: t('otg.dropFailed') })
+        return
+      }
+      readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
+      setToast({
+        text: isRootAnswer
+          ? t('otg.droppedAnswer', { label: target.label })
+          : t('otg.dropped', { label: target.label }),
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     suppressClickKeyRef.current = null
     if (pages.length < 2 || showPeek || dictating !== null) return
@@ -653,6 +789,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const trackClass = swipe.phase === 'animating' ? `${css.swipeTrack} ${css.swipeTrackAnimating}` : css.swipeTrack
   const togglePeek = (): void => { setPeekKey(showPeek ? null : page.key) }
   const handleAnswer = (letter: string): void => { void answerDecision(letter) }
+  const handleDrop = requests.drop === undefined ? undefined : (): void => { void dropCurrent() }
 
   return (
     <div
@@ -698,6 +835,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               t={t}
               onAnswer={handleAnswer}
               onDictate={setDictating}
+              onDrop={handleDrop}
             />
           </div>
 
@@ -725,6 +863,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
                 t={t}
                 onAnswer={handleAnswer}
                 onDictate={setDictating}
+                onDrop={handleDrop}
               />
             </div>
           )}

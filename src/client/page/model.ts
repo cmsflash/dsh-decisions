@@ -295,9 +295,9 @@ export function qaTotals(state: CatalogState, archived: ReadonlySet<SessionId>):
 export function qaMatches(item: QaFamilyRecord, query: string): boolean {
   const normalized = query.trim().toLocaleLowerCase()
   if (normalized === '') return true
-  return item.entries.some(entry => questionVisible(entry)
-    && (entry.question.toLocaleLowerCase().includes(normalized)
-      || (entry.archivedAt === undefined && entry.answer?.toLocaleLowerCase().includes(normalized) === true)))
+    return item.entries.some(entry => questionVisible(entry)
+      && (entry.question.toLocaleLowerCase().includes(normalized)
+      || (entry.archivedAt === undefined && entry.dropped === undefined && entry.answer?.toLocaleLowerCase().includes(normalized) === true)))
 }
 
 /**

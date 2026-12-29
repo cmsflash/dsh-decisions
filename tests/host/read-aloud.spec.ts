@@ -31,7 +31,30 @@ it('resolves core decision speech including comment, single/shared/multiple draf
       'Draft reply for Option A.\n\nShipping now.',
       'Recommendation. Option A. Rollback is lossless.',
     ].join('\n\n'),
+    parts: [
+      {
+        label: 'intro',
+        text: [
+          'D1. Ship refresh?',
+          'Comment by Rin.\n\n**Note**\nLooks risky.',
+          'Context.\n\n**Summary**\nZero errors in staging.',
+          'Options.',
+        ].join('\n\n'),
+      },
+      { label: 'option:A', text: 'Option A. Ship today.' },
+      { label: 'option:B', text: 'Option B. Hold until Monday.' },
+      {
+        label: 'recommendation',
+        text: 'Draft reply for Option A.\n\nShipping now.\n\nRecommendation. Option A. Rollback is lossless.',
+      },
+    ],
   })
+
+  expect(resolveDecisionSpeech(store, { sessionId: one, key: `${simple.id}:option:A` })).toEqual({
+    kind: 'markdown',
+    text: 'Option A. Ship today.',
+  })
+  expect(resolveDecisionSpeech(store, { sessionId: one, key: `${simple.id}:option:Z` })).toBeUndefined()
 
   const multi = await store.raiseDecision(one, content({
     title: 'Reply choices',
@@ -44,6 +67,7 @@ it('resolves core decision speech including comment, single/shared/multiple draf
   }), {})
   const multiSpoken = resolveDecisionSpeech(store, { sessionId: one, key: `${multi.id}:core` })
   expect(multiSpoken?.text).toContain('Draft replies.\n- For Option A and Option B. Done.\n- For Option C. Keeping current design.')
+  expect(multiSpoken?.parts?.at(-1)?.text).toContain('Draft replies.\n- For Option A and Option B. Done.\n- For Option C. Keeping current design.')
 
   const noDraft = await store.raiseDecision(one, content({ title: 'Plain choice', options: [{ text: 'Yes.' }, { text: 'No.' }] }), {})
   expect(resolveDecisionSpeech(store, { sessionId: one, key: `${noDraft.id}:core` })?.text).not.toContain('Draft')
@@ -67,6 +91,7 @@ it('resolves answered decision follow-ups, Q&A entries, archived items, and refu
   const qa = await store.askQuestion(one, { question: 'Why OOM?', askedIn: 'chat', askedAt: START, answer: 'Shm cache.' })
   await store.addFollowUp(qa.id, { question: 'Streaming fixes it?', askedIn: 'view', askedAt: START, answer: 'Yes, 2.1 GiB.' })
   expect(resolveDecisionSpeech(store, { sessionId: one, key: `${qa.id}:core` })).toBeUndefined()
+  expect(resolveDecisionSpeech(store, { sessionId: one, key: `${qa.id}:option:A` })).toBeUndefined()
   expect(resolveDecisionSpeech(store, { sessionId: one, key: `${qa.id}:entry:0` })).toEqual({
     kind: 'markdown',
     text: 'Q1. Why OOM?\n\nAnswer.\n\nShm cache.',

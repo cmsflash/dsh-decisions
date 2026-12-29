@@ -139,7 +139,7 @@ function qaItem(overrides: Partial<QaFamilyRecord> = {}): QaFamilyRecord {
   }
 }
 
-function makeActions(overrides: Partial<DecisionsActions> = {}, omit?: readonly ('sendChat' | 'transcribe')[]): DecisionsActions {
+function makeActions(overrides: Partial<DecisionsActions> = {}, omit?: readonly ('drop' | 'sendChat' | 'transcribe')[]): DecisionsActions {
   const base: DecisionsActions = {
     archiveSupported: true,
     archive: vi.fn(async () => ({ ok: true as const, value: {} as never })),
@@ -151,6 +151,7 @@ function makeActions(overrides: Partial<DecisionsActions> = {}, omit?: readonly 
     cancelAnswer: vi.fn(async () => ({ ok: true as const, value: { outcome: 'undone' as const, item: decisionItem() } })),
     followUp: vi.fn(async () => ({ ok: true as const, value: { outcome: 'recorded' as const, label: 'D1.2', item: decisionItem() } })),
     ask: vi.fn(async () => ({ ok: true as const, value: { outcome: 'sent' as const, item: null } })),
+    drop: vi.fn(async () => ({ ok: true as const, value: qaItem() })),
     sendChat: vi.fn(async () => ({ ok: true as const, value: { outcome: 'sent' as const } })),
     transcribe: vi.fn(async () => ({ ok: true as const, value: { text: 'Spoken reply text' } })),
     markSeen: vi.fn(async () => ({ ok: true as const, value: undefined })),
@@ -209,6 +210,20 @@ describe('On the Go model & helpers', () => {
     expect(formatElapsed(12)).toBe('0:12')
     expect(threadOnTheGoPages([d1, q1], undefined, 'decisions').every(p => p.kind === 'decision' || p.kind === 'decision-followup')).toBe(true)
     expect(threadOnTheGoPages([d1, q1], undefined, 'qa').every(p => p.kind === 'qa-root' || p.kind === 'qa-followup')).toBe(true)
+    const droppedRootQa = qaItem({
+      entries: [
+        { ...q1.entries[0]!, dropped: { at: AT, by: 'user' } },
+        q1.entries[1]!,
+      ],
+    })
+    expect(threadOnTheGoPages([droppedRootQa]).map(p => [p.kind, p.label])).toEqual([['qa-followup', 'Q1.1']])
+    const archivedRootQa = qaItem({
+      entries: [
+        { ...q1.entries[0]!, archivedAt: AT },
+        q1.entries[1]!,
+      ],
+    })
+    expect(threadOnTheGoPages([archivedRootQa]).map(p => [p.kind, p.label])).toEqual([['qa-followup', 'Q1.1']])
 
     expect(shortOptionHint('**Close & clean** — remove worktree')).toBe('Close & clean')
     expect(shortOptionHint('[Verylonglinktextwithoutanyspacesatall](https://x.y)')).toMatch(/…$/u)
@@ -582,6 +597,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Page 1: Decision Cockpit Split (D1: A)
     expect(screen.getByText('Close superseded PRs and clean up worktree?')).toBeTruthy()
+    expect(document.querySelector('[data-otg-followup-count]')?.textContent).toBe('1')
+    expect(screen.queryByRole('button', { name: /^Drop/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Prev/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Next/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Play decision/i }))
@@ -601,6 +618,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     // Swipe left -> Page 2: Decision Follow-up with Giant Play Orb (D2: B)
     swipeViewport(240, 120)
     expect(screen.getByText('Does closing delete remote branches?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Drop$/i }))
+    await waitFor(() => { expect(actions.drop).toHaveBeenCalledWith({ itemId: items[0]!.id, entryIndex: 1 }) })
     fireEvent.click(screen.getByRole('button', { name: /Play follow-up/i }))
     expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${items[0]!.id}:entry:1`)
 
@@ -613,6 +632,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     // Swipe left -> Page 3: Root Q&A with Giant Play Orb
     swipeViewport(240, 120)
     expect(screen.getByText('Is Slack MCP skill outdated?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Drop answer$/i }))
+    await waitFor(() => { expect(actions.drop).toHaveBeenCalledWith({ itemId: items[1]!.id, entryIndex: 0, answerOnly: true }) })
     fireEvent.click(screen.getByRole('button', { name: /New question/i }))
     await waitFor(() => { expect((screen.getByRole('button', { name: /Stop & Send/i }) as HTMLButtonElement).disabled).toBe(false) })
     fireEvent.click(screen.getByRole('button', { name: /Stop & Send/i }))
@@ -622,6 +643,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     swipeViewport(240, 120)
     expect(screen.getByText('What about redirect port?')).toBeTruthy()
     expect((screen.getByRole('button', { name: /Waiting for answer/i }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: /^Drop$/i })).toBeTruthy()
   })
 
   it('renders DecisionsPage 4-tab header, switches to Global On the Go with big Decisions/Q&A toggle, and renders Quiet tab', async () => {
@@ -745,10 +767,11 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     const t = makeT()
     const d1 = decisionItem()
     const q1 = qaItem()
-    const playback = createSnapshotStore<{ activeMessageId: string | undefined; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; truncated: boolean }>({
+    const playback = createSnapshotStore<{ activeMessageId: string | undefined; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; truncated: boolean; partLabel?: string }>({
       activeMessageId: `decisions:${d1.id}:core`,
       status: 'playing',
       truncated: false,
+      partLabel: 'option:A',
     })
     const toggleSource = vi.fn()
     const readAloudClient = {
@@ -787,6 +810,37 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     )
     // Playing state renders Pause icon
     expect(screen.getByRole('button', { name: /Pause/i })).toBeTruthy()
+    expect(document.querySelector('[data-otg-option="A"]')?.getAttribute('data-otg-option-speaking')).toBe('true')
+    playback.set({ activeMessageId: `decisions:${d1.id}:option:B`, status: 'playing', truncated: false })
+    await waitFor(() => { expect(document.querySelector('[data-otg-option="B"]')?.getAttribute('data-otg-option-speaking')).toBe('true') })
+    playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'playing', truncated: false, partLabel: 'intro' })
+    await waitFor(() => { expect(document.querySelector('[data-otg-option-speaking="true"]')).toBeNull() })
+
+    // Long-press on option tile A plays single-option audio without selecting A; moving or early release cancels long-press
+    const optionABtn = document.querySelector<HTMLElement>('[data-otg-option="A"]')!
+    const ctxEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    optionABtn.dispatchEvent(ctxEvent)
+    expect(ctxEvent.defaultPrevented).toBe(true)
+    vi.useFakeTimers()
+    try {
+      fireEvent.pointerMove(optionABtn, { pointerId: 20, clientX: 50, clientY: 50 })
+      fireEvent.pointerDown(optionABtn, { pointerId: 20, clientX: 50, clientY: 50 })
+      fireEvent.pointerMove(optionABtn, { pointerId: 20, clientX: 53, clientY: 50 })
+      fireEvent.pointerMove(optionABtn, { pointerId: 20, clientX: 70, clientY: 50 })
+      fireEvent.pointerUp(optionABtn, { pointerId: 20, clientX: 70, clientY: 50 })
+      act(() => { vi.advanceTimersByTime(500) })
+      expect(toggleSource).not.toHaveBeenCalledWith(SID, 'decisions', `${d1.id}:option:A`)
+      const answersBefore = (actions.answer as ReturnType<typeof vi.fn>).mock.calls.length
+      fireEvent.pointerDown(optionABtn, { pointerId: 21, clientX: 50, clientY: 50 })
+      act(() => { vi.advanceTimersByTime(450) })
+      expect(toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${d1.id}:option:A`)
+      fireEvent.pointerUp(optionABtn, { pointerId: 21, clientX: 50, clientY: 50 })
+      fireEvent.click(optionABtn)
+      expect((actions.answer as ReturnType<typeof vi.fn>).mock.calls.length).toBe(answersBefore)
+    } finally {
+      vi.useRealTimers()
+    }
+
     playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'paused', truncated: false })
     await waitFor(() => { expect(screen.getByRole('button', { name: /Resume/i })).toBeTruthy() })
     playback.set({ activeMessageId: `decisions:${d1.id}:core`, status: 'loading', truncated: false })
@@ -994,7 +1048,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
       answer: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
       followUp: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
       ask: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
-    }, ['sendChat'])
+    }, ['drop', 'sendChat'])
     const bodiesStore = createSnapshotStore<ThreadBodiesState>({
       status: 'ready',
       view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [dWithLink, q1] },
@@ -1027,6 +1081,11 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
 
     // Failed answer toast
+    const optWithoutAudio = document.querySelector<HTMLElement>('[data-otg-option="A"]')!
+    fireEvent.pointerDown(optWithoutAudio, { pointerId: 30, clientX: 10, clientY: 10 })
+    const ctxNoAudio = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    optWithoutAudio.dispatchEvent(ctxNoAudio)
+    expect(ctxNoAudio.defaultPrevented).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: /A/ }))
     await waitFor(() => { expect(screen.getByText(/Could not send/i)).toBeTruthy() })
 
@@ -1046,6 +1105,7 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
 
     // Navigate to Q&A root -> tap Follow-up & failed ask; also test sendChat returning ok:false
     const failSendChat = makeActions({
+      drop: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
       sendChat: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
       ask: vi.fn(async () => ({ ok: false as const, error: { code: 'gateway/internal', message: 'no' } as never })),
     })
@@ -1067,6 +1127,8 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     )
     fireEvent.keyDown(deck2, { key: 'ArrowRight' })
     // Page 2 (Decision follow-up): More follow-up + failed sendChat
+    fireEvent.click(screen.getByRole('button', { name: /^Drop$/i }))
+    await waitFor(() => { expect(screen.getByText(/Could not drop/i)).toBeTruthy() })
     fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
     expect(screen.getByText(/No, branches stay on GitHub/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))

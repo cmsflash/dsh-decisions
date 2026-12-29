@@ -15,6 +15,7 @@ export interface ReadAloudPlaybackView {
   readonly activeMessageId: string | undefined
   readonly status: ReadAloudStatus
   readonly truncated: boolean
+  readonly partLabel?: string
 }
 
 /** Structural subset of `@dsh-external/dsh-read-aloud`'s `readAloudClient` service. */
@@ -35,6 +36,11 @@ export interface ReadAloudSupport {
 /** Encode one decision core or follow-up/Q&A entry key for the `'decisions'` read-aloud source. */
 export function decisionReadAloudKey(itemId: DecisionItemId, entryIndex?: number): string {
   return entryIndex === undefined ? `${itemId}:core` : `${itemId}:entry:${entryIndex}`
+}
+
+/** Encode one single-option read-aloud key for the `'decisions'` source. */
+export function decisionOptionReadAloudKey(itemId: DecisionItemId, letter: string): string {
+  return `${itemId}:option:${letter}`
 }
 
 function isReadAloudClient(value: unknown): value is ReadAloudClientLink {

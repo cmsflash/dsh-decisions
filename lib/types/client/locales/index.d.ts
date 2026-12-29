@@ -186,6 +186,13 @@ declare const en: {
     'otg.kind.qaRoot': string;
     'otg.kind.qaFollowUp': string;
     'otg.urgent': string;
+    'otg.drop': string;
+    'otg.dropAnswer': string;
+    'otg.dropped': string;
+    'otg.droppedAnswer': string;
+    'otg.dropFailed': string;
+    'otg.followUpCount': string;
+    'otg.optionPlaying': string;
     'otg.dictate.recording': string;
     'otg.dictate.transcribing': string;
     'otg.dictate.stopAndSend': string;

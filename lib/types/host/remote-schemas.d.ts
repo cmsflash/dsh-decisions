@@ -99,6 +99,7 @@ export declare const remoteRequestSchemas: {
     readonly drop: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;
+        answerOnly: z.ZodExactOptional<z.ZodLiteral<true>>;
         withArchive: z.ZodExactOptional<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly restore: z.ZodObject<{

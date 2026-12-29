@@ -115,6 +115,7 @@ export function threadOnTheGoPages(
       for (const entry of item.entries) {
         if (!questionVisible(entry)) continue
         if (entry.index === 0) {
+          if (entry.archivedAt !== undefined) continue
           pages.push({
             kind: 'qa-root',
             key: `${item.id}:entry:0`,

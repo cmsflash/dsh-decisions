@@ -476,6 +476,8 @@ export type QuestionResult = {
 export interface DropRequest {
     readonly itemId: DecisionItemId;
     readonly entryIndex?: number;
+    /** Drop only the root answer of a Q&A family, auto-dropping the family once no live follow-ups remain. */
+    readonly answerOnly?: true;
     /** Include archive metadata in the returned record. Omission keeps the released result. */
     readonly withArchive?: boolean;
 }

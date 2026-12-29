@@ -27,6 +27,7 @@ export function createActions(ctx: Context, archives: Pick<ArchiveSource, 'suppo
     cancelAnswer: request => remote.cancelAnswer(request),
     followUp: request => remote.followUp(request),
     ask: request => remote.ask(request),
+    drop: request => remote.drop(request),
     sendChat: request => remote.sendChat(request),
     transcribe: request => remote.transcribe(request),
     markSeen: sessionId => remote.markSeen(sessionId),

@@ -277,8 +277,18 @@ export declare class DecisionStore {
     archive(id: DecisionItemId): Promise<ArchivedItemRecord>;
     /** At index zero, archive only the answer revision the user saw. */
     archiveEntry(id: DecisionItemId, entryIndex: number, answeredAt?: Instant): Promise<Conversation>;
-    /** Restore only the answer, never an archived family with the same id. */
+    /** Restore only the root answer (archived or dropped), never an archived family with the same id. */
     restoreAnswer(id: DecisionItemId): Promise<Conversation>;
+    /**
+     * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
+     * @param id - a decision or a question family.
+     * @param by - who dropped it; a user's drop leaves a notice for the thread.
+     * @param entryIndex - one follow-up; omitted or 0 for the whole item.
+     * @param said - the user's words and their time, kept on the drop's history entry.
+     * @returns the item.
+     */
+    /** Drop only the root answer of a Q&A family, auto-dropping the family once no live follow-ups remain. */
+    dropAnswer(id: DecisionItemId, by: Actor, entryIndex?: number, said?: DropSaid): Promise<ItemRecord>;
     /**
      * Drop an item or one follow-up. A state change, never a deletion; dropping what is already dropped changes nothing.
      * @param id - a decision or a question family.

@@ -95,7 +95,7 @@ function dropWords(item: DecisionRecord | QaFamilyRecord, entryIndex?: number): 
 function entryLines(item: DecisionRecord | QaFamilyRecord, letter: string, entries: readonly QaEntry[], timeZone: string): string[] {
   const number = item.number
   return entries.flatMap((entry) => {
-    const dropped = entry.dropped === undefined ? '' : ` Dropped ${formatInstant(entry.dropped.at, timeZone)}${dropWords(item, entry.index)}.`
+    const dropped = entry.dropped === undefined ? '' : ` ${entry.index === 0 ? 'Answer dropped' : 'Dropped'} ${formatInstant(entry.dropped.at, timeZone)}${dropWords(item, entry.index)}.`
     const archived = entry.archivedAt === undefined ? '' : ` ${entry.index === 0 ? 'Answer archived' : 'Archived'} ${formatInstant(entry.archivedAt, timeZone)} (user).`
     const answer = entry.answer ?? (entry.dispatchedTo === undefined ? 'Not answered yet.' : `Dispatched to "${entry.dispatchedTo}".`)
     return [

@@ -2,6 +2,8 @@
 import { Buffer } from 'node:buffer'
 import { describe, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session'
+import { familyMarkdown, familyText, type ItemWords } from '../../src/host/markdown.ts'
+import { renderItem } from '../../src/host/render.ts'
 import { summaryOf } from '../../src/host/summary.ts'
 import { checkSummary, displaySummaryOf, MAX_SUMMARY_WORDS, summaryWordCount } from '../../src/host/text-summary.ts'
 import { transcribeAudio } from '../../src/host/transcribe.ts'
@@ -210,5 +212,70 @@ describe('transcribeAudio and decisions/transcribe Remote', () => {
     Reflect.set(f.service, 'config', { ...Reflect.get(f.service, 'config') as object, sttBaseUrl: 'https://cfg.example/v1', sttApiKeyEnv: 'MISSING_STT_ENV' })
     await expect(f.service.transcribe({ audioBase64: sample, mimeType: 'audio/webm' }))
       .rejects.toMatchObject({ code: 'gateway/internal' })
+  })
+})
+
+describe('root-answer drop and auto-drop of Q&A families', () => {
+  const words: ItemWords = {
+    comment: 'Comment.', context: 'Context.', options: 'Options.', draftReply: 'Draft reply.',
+    followUps: 'Follow-ups.', recommendation: 'Recommendation.',
+    question: (label, time) => `${label ?? 'Q'} (${time}).`,
+    answer: 'A.', pending: '_Waiting_', dispatched: th => `_Dispatched to ${th}_`,
+    origin: o => `from ${o.thread} ${o.label}`, time: iso => iso,
+    commentDate: d => d, commentUrl: u => u,
+  }
+
+  it('drops root answer while follow-ups live, then auto-drops the family once all follow-ups are dropped (and in reverse order)', async () => {
+    const f = await deliveryFixture()
+    const d = await f.store.raiseDecision(thread, {
+      title: 'D1', context: 'c', options: [{ text: 'A' }, { text: 'B' }], recommendation: { option: 'A', reason: 'r' },
+    }, {})
+    await expect(f.store.dropAnswer(d.id, 'user', 0)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT' })
+
+    const unanswered = await f.store.askQuestion(thread, { question: 'Unanswered?', askedIn: 'view' })
+    await expect(f.store.dropAnswer(unanswered.id, 'user', 0)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT' })
+    await expect(f.store.dropAnswer(unanswered.id, 'user', 1)).rejects.toMatchObject({ code: 'DECISIONS_INVALID_CONTENT' })
+
+    // Order 1: drop root answer first while follow-up lives -> root answer dropped, family stays live; then drop follow-up -> family auto-drops.
+    const qa1 = await f.store.askQuestion(thread, { question: 'Q1?', askedIn: 'view', answer: 'Root answer 1.' })
+    await f.store.addFollowUp(qa1.id, { question: 'Q1.1?', askedIn: 'view', answer: 'Follow-up answer.' })
+    const afterRootDrop = await f.service.drop({ itemId: qa1.id, entryIndex: 0, answerOnly: true })
+    expect(afterRootDrop.kind === 'qa' && afterRootDrop.state).toBe('live')
+    expect(afterRootDrop.kind === 'qa' && afterRootDrop.entries[0]?.dropped).toBeTruthy()
+    // Idempotent second answerOnly drop on already-dropped root answer
+    const again = await f.store.dropAnswer(qa1.id, 'user', 0)
+    expect(again.kind === 'qa' && again.state).toBe('live')
+    // Markdown hides dropped root answer while keeping root question; render shows "Answer dropped"
+    const md = familyMarkdown(afterRootDrop as never, 'Q2', words)
+    expect(md[0]?.answerHidden).toBe(true)
+    expect(familyText(md)).not.toContain('Root answer 1.')
+    expect(renderItem(afterRootDrop, f.store.threadOrDefault(thread), 'UTC')).toContain('Answer dropped')
+    // RestoreAnswer restores a dropped root answer, then drop again
+    const restoredRoot = await f.store.restoreAnswer(qa1.id)
+    expect(restoredRoot.kind === 'qa' && restoredRoot.entries[0]?.dropped).toBeUndefined()
+    await f.store.dropAnswer(qa1.id, 'user', 0)
+    // Dropping the last live follow-up now auto-drops the entire family
+    const autoDropped = await f.service.drop({ itemId: qa1.id, entryIndex: 1 })
+    expect(autoDropped.kind === 'qa' && autoDropped.state).toBe('dropped')
+    expect(f.store.item(qa1.id)).toBeUndefined()
+
+    // Order 2: drop only follow-up first, then drop root answer -> auto-drops family immediately
+    const qa2 = await f.store.askQuestion(thread, { question: 'Q2?', askedIn: 'view', answer: 'Root answer 2.' })
+    await f.store.addFollowUp(qa2.id, { question: 'Q2.1?', askedIn: 'view', answer: 'F2.' })
+    const afterFu = await f.store.drop(qa2.id, 'user', 1)
+    expect(afterFu.kind === 'qa' && afterFu.state).toBe('live')
+    const autoDropped2 = await f.store.dropAnswer(qa2.id, 'user', 0)
+    expect(autoDropped2.kind === 'qa' && autoDropped2.state).toBe('dropped')
+    expect(f.store.item(qa2.id)).toBeUndefined()
+
+    // Order 3: archived root answer + drop last follow-up -> auto-drops family
+    const qa3 = await f.store.askQuestion(thread, { question: 'Q3?', askedIn: 'view', answer: 'Root answer 3.' })
+    await f.store.addFollowUp(qa3.id, { question: 'Q3.1?', askedIn: 'view', answer: 'F3.' })
+    await f.store.archiveEntry(qa3.id, 0, qa3.entries[0]!.answeredAt)
+    const autoDropped3 = await f.store.drop(qa3.id, 'user', 1)
+    expect(autoDropped3.kind === 'qa' && autoDropped3.state).toBe('dropped')
+
+    // Drop on already-archived/dropped family returns unchanged
+    expect(await f.store.dropAnswer(qa3.id, 'user', 0)).toMatchObject({ state: 'dropped' })
   })
 })

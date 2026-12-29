@@ -283,7 +283,10 @@ export class Decisions extends TypertRemoteService {
   @Remote('drop')
   async drop(request: DropRequest): Promise<ItemRecord | ArchivedItemRecord> {
     request = parseRemoteRequest('decisions/drop', remoteRequestSchemas.drop, request)
-    const item = await this.opened.drop(this.known(request.itemId).id, 'user', request.entryIndex)
+    const id = this.known(request.itemId).id
+    const item = request.answerOnly === true
+      ? await this.opened.dropAnswer(id, 'user', request.entryIndex)
+      : await this.opened.drop(id, 'user', request.entryIndex)
     return request.withArchive === true ? item : legacyCopy(item)
   }
 

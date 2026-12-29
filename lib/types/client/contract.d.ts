@@ -8,7 +8,7 @@ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store';
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client';
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, QaFamilyRecord, RestoreRequest, QuestionResult, SendChatRequest, SendChatResult, ThreadSummary, ThreadView, TranscribeRequest, TranscribeResult } from '../host/types.ts';
+import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DropRequest, FollowUpRequest, ItemKind, ItemRecord, ItemSummary, QaFamilyRecord, RestoreRequest, QuestionResult, SendChatRequest, SendChatResult, ThreadSummary, ThreadView, TranscribeRequest, TranscribeResult } from '../host/types.ts';
 import type { ImageSupport } from './data/images.ts';
 import type { ReadAloudSupport } from './data/read-aloud.ts';
 /** Ids of the conversation views registered by this plugin. */
@@ -103,6 +103,7 @@ export interface DecisionsActions {
     cancelAnswer(request: CancelAnswerRequest): Promise<RemoteResult<CancelAnswerResult>>;
     followUp(request: FollowUpRequest): Promise<RemoteResult<QuestionResult>>;
     ask(request: AskRequest): Promise<RemoteResult<QuestionResult>>;
+    drop?(request: DropRequest): Promise<RemoteResult<ItemRecord | ArchivedItemRecord>>;
     sendChat?(request: SendChatRequest): Promise<RemoteResult<SendChatResult>>;
     transcribe?(request: TranscribeRequest): Promise<RemoteResult<TranscribeResult>>;
     markSeen(sessionId: SessionId): Promise<RemoteResult<void>>;
