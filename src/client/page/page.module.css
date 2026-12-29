@@ -63,6 +63,10 @@
   padding: 16px var(--decisions-table-edge) 48px;
 }
 
+.page[data-page-view='on-the-go'] .pageHeader {
+  padding-right: 0;
+}
+
 .page[data-page-view='on-the-go'] .pageScroll {
   display: flex;
   flex-direction: column;

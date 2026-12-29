@@ -1438,7 +1438,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 23032,
+      "bytes": 26389,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
@@ -1447,7 +1447,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 44650,
+      "bytes": 44954,
       "imports": [
         {
           "path": "react",
@@ -1590,7 +1590,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 9598,
+      "bytes": 9669,
       "imports": []
     },
     "src/client/page/shared.ts": {
@@ -1834,7 +1834,7 @@
       "format": "esm"
     },
     "src/client/page/QuietThreads.tsx": {
-      "bytes": 2734,
+      "bytes": 2765,
       "imports": [
         {
           "path": "src/client/on-the-go/icons.tsx",
@@ -2450,7 +2450,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 246802
+      "bytes": 247116
     },
     "lib/client.js": {
       "imports": [
@@ -3123,13 +3123,13 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 45797
+          "bytesInOutput": 46241
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 4935
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3404
+          "bytesInOutput": 3582
         },
         "src/client/on-the-go/swipe.ts": {
           "bytesInOutput": 1778
@@ -3162,7 +3162,7 @@
           "bytesInOutput": 1442
         },
         "src/client/page/QuietThreads.tsx": {
-          "bytesInOutput": 2435
+          "bytesInOutput": 2480
         },
         "src/client/page/DecisionsPanelCount.tsx": {
           "bytesInOutput": 942
@@ -3204,7 +3204,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 499002
+      "bytes": 503572
     }
   }
 }

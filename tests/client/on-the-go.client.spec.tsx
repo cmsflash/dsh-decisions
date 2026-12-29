@@ -1328,4 +1328,74 @@ describe('OnTheGoView and Global DecisionsPage (4 tabs)', () => {
     )
     expect(screen.getByRole('status', { name: /Loading On the Go/i })).toBeTruthy()
   })
+
+  it('renders loading spinners in both Play orb (medium) and Play bar (regular) states', () => {
+    const t = makeT()
+    const d1 = decisionItem({ followUps: [] })
+    const q1 = qaItem()
+    const partKeys = {
+      bar: `decisions:${d1.id}:core`,
+      orb: `decisions:${q1.id}:entry:0`,
+    }
+    let snapshot = { activeMessageId: partKeys.orb, status: 'loading' as const, truncated: false }
+    const client = {
+      sourceKey: (source: string, key: string) => `${source}:${key}`,
+      state: () => ({
+        subscribe: () => () => {},
+        getSnapshot: () => snapshot,
+      }),
+      toggleSource: vi.fn(),
+    }
+    const readAloud = {
+      client: { subscribe: () => () => {}, getSnapshot: () => client },
+      stopItem: vi.fn(),
+      stopEntry: vi.fn(),
+    }
+    const actions = makeActions({ readAloud: readAloud as never })
+    const bodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, letters: { decision: 'D', qa: 'Q', log: 'S' } } as never, items: [q1] as ItemRecord[] },
+    })
+    const { unmount } = render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(bodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    const orbBtn = document.querySelector<HTMLButtonElement>('[data-otg-play="orb"]')!
+    expect(orbBtn.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-medium')
+    unmount()
+
+    snapshot = { activeMessageId: partKeys.bar, status: 'loading' as const, truncated: false }
+    const decisionBodies = createSnapshotStore<ThreadBodiesState>({
+      status: 'ready',
+      view: { thread: { sessionId: SID, letters: { decision: 'D', qa: 'Q', log: 'S' } } as never, items: [d1] as ItemRecord[] },
+    })
+    render(
+      <OnTheGoView
+        {...CONV_OWNER}
+        sessionId={SID}
+        t={t}
+        requests={actions}
+        openFile={undefined}
+        openExternalLink={vi.fn()}
+        useCatalog={sel => sel({ status: 'ready', threads: new Map(), itemsBySession: new Map() })}
+        useBodies={sel => sel(decisionBodies.getSnapshot())}
+        useWorkspaces={sel => sel(wsSnap())}
+        useSessions={sel => sel({ ids: [], byId: {} } as never)}
+        useSessionStatus={sel => sel(new Map() as never)}
+      />,
+    )
+    const barBtn = document.querySelector<HTMLButtonElement>('[data-otg-play="bar"]')!
+    expect(barBtn.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-loading-outline-regular')
+  })
 })

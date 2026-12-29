@@ -3,7 +3,7 @@ import {
   useEffect, useMemo, useRef, useState, useSyncExternalStore,
   type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type TransitionEvent,
 } from 'react'
-import { IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconLoadingOutlineMedium, IconLoadingOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { decisionMarkdown, decisionText, entryMarkdown, joined, questionVisible } from '../../host/markdown.ts'
@@ -117,7 +117,9 @@ function LiveWaveContent({ dictation, t }: {
   return (
     <>
       {busy ? (
-        <IconLoadingOutlineRegular className={css.spinner} />
+        <span className={css.recSpinner} aria-hidden="true">
+          <IconLoadingOutlineRegular className={css.spinner} />
+        </span>
       ) : (
         <span className={css.liveWave} data-otg-waveform="" aria-hidden="true">
           <span className={css.recDot} />
@@ -172,7 +174,9 @@ function PlayControl({
     client!.toggleSource(sessionId, READ_ALOUD_SOURCE, partKey)
   }
   const icon = status === 'loading'
-    ? <IconLoadingOutlineRegular className={css.spinner} />
+    ? (variant === 'orb'
+      ? <IconLoadingOutlineMedium className={css.spinner} />
+      : <IconLoadingOutlineRegular className={css.spinner} />)
     : status === 'playing' ? <PauseIcon /> : <PlayIcon />
 
   if (variant === 'orb') {
@@ -457,8 +461,10 @@ function OnTheGoSlide({
               onClick={() => { onOpenThread(page.sessionId) }}
               aria-label={`${t('otg.openThread')}: ${threadTitle}`}
             >
-              <span className={css.threadJumpText}>{threadTitle}</span>
-              <span aria-hidden="true">↗</span>
+              <span className={css.threadJumpPill}>
+                <span className={css.threadJumpText}>{threadTitle}</span>
+                <span className={css.threadJumpArrow} aria-hidden="true">↗</span>
+              </span>
             </button>
           )}
         </div>

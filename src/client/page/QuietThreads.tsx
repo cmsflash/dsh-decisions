@@ -31,7 +31,7 @@ function QuietRow({ row, statuses, onOpen, t }: {
         <span className={css.quietMain}>
           <span className={css.quietTitle}>
             {row.detached && <span className={css.detachedIcon} aria-label={t('page.quietDetached')}><DetachedPersonIcon /></span>}
-            <span>{row.title}</span>
+            <span className={css.quietTitleText}>{row.title}</span>
           </span>
           <span className={css.quietMeta}>{roleLabel} · {stateLabel}</span>
         </span>
