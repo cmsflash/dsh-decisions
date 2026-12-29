@@ -17,7 +17,7 @@ import { ItemDocument, ItemMarkdown, itemMarkdownLabels, ItemMarkdownScope } fro
 import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
-import { ChatIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
+import { ArchiveIcon, ChatIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
 import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
 import { IDLE_WAVE_BARS, startBrowserRecorder, type ActiveRecorder, type StartRecorder } from './recorder.ts'
@@ -134,7 +134,7 @@ function LiveWaveContent({ dictation, t }: {
 }
 
 function PlayControl({
-  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, t,
+  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, cornerAction, t,
 }: {
   readonly client: ReadAloudClientLink | undefined
   readonly sessionId: SessionId
@@ -146,6 +146,7 @@ function PlayControl({
   readonly disabledLabel?: string | undefined
   readonly dimmed: boolean
   readonly preview: boolean
+  readonly cornerAction?: ReactElement | undefined
   readonly t: TranslateNS<'decisions'>
 }): ReactElement {
   const partKey = decisionReadAloudKey(itemId, entryIndex)
@@ -177,18 +178,21 @@ function PlayControl({
   if (variant === 'orb') {
     return (
       <div className={dimmed ? `${css.orbStage} ${css.dimmed}` : css.orbStage}>
-        <button
-          type="button"
-          className={status === 'playing' ? `${css.playOrb} ${css.playOrbPlaying}` : css.playOrb}
-          disabled={unavailable}
-          aria-label={label}
-          aria-pressed={status === 'playing'}
-          data-otg-play={preview ? undefined : 'orb'}
-          tabIndex={preview ? -1 : undefined}
-          onClick={toggle}
-        >
-          <span className={css.iconXl}>{icon}</span>
-        </button>
+        <div className={css.orbCluster}>
+          <button
+            type="button"
+            className={status === 'playing' ? `${css.playOrb} ${css.playOrbPlaying}` : css.playOrb}
+            disabled={unavailable}
+            aria-label={label}
+            aria-pressed={status === 'playing'}
+            data-otg-play={preview ? undefined : 'orb'}
+            tabIndex={preview ? -1 : undefined}
+            onClick={toggle}
+          >
+            <span className={css.iconXl}>{icon}</span>
+          </button>
+          {cornerAction}
+        </div>
         <span className={css.orbLabel}>{label}</span>
       </div>
     )
@@ -292,6 +296,21 @@ function OnTheGoSlide({
     || page.kind === 'qa-followup'
     || (page.kind === 'qa-root' && page.entry.answer !== undefined)
   )
+  const dropLabel = page.kind === 'qa-root' ? t('otg.dropAnswer') : t('otg.drop')
+  const dropControl = canDrop ? (
+    <button
+      type="button"
+      className={css.dropBtn}
+      disabled={interactiveDisabled}
+      tabIndex={preview ? -1 : undefined}
+      aria-label={dropLabel}
+      title={dropLabel}
+      data-otg-action={preview ? undefined : 'drop'}
+      onClick={onDrop}
+    >
+      <span className={css.dropIcon}><ArchiveIcon /></span>
+    </button>
+  ) : undefined
   const openFileForSession = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
     openFile(page.sessionId, path, options)
   }
@@ -446,18 +465,6 @@ function OnTheGoSlide({
           )}
         </div>
         <div className={css.metaActions}>
-          {canDrop && (
-            <button
-              type="button"
-              className={css.dropBtn}
-              disabled={interactiveDisabled}
-              tabIndex={preview ? -1 : undefined}
-              data-otg-action={preview ? undefined : 'drop'}
-              onClick={onDrop}
-            >
-              {page.kind === 'qa-root' ? t('otg.dropAnswer') : t('otg.drop')}
-            </button>
-          )}
           <button
             type="button"
             className={css.peekBtn}
@@ -588,6 +595,7 @@ function OnTheGoSlide({
               disabledLabel={t('otg.waitingAnswer')}
               dimmed={isRecording}
               preview={preview}
+              cornerAction={dropControl}
               t={t}
             />
 

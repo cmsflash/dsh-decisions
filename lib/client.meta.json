@@ -1427,7 +1427,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/icons.tsx": {
-      "bytes": 3037,
+      "bytes": 3529,
       "imports": [
         {
           "path": "react/jsx-runtime",
@@ -1438,7 +1438,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 22141,
+      "bytes": 22960,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
@@ -1447,7 +1447,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 44450,
+      "bytes": 44732,
       "imports": [
         {
           "path": "react",
@@ -2450,7 +2450,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 246311
+      "bytes": 246662
     },
     "lib/client.js": {
       "imports": [
@@ -3123,13 +3123,13 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 45560
+          "bytesInOutput": 45953
         },
         "src/client/on-the-go/icons.tsx": {
-          "bytesInOutput": 4192
+          "bytesInOutput": 4759
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 3370
+          "bytesInOutput": 3442
         },
         "src/client/on-the-go/swipe.ts": {
           "bytesInOutput": 1778
@@ -3204,7 +3204,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 496994
+      "bytes": 498925
     }
   }
 }

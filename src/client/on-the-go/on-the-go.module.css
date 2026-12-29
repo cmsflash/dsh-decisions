@@ -257,25 +257,6 @@
   gap: 4px;
 }
 
-.dropBtn {
-  flex: none;
-  min-height: clamp(28px, 4.8cqh, 36px);
-  padding: 0 10px;
-  border: 0.5px solid color-mix(in srgb, #dc2626 35%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, #dc2626 10%, transparent);
-  color: #dc2626;
-  font-size: clamp(12px, min(3.2cqw, 2.4cqh), 13px);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.dropBtn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .threadJump {
   flex: 0 1 auto;
   display: inline-flex;
@@ -423,6 +404,47 @@
   min-height: 0;
   padding: clamp(6px, 2cqh, 16px) 0;
   gap: clamp(8px, 2cqh, 14px);
+}
+
+.orbCluster {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.dropBtn {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  transform: translate(clamp(6px, 2cqw, 14px), calc(-1 * clamp(14px, 3cqh, 24px)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(46px, min(13cqw, 10cqh), 58px);
+  height: clamp(46px, min(13cqw, 10cqh), 58px);
+  padding: 0;
+  border: 1.5px solid var(--dsw-alias-border-l2);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.dropBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dropIcon {
+  width: clamp(23px, min(6.6cqw, 5.2cqh), 29px);
+  height: clamp(23px, min(6.6cqw, 5.2cqh), 29px);
+  display: inline-flex;
+  flex: none;
 }
 
 .playOrb {
@@ -895,6 +917,12 @@
     font-size: clamp(14px, min(3cqw, 7.5cqh), 24px);
   }
 
+  .dropBtn {
+    width: 42px;
+    height: 42px;
+    transform: translate(8px, -6px);
+  }
+
   .playBar,
   .voiceBtn,
   .voiceBtnTall {
@@ -953,7 +981,8 @@
 
   .swipeTrackAnimating,
   .pagerDot,
-  .liveWaveBar {
+  .liveWaveBar,
+  .dropBtn {
     transition: none;
   }
 }
@@ -1034,6 +1063,11 @@
 }
 
 @media (hover: hover) {
+  .dropBtn:not(:disabled):hover {
+    border-color: var(--dsw-alias-border-selected, var(--dsw-alias-border-l4));
+    color: var(--dsw-alias-label-primary);
+  }
+
   .letterTile:not(:disabled):hover,
   .voiceBtn:not(:disabled):hover,
   .quietRow:hover {
@@ -1043,7 +1077,6 @@
 
 @media (pointer: coarse) and (min-height: 520px) {
   .modeBtn,
-  .dropBtn,
   .peekBtn,
   .threadJump {
     min-height: 44px;
