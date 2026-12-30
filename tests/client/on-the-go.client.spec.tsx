@@ -2286,19 +2286,45 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
 
     const resume = vi.fn(() => Promise.reject(new Error('autoplay')))
     const close = vi.fn(() => Promise.reject(new Error('close failed')))
-    const starts: number[] = []
+    const oscStarts: number[] = []
+    const swooshStarts: number[] = []
+    const filterSweeps: number[] = []
     class FakeAudioCtx {
       state: AudioContextState = 'suspended'
       currentTime = 1
+      sampleRate = 8000
       destination = {}
       resume = resume
       close = close
+      createBuffer(_channels: number, length: number) {
+        const data = new Float32Array(length)
+        return { getChannelData: () => data }
+      }
+      createBufferSource() {
+        return {
+          buffer: null as unknown,
+          connect: vi.fn(),
+          start: vi.fn((when: number) => { swooshStarts.push(when) }),
+          stop: vi.fn(),
+        }
+      }
+      createBiquadFilter() {
+        return {
+          type: 'lowpass',
+          Q: { setValueAtTime: vi.fn() },
+          frequency: {
+            setValueAtTime: vi.fn((val: number) => { filterSweeps.push(val) }),
+            exponentialRampToValueAtTime: vi.fn((val: number) => { filterSweeps.push(val) }),
+          },
+          connect: vi.fn(),
+        }
+      }
       createOscillator() {
         return {
           type: 'sine',
           frequency: { setValueAtTime: vi.fn() },
           connect: vi.fn(),
-          start: vi.fn((when: number) => { starts.push(when) }),
+          start: vi.fn((when: number) => { oscStarts.push(when) }),
           stop: vi.fn(),
         }
       }
@@ -2319,7 +2345,9 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
     expect(resume).toHaveBeenCalledOnce()
     cues.play('committed')
     cues.play('error')
-    expect(starts).toHaveLength(4)
+    expect(swooshStarts).toHaveLength(2)
+    expect(filterSweeps).toEqual([550, 750, 3100, 3800, 1800, 2200, 5200, 6000])
+    expect(oscStarts).toHaveLength(2)
     cues.dispose()
     expect(close).toHaveBeenCalledOnce()
 
@@ -2335,9 +2363,10 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
     class BrokenScheduleCtx {
       state: AudioContextState = 'running'
       currentTime = 0
+      sampleRate = 8000
       destination = {}
       close = vi.fn(() => Promise.resolve())
-      createOscillator() { throw new Error('broken') }
+      createBufferSource() { throw new Error('broken') }
     }
     vi.stubGlobal('AudioContext', BrokenScheduleCtx)
     const schedCues = createBrowserDictationCues()

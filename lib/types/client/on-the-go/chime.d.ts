@@ -1,4 +1,4 @@
-/** Synthesized Web Audio cues confirming slow On the Go dictation commit or failure. */
+/** Synthesized Web Audio cues: a crisp paper-slide swoosh on dictation send and a soft cue on failure. */
 /** Outcome cue kind played after On the Go dictation settles. */
 export type DictationCueKind = 'committed' | 'error';
 /** Injectable cue player used by `OnTheGoDeck` and tests. */

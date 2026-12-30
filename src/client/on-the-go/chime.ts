@@ -1,4 +1,4 @@
-/** Synthesized Web Audio cues confirming slow On the Go dictation commit or failure. */
+/** Synthesized Web Audio cues: a crisp paper-slide swoosh on dictation send and a soft cue on failure. */
 
 /** Outcome cue kind played after On the Go dictation settles. */
 export type DictationCueKind = 'committed' | 'error'
@@ -24,15 +24,86 @@ interface ToneStep {
   readonly type: OscillatorType
 }
 
-const CUE_STEPS: Readonly<Record<DictationCueKind, readonly ToneStep[]>> = {
-  committed: [
-    { freq: 587.33, start: 0, duration: 0.09, gain: 0.12, type: 'sine' },
-    { freq: 880, start: 0.065, duration: 0.14, gain: 0.12, type: 'sine' },
-  ],
-  error: [
-    { freq: 330, start: 0, duration: 0.085, gain: 0.1, type: 'triangle' },
-    { freq: 261.63, start: 0.09, duration: 0.11, gain: 0.1, type: 'triangle' },
-  ],
+interface SwooshLayer {
+  readonly duration: number
+  readonly attack: number
+  readonly peakGain: number
+  readonly hpFreq: number
+  readonly bpStart: number
+  readonly bpMid: number
+  readonly bpMidAt: number
+  readonly bpEnd: number
+  readonly q: number
+  readonly smooth: number
+}
+
+const SEND_SWOOSH_LAYERS: readonly SwooshLayer[] = [
+  { duration: 0.16, attack: 0.042, peakGain: 0.24, hpFreq: 550, bpStart: 750, bpMid: 3100, bpMidAt: 0.12, bpEnd: 3800, q: 1.8, smooth: 0.48 },
+  { duration: 0.12, attack: 0.03, peakGain: 0.1, hpFreq: 1800, bpStart: 2200, bpMid: 5200, bpMidAt: 0.09, bpEnd: 6000, q: 2.6, smooth: 0.25 },
+]
+
+const ERROR_STEPS: readonly ToneStep[] = [
+  { freq: 330, start: 0, duration: 0.085, gain: 0.1, type: 'triangle' },
+  { freq: 261.63, start: 0.09, duration: 0.11, gain: 0.1, type: 'triangle' },
+]
+
+function createSwooshBuffer(ctx: AudioContext, duration: number, smooth: number): AudioBuffer {
+  const length = Math.max(2, Math.ceil(ctx.sampleRate * duration))
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const channel = buffer.getChannelData(0)
+  let seed = 0x51a7f3c9
+  let prev = 0
+  for (let i = 0; i < length; i += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    const white = (seed / 0x7fffffff) - 1
+    prev = smooth * prev + (1 - smooth) * white
+    const taper = Math.sin((Math.PI * i) / (length - 1))
+    channel[i] = prev * taper
+  }
+  return buffer
+}
+
+function scheduleSendSwoosh(ctx: AudioContext, base: number): void {
+  for (const layer of SEND_SWOOSH_LAYERS) {
+    const source = ctx.createBufferSource()
+    source.buffer = createSwooshBuffer(ctx, layer.duration, layer.smooth)
+    const highpass = ctx.createBiquadFilter()
+    highpass.type = 'highpass'
+    highpass.frequency.setValueAtTime(layer.hpFreq, base)
+    highpass.Q.setValueAtTime(0.7, base)
+    const bandpass = ctx.createBiquadFilter()
+    bandpass.type = 'bandpass'
+    bandpass.Q.setValueAtTime(layer.q, base)
+    bandpass.frequency.setValueAtTime(layer.bpStart, base)
+    bandpass.frequency.exponentialRampToValueAtTime(layer.bpMid, base + layer.bpMidAt)
+    bandpass.frequency.exponentialRampToValueAtTime(layer.bpEnd, base + layer.duration)
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0.0001, base)
+    gain.gain.linearRampToValueAtTime(layer.peakGain, base + layer.attack)
+    gain.gain.exponentialRampToValueAtTime(0.0001, base + layer.duration)
+    source.connect(highpass)
+    highpass.connect(bandpass)
+    bandpass.connect(gain)
+    gain.connect(ctx.destination)
+    source.start(base)
+    source.stop(base + layer.duration + 0.01)
+  }
+}
+
+function scheduleErrorCue(ctx: AudioContext, base: number): void {
+  for (const step of ERROR_STEPS) {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = step.type
+    osc.frequency.setValueAtTime(step.freq, base + step.start)
+    gain.gain.setValueAtTime(0.0001, base + step.start)
+    gain.gain.linearRampToValueAtTime(step.gain, base + step.start + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, base + step.start + step.duration)
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(base + step.start)
+    osc.stop(base + step.start + step.duration + 0.01)
+  }
 }
 
 /**
@@ -68,19 +139,8 @@ export function createBrowserDictationCues(): DictationAudioCues {
       if (ctx === null) return
       try {
         const base = ctx.currentTime
-        for (const step of CUE_STEPS[kind]) {
-          const osc = ctx.createOscillator()
-          const gain = ctx.createGain()
-          osc.type = step.type
-          osc.frequency.setValueAtTime(step.freq, base + step.start)
-          gain.gain.setValueAtTime(0.0001, base + step.start)
-          gain.gain.linearRampToValueAtTime(step.gain, base + step.start + 0.01)
-          gain.gain.exponentialRampToValueAtTime(0.0001, base + step.start + step.duration)
-          osc.connect(gain)
-          gain.connect(ctx.destination)
-          osc.start(base + step.start)
-          osc.stop(base + step.start + step.duration + 0.01)
-        }
+        if (kind === 'committed') scheduleSendSwoosh(ctx, base)
+        else scheduleErrorCue(ctx, base)
       } catch (error) {
         // Audio scheduling failures are non-fatal; visual confirmation remains intact.
         void error
