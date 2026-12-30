@@ -10,6 +10,8 @@ export declare const en: {
     'otg.playDecision': string;
     'otg.playFollowUp': string;
     'otg.playQa': string;
+    'otg.continuousPlayOn': string;
+    'otg.continuousPlayOff': string;
     'otg.pause': string;
     'otg.resume': string;
     'otg.loadingAudio': string;

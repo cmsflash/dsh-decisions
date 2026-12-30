@@ -6,6 +6,7 @@ export const SWIPE_GAP_PX = 16
 export const SWIPE_SNAP_MS = 240
 export const RESOLVE_CONFIRM_MS = 380
 export const RESOLVE_SLIDE_MS = 280
+export const CONTINUOUS_PLAY_DELAY_MS = 5000
 export const SWIPE_VELOCITY_WINDOW_MS = 80
 export const SWIPE_VELOCITY_PX_PER_MS = 0.35
 export const SWIPE_FLICK_MIN_PX = 24

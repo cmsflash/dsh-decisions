@@ -15,7 +15,7 @@ import { OnTheGoView, type OnTheGoViewProps } from '../../src/client/on-the-go/O
 import { createBrowserDictationCues } from '../../src/client/on-the-go/chime.ts'
 import { startBrowserRecorder, WAVE_BAR_COUNT, type ActiveRecorder } from '../../src/client/on-the-go/recorder.ts'
 import {
-  classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
+  classifyMove, computeVelocity, CONTINUOUS_PLAY_DELAY_MS, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
   RESOLVE_CONFIRM_MS, RESOLVE_SLIDE_MS,
 } from '../../src/client/on-the-go/swipe.ts'
 import { DecisionsPage, type DecisionsPageProps } from '../../src/client/page/DecisionsPage.tsx'
@@ -2461,6 +2461,284 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
     } finally {
       getItemSpy.mockRestore()
       setItemSpy.mockRestore()
+    }
+  })
+
+  it('supports continuous play toggle, silent 5s auto-advance across slides, unplayable skipping, end-of-deck stop, and cancellation', async () => {
+    vi.useFakeTimers()
+    const origMatchMedia = window.matchMedia
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb)
+      return rafCallbacks.length
+    })
+    const makeContinuousReadAloud = () => {
+      const listeners = new Set<(event: { readonly sessionId: string; readonly key: string }) => void>()
+      const stores = new Map<string, ReturnType<typeof createSnapshotStore<{
+        activeMessageId: string | undefined
+        status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'
+        truncated: boolean
+        partLabel?: string
+      }>>>()
+      const stateOf = (sid: string) => {
+        let store = stores.get(sid)
+        if (store === undefined) {
+          store = createSnapshotStore({ activeMessageId: undefined, status: 'idle', truncated: false })
+          stores.set(sid, store)
+        }
+        return store
+      }
+      const toggleSource = vi.fn()
+      const stopSource = vi.fn()
+      const client = {
+        state: (sid: string) => stateOf(sid),
+        sourceKey: (source: string, key: string) => `source:${source}:${key}`,
+        toggleSource,
+        stopSource,
+        onEnded: (listener: (event: { readonly sessionId: string; readonly key: string }) => void) => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+      }
+      const emitEnded = (sid: string, partKey: string) => {
+        for (const listener of [...listeners]) listener({ sessionId: sid, key: client.sourceKey('decisions', partKey) })
+      }
+      const clientStore = createSnapshotStore<typeof client | undefined>(client)
+      return {
+        client,
+        clientStore,
+        toggleSource,
+        stopSource,
+        emitEnded,
+        readAloud: { client: clientStore, stopItem: vi.fn(), stopEntry: vi.fn() },
+      }
+    }
+    try {
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false }), configurable: true })
+      const d1 = decisionItem()
+      const q1 = qaItem()
+      const q2 = qaItem({
+        id: itemId('dui_00000000000000000000000000000003'),
+        number: 2,
+        entries: [
+          {
+            index: 0,
+            question: 'Final answered Q&A?',
+            summary: 'Final answered Q&A?',
+            askedAt: AT,
+            askedIn: 'view',
+            answer: 'Final answer.',
+            answeredAt: AT,
+          },
+        ],
+      })
+      const ra = makeContinuousReadAloud()
+      const view = renderLiveView([d1, q1, q2], makeActions({ readAloud: ra.readAloud }))
+      mockViewportWidth(390)
+
+      // 1. Toggle starts OFF on decision slide (left of Play bar) and does not auto-play when toggled on.
+      const toggleBtn = document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!
+      expect(toggleBtn.getAttribute('aria-pressed')).toBe('false')
+      expect(toggleBtn.getAttribute('data-otg-continuous')).toBe('false')
+
+      // Natural end while OFF does nothing.
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // Toggle ON -> does not start playback by itself.
+      fireEvent.click(toggleBtn)
+      expect(toggleBtn.getAttribute('aria-pressed')).toBe('true')
+      expect(toggleBtn.getAttribute('data-otg-continuous')).toBe('true')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // 2. Non-qualifying ended events (wrong session, option-only audio, Full text peek open) do not advance.
+      act(() => { ra.emitEnded(SID2, `${d1.id}:core`) })
+      act(() => { ra.emitEnded(SID, `${d1.id}:option:A`) })
+      fireEvent.click(screen.getByRole('button', { name: /Full text/i }))
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: /Hide text/i }))
+
+      // 3. Natural end of decision slide -> silent 5s wait -> animated swipe to follow-up (D1.1) -> auto-play.
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS - 1) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      act(() => { vi.advanceTimersByTime(1) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Does closing delete remote branches?')
+      act(() => { rafCallbacks.shift()!(16) })
+      const track = document.querySelector<HTMLElement>('[data-otg-swipe-track]')!
+      expect(track.style.transform).toBe('translate3d(-406px, 0, 0)')
+      fireTransformTransitionEnd(track)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
+      expect(ra.toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${d1.id}:entry:1`)
+      expect(document.querySelector('[data-otg-action="continuous-play"]')?.getAttribute('aria-pressed')).toBe('true')
+      ra.toggleSource.mockClear()
+
+      // 4. Advance from D1.1 -> Q1 (reduced motion / zero width immediate path), then Q1 skips unanswered Q1.1 -> Q2!
+      mockViewportWidth(0)
+      act(() => { ra.emitEnded(SID, `${d1.id}:entry:1`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('qa-root')
+      expect(ra.toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${q1.id}:entry:0`)
+      ra.toggleSource.mockClear()
+
+      // Q1 finishes -> skips unanswered Q1.1 straight to Q2!
+      mockViewportWidth(390)
+      act(() => { ra.emitEnded(SID, `${q1.id}:entry:0`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS) })
+      expect(document.querySelector('[data-otg-slide="next"]')?.textContent).toContain('Final answered Q&A?')
+      act(() => { rafCallbacks.shift()!(16) })
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(document.querySelector('[data-otg-summary]')?.textContent).toContain('Final answered Q&A?')
+      expect(ra.toggleSource).toHaveBeenCalledWith(SID, 'decisions', `${q2.id}:entry:0`)
+      ra.toggleSource.mockClear()
+
+      // 5. End of deck: Q2 finishes -> stops cleanly, stays on Q2, keeps toggle ON.
+      act(() => { ra.emitEnded(SID, `${q2.id}:entry:0`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(document.querySelector('[data-otg-summary]')?.textContent).toContain('Final answered Q&A?')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-otg-action="continuous-play"]')?.getAttribute('aria-pressed')).toBe('true')
+
+      // 6. Cancellations during 5s wait: toggle OFF, Play tap, horizontal swipe, keyboard arrow, pointerDown mid-animation, next page removed mid-wait.
+      const deck = document.querySelector<HTMLElement>('[data-on-the-go-deck]')!
+      mockViewportWidth(0)
+      // Navigate back to slide 1 (D1)
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+
+      // 6a. Toggling continuous play OFF cancels pending timer.
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!)
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // Re-enable continuous play.
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!)
+
+      // 6b. Tapping Play during 5s wait cancels pending advance.
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-play="bar"]')!)
+      expect(ra.toggleSource).toHaveBeenCalledTimes(1)
+      ra.toggleSource.mockClear()
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // 6c. PointerDown mid-auto-swipe animation cancels pending auto-play.
+      mockViewportWidth(390)
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS) })
+      act(() => { rafCallbacks.shift()!(16) })
+      fireEvent.pointerDown(document.querySelector<HTMLElement>('[data-otg-swipe-viewport]')!, {
+        pointerId: 9, pointerType: 'touch', button: 0, clientX: 200, clientY: 200,
+      })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // 6d. Next playable slide removed mid-5s-wait -> timer fires and cleanly stays on current slide.
+      mockViewportWidth(0)
+      fireEvent.keyDown(deck, { key: 'ArrowLeft' })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      const d1Only = decisionItem({ followUps: [] })
+      view.updateItems([d1Only])
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS) })
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+
+      // 6e. Read-aloud client disconnects mid-swipe -> does not throw or call toggleSource.
+      view.updateItems([d1])
+      act(() => { ra.emitEnded(SID, `${d1.id}:core`) })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS - 10) })
+      act(() => { ra.clientStore.set(undefined) })
+      act(() => { vi.advanceTimersByTime(20) })
+      expect(ra.toggleSource).not.toHaveBeenCalled()
+      view.unmount()
+
+      // 7. Per-deck persistence (D3: C): GlobalOnTheGo resets toggle to OFF when switching Decisions <-> Q&A.
+      const raGlobal = makeContinuousReadAloud()
+      const dGlobal = decisionItem({ sessionId: SID })
+      const qGlobal = qaItem({ sessionId: SID2 })
+      const catalog: CatalogState = {
+        status: 'ready',
+        itemsBySession: new Map([
+          [SID, [{
+            kind: 'decision', id: dGlobal.id, sessionId: SID, number: 1, label: 'D1', title: dGlobal.title,
+            summary: dGlobal.summary!, state: 'open', move: 'user', urgency: 'now', updatedAt: AT, raisedAt: AT,
+          }]],
+          [SID2, [{
+            kind: 'qa', id: qGlobal.id, sessionId: SID2, number: 1, label: 'Q1', title: qGlobal.entries[0]!.question,
+            summary: qGlobal.entries[0]!.summary!, state: 'live', move: 'none', updatedAt: AT, raisedAt: AT,
+          }]],
+        ]),
+        threads: new Map(),
+      }
+      const bodiesBySession = new Map<SessionId, ThreadBodiesState>([
+        [SID, { status: 'ready', view: { thread: { sessionId: SID, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [dGlobal] } }],
+        [SID2, { status: 'ready', view: { thread: { sessionId: SID2, enabled: true, letters: { decision: 'D', qa: 'Q', log: 'S' } }, items: [qGlobal] } }],
+      ])
+      const sessionsState = {
+        ids: [SID, SID2],
+        byId: {
+          [SID]: { id: SID, title: 'Thread One', updatedAt: 2 },
+          [SID2]: { id: SID2, title: 'Thread Two', updatedAt: 1 },
+        },
+      }
+      const openItem = vi.fn()
+      const pageRender = render(
+        <DecisionsPage
+          {...PAGE_OWNER}
+          t={makeT()}
+          useCatalog={sel => sel(catalog)}
+          useSessions={sel => sel(sessionsState as never)}
+          useWorkspaces={sel => sel(wsSnap() as never)}
+          useSessionStatus={() => ({ running: false }) as never}
+          useBodies={((sid: string, sel: (s: ThreadBodiesState) => unknown) => sel(bodiesBySession.get(sid as SessionId)!)) as never}
+          useArchive={((_k: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
+          requests={makeActions({ readAloud: raGlobal.readAloud })}
+          refresh={vi.fn()}
+          openArchive={vi.fn()}
+          closeArchive={vi.fn()}
+          moreArchive={vi.fn()}
+          restoreArchive={vi.fn(async () => true)}
+          openItem={openItem}
+          openFile={undefined}
+          openExternalLink={vi.fn()}
+        />,
+      )
+      fireEvent.click(screen.getByRole('tab', { name: /On the Go/i }))
+      const globalToggle = document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!
+      expect(globalToggle.getAttribute('aria-pressed')).toBe('false')
+      fireEvent.click(globalToggle)
+      expect(globalToggle.getAttribute('aria-pressed')).toBe('true')
+
+      // Thread jump cancels pending 5s wait.
+      act(() => { raGlobal.emitEnded(SID, `${dGlobal.id}:core`) })
+      fireEvent.click(screen.getByRole('button', { name: /Open thread: Thread One/i }))
+      expect(openItem).toHaveBeenCalledWith(SID)
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(raGlobal.toggleSource).not.toHaveBeenCalled()
+
+      // Switching from Global Decisions deck to Global Q&A deck resets toggle to OFF (D3: C).
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-mode="qa"]')!)
+      const qaToggle = document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!
+      expect(qaToggle.getAttribute('aria-pressed')).toBe('false')
+      pageRender.unmount()
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
+      rafSpy.mockRestore()
+      vi.useRealTimers()
     }
   })
 })

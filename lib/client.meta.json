@@ -116,7 +116,7 @@
       "format": "esm"
     },
     "src/client/data/read-aloud.ts": {
-      "bytes": 7720,
+      "bytes": 7955,
       "imports": [],
       "format": "esm"
     },
@@ -1269,7 +1269,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5383,
+      "bytes": 5588,
       "imports": [],
       "format": "esm"
     },
@@ -1437,7 +1437,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/icons.tsx": {
-      "bytes": 3824,
+      "bytes": 4262,
       "imports": [
         {
           "path": "react/jsx-runtime",
@@ -1448,16 +1448,16 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 33987,
+      "bytes": 35889,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
-      "bytes": 3882,
+      "bytes": 3927,
       "imports": [],
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 61782,
+      "bytes": 68092,
       "imports": [
         {
           "path": "react",
@@ -2465,7 +2465,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 259674
+      "bytes": 263424
     },
     "lib/client.js": {
       "imports": [
@@ -3102,7 +3102,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 5887
+          "bytesInOutput": 6128
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3138,19 +3138,19 @@
           "bytesInOutput": 3885
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 61981
+          "bytesInOutput": 68249
         },
         "src/client/on-the-go/chime.ts": {
           "bytesInOutput": 1971
         },
         "src/client/on-the-go/icons.tsx": {
-          "bytesInOutput": 5320
+          "bytesInOutput": 6002
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 4962
+          "bytesInOutput": 5162
         },
         "src/client/on-the-go/swipe.ts": {
-          "bytesInOutput": 1836
+          "bytesInOutput": 1872
         },
         "src/client/on-the-go/mount.ts": {
           "bytesInOutput": 1046
@@ -3222,7 +3222,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 534690
+      "bytes": 544213
     }
   }
 }

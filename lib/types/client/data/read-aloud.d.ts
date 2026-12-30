@@ -15,6 +15,11 @@ export interface ReadAloudPlaybackView {
     readonly truncated: boolean;
     readonly partLabel?: string;
 }
+/** Natural playback completion event emitted by `dsh-read-aloud`. */
+export interface ReadAloudEndedEvent {
+    readonly sessionId: string;
+    readonly key: string;
+}
 /** Structural subset of `@dsh-external/dsh-read-aloud`'s `readAloudClient` service. */
 export interface ReadAloudClientLink {
     state(sessionId: string): ObservableSnapshot<ReadAloudPlaybackView>;
@@ -23,6 +28,7 @@ export interface ReadAloudClientLink {
     stopSource(sessionId: string, source: string, key: string): void;
     pauseAll?(): void;
     stopAll?(): void;
+    onEnded?(listener: (event: ReadAloudEndedEvent) => void): () => void;
 }
 /** Reactive read-aloud handle passed through view actions and `ReadAloudProvider`. */
 export interface ReadAloudSupport {

@@ -5,6 +5,7 @@ export declare const SWIPE_GAP_PX = 16;
 export declare const SWIPE_SNAP_MS = 240;
 export declare const RESOLVE_CONFIRM_MS = 380;
 export declare const RESOLVE_SLIDE_MS = 280;
+export declare const CONTINUOUS_PLAY_DELAY_MS = 5000;
 export declare const SWIPE_VELOCITY_WINDOW_MS = 80;
 export declare const SWIPE_VELOCITY_PX_PER_MS = 0.35;
 export declare const SWIPE_FLICK_MIN_PX = 24;

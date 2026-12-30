@@ -18,12 +18,12 @@ import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
 import { createBrowserDictationCues, type DictationAudioCues, type DictationCueKind, type PlayDictationCue } from './chime.ts'
-import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
+import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, ContinuousPlayIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
 import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
 import { IDLE_WAVE_BARS, startBrowserRecorder, type ActiveRecorder, type StartRecorder } from './recorder.ts'
 import {
-  classifyMove, computeVelocity, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
+  classifyMove, computeVelocity, CONTINUOUS_PLAY_DELAY_MS, decideSwipeTarget, prefersReducedMotion, rubberBandOffset,
   RESOLVE_CONFIRM_MS, RESOLVE_SLIDE_MS, SWIPE_GAP_PX, SWIPE_SLOP_PX, SWIPE_SNAP_MS, type SwipeSample,
 } from './swipe.ts'
 
@@ -66,9 +66,21 @@ function pageRevision(page: OnTheGoPage): number | undefined {
   return page.item.kind === 'decision' ? page.item.revision : undefined
 }
 
+function slidePlaybackKey(page: OnTheGoPage): string | undefined {
+  if (page.kind === 'decision') return decisionReadAloudKey(page.item.id)
+  return page.entry.answer === undefined ? undefined : decisionReadAloudKey(page.item.id, page.entry.index)
+}
+
+function findNextPlayableIndex(pages: readonly OnTheGoPage[], fromIndex: number): number {
+  for (let i = fromIndex + 1; i < pages.length; i += 1) {
+    if (slidePlaybackKey(pages[i]!) !== undefined) return i
+  }
+  return -1
+}
+
 type SwipeState =
   | { readonly phase: 'idle' }
-  | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1 }
+  | { readonly phase: 'dragging'; readonly offsetPx: number; readonly neighbor: -1 | 0 | 1; readonly neighborKey?: string | undefined }
   | {
     readonly phase: 'animating'
     readonly offsetPx: number
@@ -213,7 +225,7 @@ function LiveWaveContent({ dictation, t }: {
 }
 
 function PlayControl({
-  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, cornerAction, t,
+  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, leftCornerAction, cornerAction, onPlayTap, t,
 }: {
   readonly client: ReadAloudClientLink | undefined
   readonly sessionId: SessionId
@@ -225,7 +237,9 @@ function PlayControl({
   readonly disabledLabel?: string | undefined
   readonly dimmed: boolean
   readonly preview: boolean
+  readonly leftCornerAction?: ReactElement | undefined
   readonly cornerAction?: ReactElement | undefined
+  readonly onPlayTap?: (() => void) | undefined
   readonly t: TranslateNS<'decisions'>
 }): ReactElement {
   const partKey = decisionReadAloudKey(itemId, entryIndex)
@@ -248,6 +262,7 @@ function PlayControl({
               ? t('otg.audioFailed')
               : idleLabel
   const toggle = (): void => {
+    onPlayTap?.()
     client!.toggleSource(sessionId, READ_ALOUD_SOURCE, partKey)
   }
   const icon = status === 'loading'
@@ -259,6 +274,7 @@ function PlayControl({
   if (variant === 'orb') {
     return (
       <div className={dimmed ? `${css.orbStage} ${css.dimmed}` : css.orbStage}>
+        {leftCornerAction}
         {cornerAction}
         <button
           type="button"
@@ -295,6 +311,7 @@ function PlayControl({
 
 function OnTheGoSlide({
   page, preview, showPeek, onTogglePeek, disabledActions, readAloudClient,
+  continuousPlay, onToggleContinuousPlay, onSlideInteract,
   threadTitle, onOpenThread, openFile, openExternalLink, labels, words, t, onAnswer,
   dictation, onStartDictation, onStopDictation, onCancelDictation, onDrop, dismissal,
 }: {
@@ -304,6 +321,9 @@ function OnTheGoSlide({
   readonly onTogglePeek: () => void
   readonly disabledActions: boolean
   readonly readAloudClient: ReadAloudClientLink | undefined
+  readonly continuousPlay: boolean
+  readonly onToggleContinuousPlay: () => void
+  readonly onSlideInteract: () => void
   readonly threadTitle: string | undefined
   readonly onOpenThread: ((sessionId: SessionId) => void) | undefined
   readonly openFile: ((sessionId: SessionId, path: string, options?: { line?: number }) => void) | undefined
@@ -381,6 +401,7 @@ function OnTheGoSlide({
       longPressTimerRef.current = undefined
       longPressOriginRef.current = null
       longPressedLetterRef.current = letter
+      onSlideInteract()
       const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
       const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
       if (latest !== null && latest.source === 'option' && latest.letter === letter) {
@@ -399,6 +420,7 @@ function OnTheGoSlide({
     if (readAloudClient !== undefined) {
       const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
       if (latest !== null && latest.source === 'option' && latest.letter === letter) {
+        onSlideInteract()
         const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
         if (latest.status === 'loading') readAloudClient.stopSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
         else readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
@@ -444,6 +466,28 @@ function OnTheGoSlide({
       <span className={css.dropIcon}><ArchiveIcon /></span>
     </button>
   ) : undefined
+  const continuousLabel = continuousPlay ? t('otg.continuousPlayOn') : t('otg.continuousPlayOff')
+  const continuousBtnClass = [
+    css.continuousBtn,
+    page.kind === 'decision' ? css.continuousBarBtn : css.continuousOrbBtn,
+    continuousPlay ? css.continuousBtnActive : '',
+  ].filter(Boolean).join(' ')
+  const continuousControl = (
+    <button
+      type="button"
+      className={continuousBtnClass}
+      disabled={readAloudClient === undefined || isRecording || isConfirming}
+      tabIndex={preview ? -1 : undefined}
+      aria-label={continuousLabel}
+      aria-pressed={continuousPlay}
+      title={continuousLabel}
+      data-otg-action={preview ? undefined : 'continuous-play'}
+      data-otg-continuous={continuousPlay ? 'true' : 'false'}
+      onClick={onToggleContinuousPlay}
+    >
+      <span className={page.kind === 'decision' ? css.iconMd : css.dropIcon}><ContinuousPlayIcon /></span>
+    </button>
+  )
   const openFileForSession = openFile === undefined ? undefined : (path: string, options?: { line?: number }): void => {
     openFile(page.sessionId, path, options)
   }
@@ -589,7 +633,7 @@ function OnTheGoSlide({
               className={css.threadJump}
               disabled={isRecording}
               tabIndex={preview ? -1 : undefined}
-              onClick={() => { onOpenThread(page.sessionId) }}
+              onClick={() => { onSlideInteract(); onOpenThread(page.sessionId) }}
               aria-label={`${t('otg.openThread')}: ${threadTitle}`}
             >
               <span className={css.threadJumpPill}>
@@ -619,6 +663,7 @@ function OnTheGoSlide({
             <h2 className={css.heroSummary} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
 
             <div className={isRecording || isConfirming ? `${css.playSlot} ${css.dimmed}` : css.playSlot}>
+              {continuousControl}
               <PlayControl
                 client={readAloudClient}
                 sessionId={page.sessionId}
@@ -627,6 +672,7 @@ function OnTheGoSlide({
                 idleLabel={t('otg.playDecision')}
                 dimmed={isRecording || isConfirming}
                 preview={preview}
+                onPlayTap={onSlideInteract}
                 t={t}
               />
             </div>
@@ -794,7 +840,9 @@ function OnTheGoSlide({
               disabledLabel={t('otg.waitingAnswer')}
               dimmed={isRecording}
               preview={preview}
+              leftCornerAction={continuousControl}
               cornerAction={dropControl}
+              onPlayTap={onSlideInteract}
               t={t}
             />
 
@@ -849,6 +897,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const [dictation, setDictationState] = useState<InlineDictation | null>(null)
   const [swipe, setSwipeState] = useState<SwipeState>({ phase: 'idle' })
   const [dismissal, setDismissalState] = useState<DismissalState | null>(null)
+  const [continuousPlay, setContinuousPlayState] = useState(false)
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const pagesRef = useRef<readonly OnTheGoPage[]>(pages)
@@ -857,6 +906,11 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const swipeRef = useRef<SwipeState>(swipe)
   const dismissalRef = useRef<DismissalState | null>(dismissal)
   const suppressClickRef = useRef<SuppressedClick | null>(null)
+  const peekKeyRef = useRef<string | null>(peekKey)
+  peekKeyRef.current = peekKey
+  const continuousPlayRef = useRef(continuousPlay)
+  const continuousTimerRef = useRef<number | null>(null)
+  const pendingAutoPlayKeyRef = useRef<string | null>(null)
   const snapTimerRef = useRef<number | null>(null)
   const resolveTimerRef = useRef<number | null>(null)
   const rafRef = useRef<number | null>(null)
@@ -929,8 +983,24 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     setDictation(null)
   }
 
+  const cancelContinuousAdvance = (): void => {
+    if (continuousTimerRef.current !== null) {
+      window.clearTimeout(continuousTimerRef.current)
+      continuousTimerRef.current = null
+    }
+    pendingAutoPlayKeyRef.current = null
+  }
+
+  const toggleContinuousPlay = (): void => {
+    const next = !continuousPlayRef.current
+    continuousPlayRef.current = next
+    setContinuousPlayState(next)
+    if (!next) cancelContinuousAdvance()
+  }
+
   useEffect(() => () => {
     clearTimers()
+    cancelContinuousAdvance()
     dictateGenRef.current += 1
     stopDictationTimers()
     recorderRef.current?.cancel()
@@ -944,6 +1014,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     readAloudSupport ? readAloudSupport.client.subscribe : NOOP_SUBSCRIBE,
     readAloudSupport ? readAloudSupport.client.getSnapshot : GET_NO_CLIENT,
   )
+  const readAloudClientRef = useRef<ReadAloudClientLink | undefined>(readAloudClient)
+  readAloudClientRef.current = readAloudClient
 
   const previousPagesRef = useRef<ReadonlyMap<string, OnTheGoPage>>(new Map())
   useEffect(() => {
@@ -968,6 +1040,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     : dictation !== null && isThreadDictation(dictation.target.kind)
       ? liveDictationPage ?? dictation.page
       : anchoredPage
+  const clampedRef = useRef(clamped)
+  clampedRef.current = clamped
+  const activePageRef = useRef<OnTheGoPage | undefined>(activePage)
+  activePageRef.current = activePage
 
   useEffect(() => {
     const nextKey = anchoredPage?.key ?? null
@@ -1001,7 +1077,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
         return
       }
     }
-    if (prevKey !== activePage?.key) setError(null)
+    if (prevKey !== activePage?.key) {
+      setError(null)
+      cancelContinuousAdvance()
+    }
   }, [pages, activePage?.key, t])
 
   const labels = useMemo(() => itemMarkdownLabels({
@@ -1012,14 +1091,25 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
 
   const finishAnimation = (commitDelta: -1 | 0 | 1, fromIndex: number, targetKey?: string): void => {
     clearTimers()
+    let landedPage: OnTheGoPage | undefined
     if (commitDelta !== 0) {
       setPeekKey(null)
       const latest = pagesRef.current
       const byKey = latest.findIndex(item => item.key === targetKey)
       const nextIndex = byKey !== -1 ? byKey : Math.max(0, Math.min(fromIndex + commitDelta, latest.length - 1))
-      setAnchor({ key: latest[nextIndex]!.key, fallbackIndex: nextIndex })
+      landedPage = latest[nextIndex]!
+      setAnchor({ key: landedPage.key, fallbackIndex: nextIndex })
     }
     setSwipe({ phase: 'idle' })
+    const pendingKey = pendingAutoPlayKeyRef.current
+    pendingAutoPlayKeyRef.current = null
+    if (landedPage !== undefined && pendingKey === landedPage.key) {
+      const client = readAloudClientRef.current
+      const partKey = slidePlaybackKey(landedPage)
+      if (client !== undefined && partKey !== undefined) {
+        client.toggleSource(landedPage.sessionId, READ_ALOUD_SOURCE, partKey)
+      }
+    }
   }
 
   const finishDismissal = (nextIndex: number): void => {
@@ -1050,19 +1140,58 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     })
   }
 
-  const startSnap = (targetDelta: -1 | 0 | 1, fallbackNeighbor: -1 | 0 | 1, width: number): void => {
+  const startSnap = (targetDelta: -1 | 0 | 1, fallbackNeighbor: -1 | 0 | 1, width: number, explicitTargetKey?: string): void => {
     clearTimers()
-    const targetKey = targetDelta === 0 ? undefined : pages[clamped + targetDelta]?.key
+    const currentIndex = clampedRef.current
+    const targetKey = explicitTargetKey ?? (targetDelta === 0 ? undefined : pagesRef.current[currentIndex + targetDelta]?.key)
     if (width <= 0 || prefersReducedMotion()) {
-      finishAnimation(targetDelta, clamped, targetKey)
+      finishAnimation(targetDelta, currentIndex, targetKey)
       return
     }
     const travel = width + SWIPE_GAP_PX
     const offsetPx = targetDelta === 1 ? -travel : targetDelta === -1 ? travel : 0
     const neighbor = targetDelta !== 0 ? targetDelta : fallbackNeighbor
     setSwipe({ phase: 'animating', offsetPx, targetDelta, targetKey, neighbor })
-    snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, clamped, targetKey) }, SWIPE_SNAP_MS + 60)
+    snapTimerRef.current = window.setTimeout(() => { finishAnimation(targetDelta, currentIndex, targetKey) }, SWIPE_SNAP_MS + 60)
   }
+
+  const triggerContinuousAdvance = (): void => {
+    continuousTimerRef.current = null
+    const currentPages = pagesRef.current
+    const currentIndex = clampedRef.current
+    const nextIndex = findNextPlayableIndex(currentPages, currentIndex)
+    if (nextIndex === -1) return
+    const targetPage = currentPages[nextIndex]!
+    pendingAutoPlayKeyRef.current = targetPage.key
+    const width = viewportRef.current!.getBoundingClientRect().width
+    if (width <= 0 || prefersReducedMotion()) {
+      finishAnimation(1, currentIndex, targetPage.key)
+      return
+    }
+    clearTimers()
+    setSwipe({ phase: 'dragging', offsetPx: 0, neighbor: 1, neighborKey: targetPage.key })
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null
+      startSnap(1, 1, width, targetPage.key)
+    })
+  }
+
+  useEffect(() => {
+    if (readAloudClient?.onEnded === undefined) return
+    return readAloudClient.onEnded((event) => {
+      if (!continuousPlayRef.current) return
+      if (dictationRef.current !== null || dismissalRef.current !== null || peekKeyRef.current !== null || swipeRef.current.phase !== 'idle') return
+      const current = activePageRef.current
+      if (current === undefined || current.sessionId !== event.sessionId) return
+      const partKey = slidePlaybackKey(current)
+      if (partKey === undefined || readAloudClient.sourceKey(READ_ALOUD_SOURCE, partKey) !== event.key) return
+      if (findNextPlayableIndex(pagesRef.current, clampedRef.current) === -1) return
+      cancelContinuousAdvance()
+      continuousTimerRef.current = window.setTimeout(() => {
+        triggerContinuousAdvance()
+      }, CONTINUOUS_PLAY_DELAY_MS)
+    })
+  }, [readAloudClient])
 
   if (activePage === undefined) {
     return (
@@ -1082,6 +1211,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     request: () => Promise<boolean>,
     failureMessage: string,
   ): Promise<boolean> => {
+    cancelContinuousAdvance()
     setError(null)
     setBusy(true)
     const pending: Extract<DismissalState, { phase: 'submitting' | 'confirming' }> = {
@@ -1162,6 +1292,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const startDictation = (target: DictationTarget): void => {
+    cancelContinuousAdvance()
     const gen = ++dictateGenRef.current
     stopDictationTimers()
     recorderRef.current?.cancel()
@@ -1269,6 +1400,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     if (pages.length < 2 || showPeek || dictation !== null || dismissal !== null) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (swipeRef.current.phase === 'animating') {
+      cancelContinuousAdvance()
       finishAnimation(swipeRef.current.targetDelta, clamped, swipeRef.current.targetKey)
       return
     }
@@ -1293,6 +1425,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (axis === 'pending') return
       gesture.lock = axis
       if (axis === 'vertical') return
+      cancelContinuousAdvance()
       suppressClickRef.current = { until: Number.POSITIVE_INFINITY, control: gesture.startControl }
       trySetPointerCapture(event.currentTarget, event.pointerId)
     }
@@ -1345,6 +1478,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
     const delta: -1 | 1 = event.key === 'ArrowRight' ? 1 : -1
     if ((delta === -1 && clamped === 0) || (delta === 1 && clamped >= pages.length - 1)) return
     event.preventDefault()
+    cancelContinuousAdvance()
     const width = viewportRef.current!.getBoundingClientRect().width
     if (width <= 0 || prefersReducedMotion()) {
       finishAnimation(delta, clamped, pages[clamped + delta]?.key)
@@ -1373,9 +1507,14 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const isDismissAnimating = isDismissSliding && dismissal.offsetPx !== 0
   const offsetPx = isDismissSliding ? dismissal.offsetPx : swipe.phase === 'idle' ? 0 : swipe.offsetPx
   const neighborDelta = isDismissSliding ? 1 : swipe.phase === 'idle' ? 0 : swipe.neighbor
+  const swipeNeighborKey = swipe.phase === 'animating'
+    ? swipe.targetKey
+    : swipe.phase === 'dragging' ? swipe.neighborKey : undefined
   const neighborPage = isDismissSliding
     ? dismissal.nextPage
-    : neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
+    : swipeNeighborKey !== undefined
+      ? pages.find(item => item.key === swipeNeighborKey)
+      : neighborDelta !== 0 ? pages[clamped + neighborDelta] : undefined
   const showNextEmpty = isDismissSliding && dismissal.nextPage === undefined
   const trackClass = isDismissAnimating
     ? `${css.swipeTrack} ${css.swipeTrackResolving}`
@@ -1385,7 +1524,10 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   const activeSlideClass = isDismissAnimating
     ? `${css.swipeSlide} ${css.swipeSlideExiting}`
     : css.swipeSlide
-  const togglePeek = (): void => { setPeekKey(showPeek ? null : activePage.key) }
+  const togglePeek = (): void => {
+    cancelContinuousAdvance()
+    setPeekKey(showPeek ? null : activePage.key)
+  }
   const handleAnswer = (letter: string): void => { void answerDecision(letter) }
   const handleStopDictation = (): void => { void stopAndSendDictation() }
   const handleDrop = requests.drop === undefined ? undefined : (): void => { void dropCurrent() }
@@ -1428,6 +1570,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
               onTogglePeek={togglePeek}
               disabledActions={disabledActions}
               readAloudClient={readAloudClient}
+              continuousPlay={continuousPlay}
+              onToggleContinuousPlay={toggleContinuousPlay}
+              onSlideInteract={cancelContinuousAdvance}
               threadTitle={threadTitleOf?.(activePage.sessionId)}
               onOpenThread={onOpenThread}
               openFile={openFile}
@@ -1461,6 +1606,9 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
                   onTogglePeek={togglePeek}
                   disabledActions={archived}
                   readAloudClient={readAloudClient}
+                  continuousPlay={continuousPlay}
+                  onToggleContinuousPlay={toggleContinuousPlay}
+                  onSlideInteract={cancelContinuousAdvance}
                   threadTitle={threadTitleOf?.(neighborPage.sessionId)}
                   onOpenThread={onOpenThread}
                   openFile={openFile}
