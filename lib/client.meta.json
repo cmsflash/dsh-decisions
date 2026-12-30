@@ -1448,7 +1448,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 35694,
+      "bytes": 35893,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
@@ -2470,7 +2470,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 269691
+      "bytes": 269690
     },
     "lib/client.js": {
       "imports": [
@@ -3227,7 +3227,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 555527
+      "bytes": 555839
     }
   }
 }

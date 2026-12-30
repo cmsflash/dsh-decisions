@@ -16,6 +16,21 @@
   line-height: 1.25;
 }
 
+.modeBtn,
+.threadJump,
+.peekBtn,
+.playBar,
+.continuousBtn,
+.dropBtn,
+.playOrb,
+.letterTile,
+.voiceBtn,
+.quietRow {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .globalWrap {
   display: flex;
   flex-direction: column;

@@ -145,7 +145,7 @@ it('draws the options as one bordered list of rows that are buttons with unselec
   const row = declared('decisions.module.css', '.option')
   expect(row).toMatch(/padding:\s*10px 12px;\s*cursor:\s*pointer;\s*-webkit-user-select:\s*none;\s*user-select:\s*none/)
   expect(sheets.flatMap(sheet => sheet.rules).filter(rule => /user-select/.test(rule.body)).map(rule => rule.selector), 'nothing else is unselectable')
-    .toEqual(['.option'])
+    .toEqual(['.option', '.modeBtn', '.threadJump', '.peekBtn', '.playBar', '.continuousBtn', '.dropBtn', '.playOrb', '.letterTile', '.voiceBtn', '.quietRow'])
   expect(declared('decisions.module.css', '.option[aria-busy=\'true\']')).toMatch(/background:\s*var\(--dsw-alias-interactive-bg-hover\)/)
   expect(declared('decisions.module.css', '.option:not([aria-disabled=\'true\']):hover', '@media (hover: hover)')).toMatch(/background:/)
   expect(declared('decisions.module.css', '.option:focus-visible')).toMatch(/outline:/)
@@ -243,4 +243,13 @@ it('widens four-or-more-column tables up to the scroll pane while keeping option
   expect(optionTable).toMatch(/--dsh-table-max-width:\s*100%/)
   expect(optionTable).toMatch(/margin-left:\s*0/)
   expect(optionTable).toMatch(/padding-left:\s*0/)
+})
+
+it('prevents text selection and touch callouts on every On the Go button', () => {
+  for (const selector of ['.modeBtn', '.threadJump', '.peekBtn', '.playBar', '.continuousBtn', '.dropBtn', '.playOrb', '.letterTile', '.voiceBtn', '.quietRow']) {
+    const body = declared('on-the-go.module.css', selector)
+    expect(body, selector).toMatch(/-webkit-user-select:\s*none/)
+    expect(body, selector).toMatch(/(?:^|[;\s])user-select:\s*none/)
+    expect(body, selector).toMatch(/-webkit-touch-callout:\s*none/)
+  }
 })
