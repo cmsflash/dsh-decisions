@@ -14,6 +14,7 @@ import type {} from '@deepseek-ai/dsh-storage-domain'
 import type {} from '@deepseek-ai/dsh-workspace'
 import { SessionQueryError } from '@deepseek-ai/dsh-session-query'
 import { Delivery } from './delivery.ts'
+import { readAgentThreads, resolveAgentSpeech } from './agents-deck.ts'
 import { legacyCopy } from './archive.ts'
 import { exportMarkdown, historyView } from './export.ts'
 import { followFrames } from './feed.ts'
@@ -28,7 +29,7 @@ import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
 import { parseRemoteRequest } from './remote-parse.ts'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AgentsRequest, AgentsView, AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
   AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest,
   FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest,
   SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult,
@@ -115,7 +116,7 @@ export class Decisions extends TypertRemoteService {
       ctx: this.ctx, store, skill: this.config.skill, timeZone: this.timeZone,
       userSpokeSince: (agent, since) => userSpokeSince(this.ctx, agent, since),
     })
-    registerDecisionsReadAloud(this.ctx, store)
+    registerDecisionsReadAloud(this.ctx, store, sessionId => resolveAgentSpeech(this.ctx, sessionId))
     this.delivery = delivery
   }
 
@@ -273,6 +274,17 @@ export class Decisions extends TypertRemoteService {
       timeoutMs: this.config.sttTimeoutMs,
       maxAudioBytes: this.config.sttMaxAudioBytes,
     })
+  }
+
+  /**
+   * Read Agents-deck snapshots (last human turn, last assistant reply/error, and ordering timestamps) without waking cold threads.
+   * @param request - session ids to inspect.
+   * @returns snapshots for all existing requested sessions.
+   */
+  @Remote('agents')
+  async agents(request: AgentsRequest): Promise<AgentsView> {
+    request = parseRemoteRequest('decisions/agents', remoteRequestSchemas.agents, request)
+    return await readAgentThreads(this.ctx, request.sessionIds)
   }
 
   /**

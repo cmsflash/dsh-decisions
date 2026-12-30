@@ -1,8 +1,9 @@
 import type { RemoteResult, RemoteStreamHandle } from '@deepseek-ai/dsh-typert-protocol';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
+import type { AgentsRequest, AgentsView, AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 declare module '@deepseek-ai/dsh-typert-protocol' {
     interface TypertRemoteNamespace$6465636973696f6e73 {
+        agents: (request: AgentsRequest) => Promise<RemoteResult<AgentsView>>;
         answer: (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>;
         archive: (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>;
         archiveEntry: (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>;
@@ -27,6 +28,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
         transcribe: (request: TranscribeRequest) => Promise<RemoteResult<TranscribeResult>>;
     }
     interface TypertRemoteMap {
+        'decisions/agents': (request: AgentsRequest) => Promise<RemoteResult<AgentsView>>;
         'decisions/answer': (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>;
         'decisions/archive': (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>;
         'decisions/archiveEntry': (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>;

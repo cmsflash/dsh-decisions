@@ -36,6 +36,7 @@ export interface ReadAloudSupport {
     stopItem(sessionId: SessionId, itemId: DecisionItemId, entryIndices?: readonly number[]): void;
     stopEntry(sessionId: SessionId, itemId: DecisionItemId, entryIndex: number): void;
     pauseAll?(sessionId?: SessionId): void;
+    stopKey?(sessionId: SessionId, key: string): void;
 }
 /** Encode one decision core or follow-up/Q&A entry key for the `'decisions'` read-aloud source. */
 export declare function decisionReadAloudKey(itemId: DecisionItemId, entryIndex?: number): string;

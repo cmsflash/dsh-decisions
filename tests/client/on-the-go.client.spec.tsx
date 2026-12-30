@@ -2703,7 +2703,7 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
           useCatalog={sel => sel(catalog)}
           useSessions={sel => sel(sessionsState as never)}
           useWorkspaces={sel => sel(wsSnap() as never)}
-          useSessionStatus={() => ({ running: false }) as never}
+          useSessionStatus={sel => sel(new Map())}
           useBodies={((sid: string, sel: (s: ThreadBodiesState) => unknown) => sel(bodiesBySession.get(sid as SessionId)!)) as never}
           useArchive={((_k: string, sel: (s: unknown) => unknown) => sel({ supported: false, status: 'idle', total: 0, items: [], loadingMore: false, loadError: null, errorPage: null, restoring: new Set(), restoreErrors: new Map() })) as never}
           requests={makeActions({ readAloud: raGlobal.readAloud })}

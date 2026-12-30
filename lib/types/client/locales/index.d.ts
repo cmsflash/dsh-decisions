@@ -153,12 +153,14 @@ declare const en: {
     'otg.empty': string;
     'otg.emptyDecisions': string;
     'otg.emptyQa': string;
+    'otg.emptyAgents': string;
     'otg.loading': string;
     'otg.fullText': string;
     'otg.hideFullText': string;
     'otg.playDecision': string;
     'otg.playFollowUp': string;
     'otg.playQa': string;
+    'otg.playAgent': string;
     'otg.continuousPlayOn': string;
     'otg.continuousPlayOff': string;
     'otg.pause': string;
@@ -203,6 +205,12 @@ declare const en: {
     'otg.globalModeLabel': string;
     'otg.globalDecisions': string;
     'otg.globalQa': string;
+    'otg.globalAgents': string;
+    'otg.agentRunning': string;
+    'otg.agentStopped': string;
+    'otg.agentDetached': string;
+    'otg.agentNoQuestion': string;
+    'otg.agentNoAnswer': string;
     'otg.resolved': string;
     'otg.resolvedOption': string;
     'otg.archivedConfirm': string;

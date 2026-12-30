@@ -9,7 +9,7 @@ import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-s
 import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AgentsRequest, AgentsView, AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
   AskRequest, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DropRequest, FollowUpRequest, ItemKind, ItemRecord, ItemSummary,
   QaFamilyRecord, RestoreRequest,
   QuestionResult, SendChatRequest, SendChatResult, ThreadSummary, ThreadView, TranscribeRequest, TranscribeResult,
@@ -122,6 +122,7 @@ export interface DecisionsActions {
   drop?(request: DropRequest): Promise<RemoteResult<ItemRecord | ArchivedItemRecord>>
   sendChat?(request: SendChatRequest): Promise<RemoteResult<SendChatResult>>
   transcribe?(request: TranscribeRequest): Promise<RemoteResult<TranscribeResult>>
+  agents?(request: AgentsRequest): Promise<RemoteResult<AgentsView>>
   markSeen(sessionId: SessionId): Promise<RemoteResult<void>>
   enable(sessionId: SessionId): Promise<RemoteResult<void>>
 }

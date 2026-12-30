@@ -30,6 +30,7 @@ export function createActions(ctx: Context, archives: Pick<ArchiveSource, 'suppo
     drop: request => remote.drop(request),
     sendChat: request => remote.sendChat(request),
     transcribe: request => remote.transcribe(request),
+    agents: request => remote.agents(request),
     markSeen: sessionId => remote.markSeen(sessionId),
     enable: sessionId => remote.enable(sessionId),
   }

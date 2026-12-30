@@ -43,5 +43,5 @@ export declare function resolveDecisionSpeech(store: Pick<DecisionStore, 'item' 
  * @param ctx - Host plugin context.
  * @param store - the opened decision store.
  */
-export declare function registerDecisionsReadAloud(ctx: Context, store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread' | 'onChange'>): void;
+export declare function registerDecisionsReadAloud(ctx: Context, store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread' | 'onChange'>, resolveAgent?: (sessionId: SessionId) => Promise<SpokenContent | undefined>): void;
 //# sourceMappingURL=read-aloud.d.ts.map

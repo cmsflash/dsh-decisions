@@ -19,7 +19,7 @@ import { QuietThreads } from './QuietThreads.tsx'
 import type { PageItemFace } from './shared.ts'
 import { ArchivedItems } from '../archive/ArchivedItems.tsx'
 import { hasArchivedItems } from '../archive/state.ts'
-import { quietThreads } from '../on-the-go/model.ts'
+import { eligibleAgentSessions, quietThreads } from '../on-the-go/model.ts'
 import { useArchiveFocus } from '../shared/archive-focus.ts'
 import { usePersistedDraft } from '../shared/drafts.ts'
 import { DictationProvider } from '../shared/dictation.tsx'
@@ -115,6 +115,10 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
   if (nowSeen[filter] !== seen[filter] || nowSeen.archived !== seen.archived) setSeen(nowSeen)
   const qaIds = useMemo(() => qaSessionIds(catalog, archived), [catalog, archived])
   const liveQa = useMemo(() => qaTotals(catalog, archived), [catalog, archived])
+  const agentSessions = useMemo(
+    () => eligibleAgentSessions(sessions, workspaces.sessionParents ?? {}, workspaces.detachedSessionIds ?? [], archived),
+    [sessions, workspaces.sessionParents, workspaces.detachedSessionIds, archived],
+  )
   const quiet = useMemo(
     () => quietThreads(catalog, sessions, workspaces.sessionParents ?? {}, workspaces.detachedSessionIds ?? [], archived),
     [catalog, sessions, workspaces.sessionParents, workspaces.detachedSessionIds, archived],
@@ -218,6 +222,7 @@ export function DecisionsPage(props: DecisionsPageProps): ReactElement {
               <GlobalOnTheGo
                 decisionSessionIds={allOpenDecisionSessionIds}
                 qaSessionIds={qaIds}
+                agentSessions={agentSessions}
                 decisionCount={totals.decisions}
                 qaCount={liveQa.questions}
                 titleOf={titleOf}

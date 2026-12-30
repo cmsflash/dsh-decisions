@@ -7,6 +7,7 @@ import { IconLoadingOutlineMedium, IconLoadingOutlineRegular } from '@deepseek-a
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { decisionMarkdown, decisionText, entryMarkdown, joined, questionVisible } from '../../host/markdown.ts'
+import { displaySummaryOf } from '../../host/text-summary.ts'
 import type { DecisionItemId } from '../../host/types.ts'
 import type { DecisionsActions } from '../contract.ts'
 import {
@@ -18,8 +19,8 @@ import { useReadAloudSupport } from '../shared/read-aloud.tsx'
 import { browserTimeZone } from '../shared/timeZone.ts'
 import { decisionWords } from '../shared/words.ts'
 import { createBrowserDictationCues, type DictationAudioCues, type DictationCueKind, type PlayDictationCue } from './chime.ts'
-import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, ContinuousPlayIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
-import { formatElapsed, shortOptionHint, type OnTheGoPage } from './model.ts'
+import { ArchiveIcon, ChatIcon, CheckIcon, CloseIcon, ContinuousPlayIcon, DetachedPersonIcon, FollowUpIcon, MicIcon, PauseIcon, PlayIcon, PlusQuestionIcon } from './icons.tsx'
+import { formatElapsed, formatRelativeAge, shortOptionHint, type OnTheGoPage } from './model.ts'
 import css from './on-the-go.module.css'
 import { IDLE_WAVE_BARS, startBrowserRecorder, type ActiveRecorder, type StartRecorder } from './recorder.ts'
 import {
@@ -63,11 +64,25 @@ function isThreadDictation(kind: DictationKind): boolean {
 }
 
 function pageRevision(page: OnTheGoPage): number | undefined {
-  return page.item.kind === 'decision' ? page.item.revision : undefined
+  return page.kind === 'decision' || page.kind === 'decision-followup' ? page.item.revision : undefined
+}
+
+function agentReadAloudKey(page: Extract<OnTheGoPage, { readonly kind: 'agent' }>): string {
+  return page.answerKey === undefined ? `agent:${page.sessionId}` : `agent:${page.answerKey}`
+}
+
+function agentPeekMarkdown(page: Extract<OnTheGoPage, { readonly kind: 'agent' }>, emptyAnswer: string): string {
+  const sections: string[] = []
+  if (page.question !== undefined) {
+    sections.push(`**Q.** ${page.question === '' ? displaySummaryOf('') : page.question}`)
+  }
+  sections.push(`**A.**\n\n${page.answer ?? emptyAnswer}`)
+  return joined(sections)
 }
 
 function slidePlaybackKey(page: OnTheGoPage): string | undefined {
   if (page.kind === 'decision') return decisionReadAloudKey(page.item.id)
+  if (page.kind === 'agent') return page.answer === undefined ? undefined : agentReadAloudKey(page)
   return page.entry.answer === undefined ? undefined : decisionReadAloudKey(page.item.id, page.entry.index)
 }
 
@@ -130,7 +145,7 @@ type DismissalState =
 
 function remainingAfterDismiss(pages: readonly OnTheGoPage[], dismissed: DismissalBase): readonly OnTheGoPage[] {
   return dismissed.kind === 'resolve'
-    ? pages.filter(item => item.item.id !== dismissed.page.item.id)
+    ? pages.filter(item => !item.key.startsWith(`${(dismissed.page as Extract<OnTheGoPage, { kind: 'decision' }>).item.id}:`))
     : pages.filter(item => item.key !== dismissed.page.key)
 }
 
@@ -225,12 +240,11 @@ function LiveWaveContent({ dictation, t }: {
 }
 
 function PlayControl({
-  client, sessionId, itemId, entryIndex, variant, idleLabel, disabled, disabledLabel, dimmed, preview, leftCornerAction, cornerAction, onPlayTap, t,
+  client, sessionId, partKey, variant, idleLabel, disabled, disabledLabel, dimmed, preview, leftCornerAction, cornerAction, onPlayTap, t,
 }: {
   readonly client: ReadAloudClientLink | undefined
   readonly sessionId: SessionId
-  readonly itemId: DecisionItemId
-  readonly entryIndex?: number | undefined
+  readonly partKey: string
   readonly variant: 'bar' | 'orb'
   readonly idleLabel: string
   readonly disabled?: boolean | undefined
@@ -242,7 +256,6 @@ function PlayControl({
   readonly onPlayTap?: (() => void) | undefined
   readonly t: TranslateNS<'decisions'>
 }): ReactElement {
-  const partKey = decisionReadAloudKey(itemId, entryIndex)
   const store = client?.state(sessionId)
   const view = useSyncExternalStore(store ? store.subscribe : NOOP_SUBSCRIBE, store ? store.getSnapshot : GET_IDLE_PLAYBACK)
   const fullKey = client?.sourceKey(READ_ALOUD_SOURCE, partKey)
@@ -392,7 +405,7 @@ function OnTheGoSlide({
   const isDismissing = isSubmitting || isConfirming
   const isArchiveConfirming = isConfirming && dismissal.kind === 'archive'
 
-  const startOptionLongPress = (letter: string, event: PointerEvent<HTMLButtonElement>): void => {
+  const startOptionLongPress = (itemId: DecisionItemId, letter: string, event: PointerEvent<HTMLButtonElement>): void => {
     clearLongPressSuppression()
     if (preview || isRecording || readAloudClient === undefined) return
     cancelLongPress()
@@ -402,8 +415,8 @@ function OnTheGoSlide({
       longPressOriginRef.current = null
       longPressedLetterRef.current = letter
       onSlideInteract()
-      const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
-      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
+      const optionKey = decisionOptionReadAloudKey(itemId, letter)
+      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), itemId)
       if (latest !== null && latest.source === 'option' && latest.letter === letter) {
         readAloudClient.stopSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
       } else {
@@ -412,16 +425,16 @@ function OnTheGoSlide({
     }, LONG_PRESS_MS)
   }
 
-  const handleOptionClick = (letter: string): void => {
+  const handleOptionClick = (itemId: DecisionItemId, letter: string): void => {
     if (longPressedLetterRef.current === letter) {
       clearLongPressSuppression()
       return
     }
     if (readAloudClient !== undefined) {
-      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), page.item.id)
+      const latest = optionAudioStateOf(readAloudClient, readAloudClient.state(page.sessionId).getSnapshot(), itemId)
       if (latest !== null && latest.source === 'option' && latest.letter === letter) {
         onSlideInteract()
-        const optionKey = decisionOptionReadAloudKey(page.item.id, letter)
+        const optionKey = decisionOptionReadAloudKey(itemId, letter)
         if (latest.status === 'loading') readAloudClient.stopSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
         else readAloudClient.toggleSource(page.sessionId, READ_ALOUD_SOURCE, optionKey)
         return
@@ -436,7 +449,10 @@ function OnTheGoSlide({
     if (Math.hypot(event.clientX - origin.x, event.clientY - origin.y) >= SWIPE_SLOP_PX) cancelLongPress()
   }
 
-  const kindLabel = page.kind === 'decision'
+  const agentAge = page.kind === 'agent' ? formatRelativeAge(page.sortAt, Date.now()) : ''
+  const kindLabel = page.kind === 'agent'
+    ? (agentAge === '' ? page.label : `${page.label} · ${agentAge}`)
+    : page.kind === 'decision'
     ? t('otg.kind.decision', { label: page.label })
     : page.kind === 'decision-followup'
       ? t('otg.kind.decisionFollowUp', { label: page.label })
@@ -495,6 +511,8 @@ function OnTheGoSlide({
   const fullMarkdown = !preview && showPeek
     ? page.kind === 'decision'
       ? decisionText(decisionMarkdown(page.item, page.label, words))
+      : page.kind === 'agent'
+        ? agentPeekMarkdown(page, t('otg.agentNoAnswer'))
       : (() => {
           const rendered = entryMarkdown(page.entry, page.label, words)
           return joined([rendered.question, rendered.answer])
@@ -615,7 +633,18 @@ function OnTheGoSlide({
     <div className={css.slideInner} data-otg-slide-kind={page.kind} data-otg-slide-resolved={isConfirming ? 'true' : undefined}>
       <div className={isRecording || isConfirming ? `${css.metaBar} ${css.dimmed}` : css.metaBar}>
         <div className={css.badgeGroup}>
-          <span className={page.kind === 'decision' && page.item.urgency?.tier === 'now' ? `${css.kindBadge} ${css.urgentBadge}` : css.kindBadge}>
+          <span
+            className={
+              (page.kind === 'decision' && page.item.urgency?.tier === 'now') || (page.kind === 'agent' && page.errorType !== undefined)
+                ? `${css.kindBadge} ${css.urgentBadge}`
+                : page.kind === 'agent' && page.running
+                  ? `${css.kindBadge} ${css.agentRunningBadge}`
+                  : css.kindBadge
+            }
+          >
+            {page.kind === 'agent' && (
+              <span className={page.running ? `${css.agentStatusDot} ${css.agentStatusDotRun}` : css.agentStatusDot} aria-hidden="true" />
+            )}
             {kindLabel}{page.kind === 'decision' && page.item.urgency?.tier === 'now' ? ` · ${t('otg.urgent')}` : ''}
           </span>
           {followUpCount > 0 && (
@@ -637,6 +666,9 @@ function OnTheGoSlide({
               aria-label={`${t('otg.openThread')}: ${threadTitle}`}
             >
               <span className={css.threadJumpPill}>
+                {page.kind === 'agent' && page.detached && (
+                  <span className={css.detachedPillIcon} aria-label={t('otg.agentDetached')}><DetachedPersonIcon /></span>
+                )}
                 <span className={css.threadJumpText}>{threadTitle}</span>
                 <span className={css.threadJumpArrow} aria-hidden="true">↗</span>
               </span>
@@ -667,7 +699,7 @@ function OnTheGoSlide({
               <PlayControl
                 client={readAloudClient}
                 sessionId={page.sessionId}
-                itemId={page.item.id}
+                partKey={decisionReadAloudKey(page.item.id)}
                 variant="bar"
                 idleLabel={t('otg.playDecision')}
                 dimmed={isRecording || isConfirming}
@@ -725,7 +757,7 @@ function OnTheGoSlide({
                     data-otg-option-speaking={isSpeaking && !preview ? 'true' : undefined}
                     data-otg-option-resolved={isResolvedTile ? 'true' : undefined}
                     data-otg-option-audio={isOptionAudio && !preview ? optionState : undefined}
-                    onPointerDown={(event) => { startOptionLongPress(option.letter, event) }}
+                    onPointerDown={(event) => { startOptionLongPress(page.item.id, option.letter, event) }}
                     onPointerMove={moveOptionLongPress}
                     onPointerUp={releaseLongPress}
                     onPointerCancel={releaseLongPress}
@@ -733,7 +765,7 @@ function OnTheGoSlide({
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' || event.key === ' ') clearLongPressSuppression()
                     }}
-                    onClick={() => { handleOptionClick(option.letter) }}
+                    onClick={() => { handleOptionClick(page.item.id, option.letter) }}
                   >
                     {isRec && !isResolvedTile && <span className={css.recTag}>{t('otg.recommended')}</span>}
                     {isResolvedTile && <span className={css.resolvedCheckBadge} aria-hidden="true"><CheckIcon /></span>}
@@ -825,6 +857,64 @@ function OnTheGoSlide({
               rightTarget: { kind: 'chat' },
             })}
           </div>
+        ) : page.kind === 'agent' ? (
+          <div className={css.orbBody}>
+            <h2 className={`${css.heroSummary} ${css.heroCentered}`} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
+
+            <PlayControl
+              client={readAloudClient}
+              sessionId={page.sessionId}
+              partKey={agentReadAloudKey(page)}
+              variant="orb"
+              idleLabel={page.errorType ?? t('otg.playAgent')}
+              disabled={page.answer === undefined}
+              disabledLabel={t('otg.waitingAnswer')}
+              dimmed={isRecording}
+              preview={preview}
+              leftCornerAction={continuousControl}
+              onPlayTap={onSlideInteract}
+              t={t}
+            />
+
+            <div className={css.voiceRow}>
+              {recordingKind === 'chat' ? (
+                <>
+                  <button
+                    type="button"
+                    className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnCancel}`}
+                    disabled={recordingBusy}
+                    data-otg-action="cancel-dictation"
+                    onClick={onCancelDictation}
+                  >
+                    <span className={css.iconMd}><CloseIcon /></span>
+                    <span className={css.btnText}>{t('otg.dictate.cancel')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnRecording}`}
+                    disabled={activeDictation!.phase !== 'recording'}
+                    data-otg-action="chat"
+                    data-otg-recording="true"
+                    onClick={onStopDictation}
+                  >
+                    <LiveWaveContent dictation={activeDictation!} t={t} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className={`${css.voiceBtn} ${css.voiceBtnTall} ${css.voiceBtnPrimary} ${css.voiceBtnFull}`}
+                  disabled={disabledActions}
+                  tabIndex={preview ? -1 : undefined}
+                  data-otg-action={preview ? undefined : 'chat'}
+                  onClick={() => { onStartDictation({ kind: 'chat' }) }}
+                >
+                  <span className={css.iconMd}><ChatIcon /></span>
+                  <span className={css.btnText}>{t('otg.dictateChat')}</span>
+                </button>
+              )}
+            </div>
+          </div>
         ) : (
           <div className={css.orbBody}>
             <h2 className={`${css.heroSummary} ${css.heroCentered}`} data-otg-summary={preview ? undefined : ''}>{page.summary}</h2>
@@ -832,8 +922,7 @@ function OnTheGoSlide({
             <PlayControl
               client={readAloudClient}
               sessionId={page.sessionId}
-              itemId={page.item.id}
-              entryIndex={page.entry.index}
+              partKey={decisionReadAloudKey(page.item.id, page.entry.index)}
               variant="orb"
               idleLabel={page.kind === 'decision-followup' ? t('otg.playFollowUp') : t('otg.playQa')}
               disabled={page.entry.answer === undefined}
@@ -1025,6 +1114,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       if (current.has(key)) continue
       if (removed.kind === 'decision') {
         readAloudSupport?.stopItem(removed.sessionId, removed.item.id, removed.item.followUps.map(entry => entry.index))
+      } else if (removed.kind === 'agent') {
+        readAloudSupport?.stopKey?.(removed.sessionId, agentReadAloudKey(removed))
       } else {
         readAloudSupport?.stopEntry(removed.sessionId, removed.item.id, removed.entry.index)
       }
@@ -1276,7 +1367,8 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       return await answerDecision(undefined, text, current.page as Extract<OnTheGoPage, { kind: 'decision' }>)
     }
     if (current.target.kind === 'followUp') {
-      const result = await requests.followUp({ itemId: current.page.item.id, text, from, clientTimeZone })
+      const itemPage = current.page as Exclude<OnTheGoPage, { readonly kind: 'agent' }>
+      const result = await requests.followUp({ itemId: itemPage.item.id, text, from, clientTimeZone })
       if (!result.ok || result.value.outcome !== 'recorded') return false
       return true
     }
@@ -1378,7 +1470,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }
 
   const dropCurrent = async (): Promise<void> => {
-    const target = activePage as Exclude<OnTheGoPage, { kind: 'decision' }>
+    const target = activePage as Exclude<OnTheGoPage, { readonly kind: 'decision' | 'agent' }>
     readAloudSupport?.stopEntry(target.sessionId, target.item.id, target.entry.index)
     const isRootAnswer = target.kind === 'qa-root'
     await runDismissal(

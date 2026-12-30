@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  AnswerRequest, ArchiveCountRequest, ArchiveEntryRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId,
+  AgentsRequest, AnswerRequest, ArchiveCountRequest, ArchiveEntryRequest, ArchiveListRequest, ArchiveRequest, AskRequest, CancelAnswerRequest, DecisionAnswerId, DecisionItemId,
   DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, ImportRequest, ImportedDecision, ImportedEntry, ImportedQuestion, ItemRequest,
   RestoreRequest, SendChatRequest, TranscribeRequest,
 } from './types.ts'
@@ -61,6 +61,7 @@ const followUpRequest = z.object({ itemId, text: z.string(), images, from, clien
 const askRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone })
 const sendChatRequest = z.object({ sessionId, text: z.string(), from, clientTimeZone })
 const transcribeRequest = z.object({ audioBase64: z.string(), mimeType: z.string(), language: z.string().exactOptional() })
+const agentsRequest = z.object({ sessionIds: z.array(sessionId) })
 const dropRequest = z.object({ itemId, entryIndex: z.number().exactOptional(), answerOnly: z.literal(true).exactOptional(), withArchive: z.boolean().exactOptional() })
 const restoreRequest = z.object({ itemId, entryIndex: z.number().exactOptional(), answerOnly: z.literal(true).exactOptional() })
 const archiveRequest = z.object({ itemId })
@@ -102,6 +103,7 @@ export const remoteRequestSchemas = {
   ask: askRequest satisfies z.ZodType<AskRequest>,
   sendChat: sendChatRequest satisfies z.ZodType<SendChatRequest>,
   transcribe: transcribeRequest satisfies z.ZodType<TranscribeRequest>,
+  agents: agentsRequest satisfies z.ZodType<AgentsRequest>,
   drop: dropRequest satisfies z.ZodType<DropRequest>,
   restore: restoreRequest satisfies z.ZodType<RestoreRequest>,
   archived: archiveListRequest satisfies z.ZodType<ArchiveListRequest>,

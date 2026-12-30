@@ -439,6 +439,25 @@ export interface TranscribeRequest {
 export interface TranscribeResult {
   readonly text: string
 }
+/** `decisions/agents`: read last human turn, last assistant reply/error, and ordering timestamps for On the Go Agents cards. */
+export interface AgentsRequest {
+  readonly sessionIds: readonly SessionId[]
+}
+/** Extracted On the Go snapshot for one thread in the Agents deck. */
+export interface AgentThreadSnapshot {
+  readonly sessionId: SessionId
+  readonly running: boolean
+  readonly lastHumanTurnAt?: number
+  readonly lastAgentTurnAt?: number
+  readonly question?: string
+  readonly answer?: string
+  readonly answerKey?: string
+  readonly errorType?: string
+}
+/** Result of `decisions/agents`. */
+export interface AgentsView {
+  readonly threads: readonly AgentThreadSnapshot[]
+}
 /**
  * Result of `ask`. `sent`: the thread's inbox holds the message; the store holds nothing for it, and the questions
  * appear when the thread records them. A message that could not be handed over is an error, never `sent`.

@@ -157,6 +157,7 @@ function pregenerableKeysOf(item: ItemRecord): readonly string[] {
 export function registerDecisionsReadAloud(
   ctx: Context,
   store: Pick<DecisionStore, 'item' | 'archivedItem' | 'thread' | 'onChange'>,
+  resolveAgent?: (sessionId: SessionId) => Promise<SpokenContent | undefined>,
 ): void {
   ctx.inject(['readAloud' as never], (scope: Context) => {
     const readAloud = scope.get('readAloud' as never) as ReadAloudHostService | undefined
@@ -164,7 +165,10 @@ export function registerDecisionsReadAloud(
     if (typeof register !== 'function') return
     const pregenerate = readAloud?.pregenerateSource
     scope.effect(() => {
-      const unregister = register.call(readAloud, READ_ALOUD_SOURCE, async request => resolveDecisionSpeech(store, request))
+      const unregister = register.call(readAloud, READ_ALOUD_SOURCE, async request => {
+        if (request.key.startsWith('agent:') && resolveAgent !== undefined) return await resolveAgent(request.sessionId)
+        return resolveDecisionSpeech(store, request)
+      })
       const unsubscribe = typeof pregenerate === 'function'
         ? store.onChange((change: StoreChange) => {
             if (change.item === undefined) return

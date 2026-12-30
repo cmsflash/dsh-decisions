@@ -38,7 +38,7 @@
       "format": "esm"
     },
     "src/host/remote-schemas.ts": {
-      "bytes": 6020,
+      "bytes": 6162,
       "imports": [
         {
           "path": "zod",
@@ -64,7 +64,7 @@
       "format": "esm"
     },
     "src/host/remote-results.ts": {
-      "bytes": 10123,
+      "bytes": 10547,
       "imports": [
         {
           "path": "zod",
@@ -80,7 +80,7 @@
       "format": "esm"
     },
     "src/host/remote-contribution.ts": {
-      "bytes": 7780,
+      "bytes": 8008,
       "imports": [
         {
           "path": "zod",
@@ -116,12 +116,12 @@
       "format": "esm"
     },
     "src/client/data/read-aloud.ts": {
-      "bytes": 7955,
+      "bytes": 8105,
       "imports": [],
       "format": "esm"
     },
     "src/client/data/actions.ts": {
-      "bytes": 1787,
+      "bytes": 1834,
       "imports": [
         {
           "path": "src/client/data/images.ts",
@@ -185,7 +185,7 @@
       "format": "esm"
     },
     "src/client/contract.ts": {
-      "bytes": 9507,
+      "bytes": 9603,
       "imports": [],
       "format": "esm"
     },
@@ -1269,7 +1269,7 @@
       "format": "esm"
     },
     "src/client/locales/on-the-go.ts": {
-      "bytes": 5588,
+      "bytes": 6253,
       "imports": [],
       "format": "esm"
     },
@@ -1406,7 +1406,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/model.ts": {
-      "bytes": 7288,
+      "bytes": 11471,
       "imports": [
         {
           "path": "src/host/markdown.ts",
@@ -1448,7 +1448,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/on-the-go.module.css": {
-      "bytes": 35889,
+      "bytes": 36537,
       "imports": []
     },
     "src/client/on-the-go/swipe.ts": {
@@ -1457,7 +1457,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/OnTheGoDeck.tsx": {
-      "bytes": 68092,
+      "bytes": 72595,
       "imports": [
         {
           "path": "react",
@@ -1473,6 +1473,11 @@
           "path": "src/host/markdown.ts",
           "kind": "import-statement",
           "original": "../../host/markdown.ts"
+        },
+        {
+          "path": "src/host/text-summary.ts",
+          "kind": "import-statement",
+          "original": "../../host/text-summary.ts"
         },
         {
           "path": "src/client/data/read-aloud.ts",
@@ -1726,7 +1731,7 @@
       "format": "esm"
     },
     "src/client/page/GlobalOnTheGo.tsx": {
-      "bytes": 5048,
+      "bytes": 7189,
       "imports": [
         {
           "path": "react",
@@ -1870,7 +1875,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionsPage.tsx": {
-      "bytes": 13129,
+      "bytes": 13442,
       "imports": [
         {
           "path": "react",
@@ -2465,7 +2470,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 263424
+      "bytes": 269951
     },
     "lib/client.js": {
       "imports": [
@@ -2898,13 +2903,13 @@
           "bytesInOutput": 240
         },
         "src/host/remote-contribution.ts": {
-          "bytesInOutput": 2596
+          "bytesInOutput": 2637
         },
         "dsh:/packages/typert/protocol/src/remote-info.ts": {
           "bytesInOutput": 4444
         },
         "src/host/remote-schemas.ts": {
-          "bytesInOutput": 5785
+          "bytesInOutput": 5900
         },
         "dsh:/packages/util/brand/src/index.ts": {
           "bytesInOutput": 48
@@ -2916,7 +2921,7 @@
           "bytesInOutput": 649
         },
         "src/host/remote-results.ts": {
-          "bytesInOutput": 11652
+          "bytesInOutput": 12206
         },
         "src/client/bridge.ts": {
           "bytesInOutput": 4626
@@ -2925,10 +2930,10 @@
           "bytesInOutput": 2360
         },
         "src/client/data/read-aloud.ts": {
-          "bytesInOutput": 4485
+          "bytesInOutput": 4586
         },
         "src/client/data/actions.ts": {
-          "bytesInOutput": 1000
+          "bytesInOutput": 1049
         },
         "src/client/data/catalog.ts": {
           "bytesInOutput": 5232
@@ -3102,7 +3107,7 @@
           "bytesInOutput": 5609
         },
         "src/client/locales/on-the-go.ts": {
-          "bytesInOutput": 6128
+          "bytesInOutput": 6916
         },
         "src/client/locales/page.ts": {
           "bytesInOutput": 23470
@@ -3135,10 +3140,10 @@
           "bytesInOutput": 6240
         },
         "src/client/on-the-go/model.ts": {
-          "bytesInOutput": 3885
+          "bytesInOutput": 5742
         },
         "src/client/on-the-go/OnTheGoDeck.tsx": {
-          "bytesInOutput": 68249
+          "bytesInOutput": 73419
         },
         "src/client/on-the-go/chime.ts": {
           "bytesInOutput": 1971
@@ -3147,7 +3152,7 @@
           "bytesInOutput": 6002
         },
         "src/client/on-the-go/on-the-go.module.css": {
-          "bytesInOutput": 5162
+          "bytesInOutput": 5404
         },
         "src/client/on-the-go/swipe.ts": {
           "bytesInOutput": 1872
@@ -3156,7 +3161,7 @@
           "bytesInOutput": 1046
         },
         "src/client/page/DecisionsPage.tsx": {
-          "bytesInOutput": 12274
+          "bytesInOutput": 12563
         },
         "src/client/page/DecisionRows.tsx": {
           "bytesInOutput": 13371
@@ -3171,7 +3176,7 @@
           "bytesInOutput": 7415
         },
         "src/client/page/GlobalOnTheGo.tsx": {
-          "bytesInOutput": 4783
+          "bytesInOutput": 7131
         },
         "src/client/page/QaResults.tsx": {
           "bytesInOutput": 6881
@@ -3222,7 +3227,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 544213
+      "bytes": 556498
     }
   }
 }

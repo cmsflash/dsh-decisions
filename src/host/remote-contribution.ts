@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createTypertRemoteInfo } from '@deepseek-ai/dsh-typert-protocol/remote-info'
 import type { RemoteResult, RemoteStreamHandle, TypertRemoteCodecSpec, TypertRemoteSpec } from '@deepseek-ai/dsh-typert-protocol'
 import type {
-  AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
+  AgentsRequest, AgentsView, AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord,
   AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest,
   FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest,
   SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult,
@@ -14,6 +14,7 @@ import { remoteResultSchemas, resultJsonSchema } from './remote-results.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$6465636973696f6e73 {
+    agents: (request: AgentsRequest) => Promise<RemoteResult<AgentsView>>
     answer: (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>
     archive: (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>
     archiveEntry: (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>
@@ -36,6 +37,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     transcribe: (request: TranscribeRequest) => Promise<RemoteResult<TranscribeResult>>
   }
   interface TypertRemoteMap {
+    'decisions/agents': (request: AgentsRequest) => Promise<RemoteResult<AgentsView>>
     'decisions/answer': (request: AnswerRequest) => Promise<RemoteResult<AnswerResult>>
     'decisions/archive': (request: ArchiveRequest) => Promise<RemoteResult<ArchivedItemRecord>>
     'decisions/archiveEntry': (request: ArchiveEntryRequest) => Promise<RemoteResult<DecisionRecord | QaFamilyRecord>>
@@ -118,6 +120,7 @@ const spec: TypertRemoteSpec = {
     'decisions/ask': unary('ask'),
     'decisions/sendChat': unary('sendChat'),
     'decisions/transcribe': unary('transcribe'),
+    'decisions/agents': unary('agents'),
     'decisions/drop': unary('drop'),
     'decisions/restore': unary('restore'),
     'decisions/markSeen': unary('markSeen'),

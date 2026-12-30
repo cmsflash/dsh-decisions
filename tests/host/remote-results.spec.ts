@@ -238,7 +238,7 @@ it('lets the released result codecs strip fields added by the archive version', 
 })
 
 const methodNames = [
-  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'sendChat', 'transcribe', 'drop', 'restore', 'archived', 'archivedCount', 'archive', 'archiveEntry',
+  'follow', 'thread', 'item', 'history', 'answer', 'cancelAnswer', 'followUp', 'ask', 'sendChat', 'transcribe', 'agents', 'drop', 'restore', 'archived', 'archivedCount', 'archive', 'archiveEntry',
   'markSeen', 'export', 'enable', 'import',
 ] as const
 type MethodName = (typeof methodNames)[number]
@@ -296,6 +296,10 @@ const malformed = {
   transcribe: [
     {},
     { text: 123 },
+  ],
+  agents: [
+    {},
+    { threads: [{ sessionId: 's1', running: 'yes' }] },
   ],
   drop: [
     { ...decision, revision: '2' },

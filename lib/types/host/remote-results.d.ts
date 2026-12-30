@@ -4794,6 +4794,18 @@ export declare const remoteResultSchemas: {
     readonly transcribe: z.ZodObject<{
         text: z.ZodString;
     }, z.core.$strip>;
+    readonly agents: z.ZodObject<{
+        threads: z.ZodArray<z.ZodObject<{
+            sessionId: z.ZodString;
+            running: z.ZodBoolean;
+            lastHumanTurnAt: z.ZodExactOptional<z.ZodNumber>;
+            lastAgentTurnAt: z.ZodExactOptional<z.ZodNumber>;
+            question: z.ZodExactOptional<z.ZodString>;
+            answer: z.ZodExactOptional<z.ZodString>;
+            answerKey: z.ZodExactOptional<z.ZodString>;
+            errorType: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>;
     readonly drop: z.ZodUnion<readonly [z.ZodDiscriminatedUnion<[z.ZodObject<{
         revision: z.ZodNumber;
         followUps: z.ZodArray<z.ZodObject<{

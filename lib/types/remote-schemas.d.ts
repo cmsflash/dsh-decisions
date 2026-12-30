@@ -96,6 +96,9 @@ export declare const remoteRequestSchemas: {
         mimeType: z.ZodString;
         language: z.ZodExactOptional<z.ZodString>;
     }, z.core.$strip>;
+    readonly agents: z.ZodObject<{
+        sessionIds: z.ZodArray<z.ZodPipe<z.ZodString, z.ZodTransform<SessionId, string>>>;
+    }, z.core.$strip>;
     readonly drop: z.ZodObject<{
         itemId: z.ZodPipe<z.ZodString, z.ZodTransform<DecisionItemId, string>>;
         entryIndex: z.ZodExactOptional<z.ZodNumber>;

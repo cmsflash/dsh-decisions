@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
 import { DecisionStore } from './store.ts';
-import type { AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
+import type { AgentsRequest, AgentsView, AnswerRequest, AnswerResult, ArchiveCountRequest, ArchiveCounts, ArchiveEntryRequest, ArchiveListRequest, ArchiveListView, ArchiveRequest, ArchivedItemRecord, AskRequest, AskResult, CancelAnswerRequest, CancelAnswerResult, DecisionItemId, DecisionRecord, DecisionsFollowFrame, DropRequest, ExportRequest, FollowUpRequest, HistoryRequest, HistoryView, ImportRequest, ImportResult, ItemRecord, ItemRequest, QaFamilyRecord, QuestionResult, RestoreRequest, SendChatRequest, SendChatResult, ThreadView, TranscribeRequest, TranscribeResult } from './types.ts';
 export type * from './types.ts';
 export { DecisionsError, type DecisionsRefusal } from './errors.ts';
 export type { AnswerInput, DecisionContentInput, DecisionExtraInput, DecisionStore, DecisionStoreOptions, LogInput, QuestionInput, StoreChange, } from './store.ts';
@@ -126,6 +126,12 @@ export declare class Decisions extends TypertRemoteService {
      * @returns trimmed transcript text.
      */
     transcribe(request: TranscribeRequest): Promise<TranscribeResult>;
+    /**
+     * Read Agents-deck snapshots (last human turn, last assistant reply/error, and ordering timestamps) without waking cold threads.
+     * @param request - session ids to inspect.
+     * @returns snapshots for all existing requested sessions.
+     */
+    agents(request: AgentsRequest): Promise<AgentsView>;
     /**
      * Drop an item or one follow-up of a family for the user. The thread is not woken; it learns of it on its next tool result.
      * @param request - the item and, for one follow-up, its index.
