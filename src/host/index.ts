@@ -24,7 +24,7 @@ import { threadView } from './summary.ts'
 import { nowInstant } from './time.ts'
 import { registerDecisionsReadAloud } from './read-aloud.ts'
 import { registerTools } from './tools/index.ts'
-import { transcribeAudio } from './transcribe.ts'
+import { DEFAULT_STT_QUOTA_COOLDOWN_MS, DEFAULT_STT_TRANSIENT_COOLDOWN_MS, transcribeAudio } from './transcribe.ts'
 import { userSpokeSince } from './user-messages.ts'
 import { remoteRequestSchemas } from './remote-schemas.ts'
 import { parseRemoteRequest } from './remote-parse.ts'
@@ -61,7 +61,13 @@ const Config = z.object({
   /** Milliseconds before the first retry of a failed delivery; each later wait is twice the one before. */
   deliveryRetryDelayMs: z.number().int().min(1).max(600_000).default(2000),
   /** OpenAI-compatible speech recognition model for On the Go dictation. */
-  sttModel: z.string().min(1).default('openai/gpt-4o-mini-transcribe'),
+  sttModel: z.string().min(1).default('mistral/voxtral-mini-latest'),
+  /** Ordered fallback STT models tried when `sttModel` fails with HTTP 402/429/5xx or a transport error. */
+  sttFallbackModels: z.array(z.string().min(1)).default(['openai/gpt-4o-mini-transcribe']),
+  /** Milliseconds to cool down an STT model after HTTP 402 billing/quota exhaustion. */
+  sttQuotaCooldownMs: z.number().int().min(0).max(86_400_000).default(DEFAULT_STT_QUOTA_COOLDOWN_MS),
+  /** Milliseconds to cool down an STT model after HTTP 429, 5xx, or transport failures. */
+  sttTransientCooldownMs: z.number().int().min(0).max(86_400_000).default(DEFAULT_STT_TRANSIENT_COOLDOWN_MS),
   /** Base URL for `/audio/transcriptions`. Omitted: `LITELLM_BASE_URL` env or the gateway default. */
   sttBaseUrl: z.string().min(1).exactOptional(),
   /** Environment variable holding the bearer token for speech transcription. */
@@ -85,6 +91,7 @@ export class Decisions extends TypertRemoteService {
   private opened!: DecisionStore
   private delivery!: Delivery
   private readonly timeZone: string
+  private readonly sttCooldowns = new Map<string, number>()
 
   /**
    * @param ctx - Owning plugin context.
@@ -269,10 +276,15 @@ export class Decisions extends TypertRemoteService {
     const baseUrl = this.config.sttBaseUrl ?? process.env.LITELLM_BASE_URL ?? 'https://litellm-proxy.taildb21e0.ts.net/v1'
     return await transcribeAudio(request, {
       model: this.config.sttModel,
+      fallbackModels: this.config.sttFallbackModels,
       baseUrl,
       apiKeyEnv: this.config.sttApiKeyEnv,
       timeoutMs: this.config.sttTimeoutMs,
       maxAudioBytes: this.config.sttMaxAudioBytes,
+      cooldowns: this.sttCooldowns,
+      quotaCooldownMs: this.config.sttQuotaCooldownMs,
+      transientCooldownMs: this.config.sttTransientCooldownMs,
+      log: message => this.ctx.logger.warn(`decisions: ${message}`),
     })
   }
 

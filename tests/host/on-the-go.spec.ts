@@ -189,6 +189,89 @@ describe('transcribeAudio and decisions/transcribe Remote', () => {
     const noText = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })) as unknown as typeof fetch
     await expect(transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, { ...baseOpts, fetchImpl: noText }))
       .rejects.toMatchObject({ code: 'gateway/internal' })
+
+    const http400 = vi.fn(async () => new Response('invalid audio', { status: 400 })) as unknown as typeof fetch
+    await expect(transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, {
+      ...baseOpts, fallbackModels: ['openai/gpt-4o-mini-transcribe'], fetchImpl: http400,
+    })).rejects.toMatchObject({ code: 'gateway/internal' })
+    expect(http400).toHaveBeenCalledOnce()
+  })
+
+  it('falls back across models on 402/429/5xx/network errors with cooldown and recovery', async () => {
+    let clock = 1_000_000
+    const cooldowns = new Map<string, number>()
+    const logs: string[] = []
+    const attempted: string[] = []
+    let mistralMode: '402' | '429' | '503' | 'net' | 'ok' = '402'
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const model = String((init?.body as FormData).get('model'))
+      attempted.push(model)
+      if (model === 'mistral/voxtral-mini-latest') {
+        if (mistralMode === '402') return new Response('budget exhausted', { status: 402 })
+        if (mistralMode === '429') return new Response('rate limited', { status: 429 })
+        if (mistralMode === '503') return new Response('unavailable', { status: 503 })
+        if (mistralMode === 'net') throw new Error('ECONNRESET')
+      }
+      return new Response(JSON.stringify({ text: `from:${model}` }), { status: 200 })
+    }) as unknown as typeof fetch
+    const opts = {
+      ...baseOpts,
+      fallbackModels: ['mistral/voxtral-mini-latest', 'openai/gpt-4o-mini-transcribe'],
+      cooldowns,
+      quotaCooldownMs: 900_000,
+      transientCooldownMs: 60_000,
+      now: () => clock,
+      log: (m: string) => { logs.push(m) },
+      fetchImpl,
+    }
+
+    // 402 triggers fallback and 15-min quota cooldown
+    expect(await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, opts)).toEqual({ text: 'from:openai/gpt-4o-mini-transcribe' })
+    expect(attempted).toEqual(['mistral/voxtral-mini-latest', 'openai/gpt-4o-mini-transcribe'])
+    expect(logs.at(-1)).toContain('cooling down 900s')
+
+    // During cooldown, primary is skipped directly
+    clock += 300_000
+    attempted.length = 0
+    expect(await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, opts)).toEqual({ text: 'from:openai/gpt-4o-mini-transcribe' })
+    expect(attempted).toEqual(['openai/gpt-4o-mini-transcribe'])
+
+    // After cooldown expires, primary is retried; 429 sets 60s transient cooldown
+    clock += 600_001
+    mistralMode = '429'
+    attempted.length = 0
+    expect(await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, opts)).toEqual({ text: 'from:openai/gpt-4o-mini-transcribe' })
+    expect(attempted).toEqual(['mistral/voxtral-mini-latest', 'openai/gpt-4o-mini-transcribe'])
+    expect(logs.at(-1)).toContain('cooling down 60s')
+
+    // After 60s, primary recovers and clears cooldown
+    clock += 60_001
+    mistralMode = 'ok'
+    attempted.length = 0
+    expect(await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, opts)).toEqual({ text: 'from:mistral/voxtral-mini-latest' })
+    expect(attempted).toEqual(['mistral/voxtral-mini-latest'])
+    expect(cooldowns.has('mistral/voxtral-mini-latest')).toBe(false)
+
+    // Zero-ms cooldown still falls back without cooldown note
+    mistralMode = 'net'
+    attempted.length = 0
+    expect(await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, {
+      ...opts, transientCooldownMs: 0,
+    })).toEqual({ text: 'from:openai/gpt-4o-mini-transcribe' })
+    expect(attempted).toEqual(['mistral/voxtral-mini-latest', 'openai/gpt-4o-mini-transcribe'])
+    expect(logs.at(-1)).not.toContain('cooling down')
+
+    // When primary is cooled down and fallback fails, cooled primary is tried as last resort
+    mistralMode = '503'
+    await transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, opts)
+    const allFail = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      attempted.push(String((init?.body as FormData).get('model')))
+      return new Response('still down', { status: 503 })
+    }) as unknown as typeof fetch
+    attempted.length = 0
+    await expect(transcribeAudio({ audioBase64: sample, mimeType: 'audio/webm' }, { ...opts, fetchImpl: allFail }))
+      .rejects.toMatchObject({ code: 'gateway/internal' })
+    expect(attempted).toEqual(['openai/gpt-4o-mini-transcribe', 'mistral/voxtral-mini-latest'])
   })
 
   it('wires Decisions.transcribe Remote method through config', async () => {
@@ -212,6 +295,19 @@ describe('transcribeAudio and decisions/transcribe Remote', () => {
     Reflect.set(f.service, 'config', { ...Reflect.get(f.service, 'config') as object, sttBaseUrl: 'https://cfg.example/v1', sttApiKeyEnv: 'MISSING_STT_ENV' })
     await expect(f.service.transcribe({ audioBase64: sample, mimeType: 'audio/webm' }))
       .rejects.toMatchObject({ code: 'gateway/internal' })
+
+    // Exercise Host logger wiring on STT fallback/failure
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('quota', { status: 402 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ text: 'Fallback ok' }), { status: 200 }))
+    Reflect.set(f.service, 'config', { ...Reflect.get(f.service, 'config') as object, sttBaseUrl: 'https://cfg.example/v1', sttApiKeyEnv: 'TEST_DECISIONS_STT_KEY' })
+    process.env.TEST_DECISIONS_STT_KEY = 'secret-token'
+    try {
+      expect(await f.service.transcribe({ audioBase64: sample, mimeType: 'audio/webm' })).toEqual({ text: 'Fallback ok' })
+    } finally {
+      delete process.env.TEST_DECISIONS_STT_KEY
+      fetchSpy.mockRestore()
+    }
   })
 })
 

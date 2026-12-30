@@ -19,6 +19,9 @@ declare const Config: z.ZodPrefault<z.ZodObject<{
     deliveryRetries: z.ZodDefault<z.ZodNumber>;
     deliveryRetryDelayMs: z.ZodDefault<z.ZodNumber>;
     sttModel: z.ZodDefault<z.ZodString>;
+    sttFallbackModels: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    sttQuotaCooldownMs: z.ZodDefault<z.ZodNumber>;
+    sttTransientCooldownMs: z.ZodDefault<z.ZodNumber>;
     sttBaseUrl: z.ZodExactOptional<z.ZodString>;
     sttApiKeyEnv: z.ZodDefault<z.ZodString>;
     sttTimeoutMs: z.ZodDefault<z.ZodNumber>;
@@ -42,6 +45,9 @@ export declare class Decisions extends TypertRemoteService {
         deliveryRetries: z.ZodDefault<z.ZodNumber>;
         deliveryRetryDelayMs: z.ZodDefault<z.ZodNumber>;
         sttModel: z.ZodDefault<z.ZodString>;
+        sttFallbackModels: z.ZodDefault<z.ZodArray<z.ZodString>>;
+        sttQuotaCooldownMs: z.ZodDefault<z.ZodNumber>;
+        sttTransientCooldownMs: z.ZodDefault<z.ZodNumber>;
         sttBaseUrl: z.ZodExactOptional<z.ZodString>;
         sttApiKeyEnv: z.ZodDefault<z.ZodString>;
         sttTimeoutMs: z.ZodDefault<z.ZodNumber>;
@@ -50,6 +56,7 @@ export declare class Decisions extends TypertRemoteService {
     private opened;
     private delivery;
     private readonly timeZone;
+    private readonly sttCooldowns;
     /**
      * @param ctx - Owning plugin context.
      * @param config - Validated settings; direct composition without a config gets the schema defaults.
