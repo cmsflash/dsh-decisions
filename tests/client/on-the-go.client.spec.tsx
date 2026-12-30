@@ -2750,4 +2750,94 @@ describe('On the Go decision resolution & next-item swipe-in animation', () => {
       vi.useRealTimers()
     }
   })
+
+  it('pauses active playback on every committed swipe (manual, keyboard, and continuous-play auto-swipe) without pausing on snap-back or triggering auto-advance', () => {
+    vi.useFakeTimers()
+    const origMatchMedia = window.matchMedia
+    const rafCallbacks: FrameRequestCallback[] = []
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb)
+      return rafCallbacks.length
+    })
+    try {
+      Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false }), configurable: true })
+      const events: string[] = []
+      const listeners = new Set<(event: { readonly sessionId: string; readonly key: string }) => void>()
+      const playbackStore = createSnapshotStore<{
+        activeMessageId: string | undefined
+        status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'
+        truncated: boolean
+      }>({ activeMessageId: undefined, status: 'idle', truncated: false })
+      const toggleSource = vi.fn((_sid: string, _source: string, key: string) => { events.push(`play:${key}`) })
+      const pauseAll = vi.fn((sid?: SessionId) => { events.push(`pause:${sid}`) })
+      const readAloudClient = {
+        state: () => playbackStore,
+        sourceKey: (source: string, key: string) => `source:${source}:${key}`,
+        toggleSource,
+        stopSource: vi.fn(),
+        pauseAll: () => { pauseAll(SID) },
+        onEnded: (listener: (event: { readonly sessionId: string; readonly key: string }) => void) => {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+      }
+      const d1 = decisionItem()
+      const q1 = qaItem()
+      const view = renderLiveView([d1, q1], makeActions({
+        readAloud: {
+          client: createSnapshotStore(readAloudClient),
+          stopItem: vi.fn(),
+          stopEntry: vi.fn(),
+          pauseAll,
+        },
+      }))
+      mockViewportWidth(390)
+
+      // Enable continuous play so we also prove pausing on swipe never triggers auto-advance.
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-otg-action="continuous-play"]')!)
+
+      // 1. Short drag that snaps back to same slide (targetDelta === 0) does NOT pause playback.
+      swipeViewport(200, 180)
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(pauseAll).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+
+      // 2. Manual horizontal swipe to next slide pauses immediately on release (before transition finishes) and never triggers auto-advance.
+      swipeViewport(300, 100)
+      expect(pauseAll).toHaveBeenCalledWith(SID)
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS + 100) })
+      expect(toggleSource).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision-followup')
+
+      // 3. Keyboard swipe back (reduced motion / zero width) pauses leaving slide immediately.
+      pauseAll.mockClear()
+      mockViewportWidth(0)
+      fireEvent.keyDown(document.querySelector<HTMLElement>('[data-on-the-go-deck]')!, { key: 'ArrowLeft' })
+      expect(pauseAll).toHaveBeenCalledWith(SID)
+      expect(document.querySelector('[data-on-the-go-deck]')?.getAttribute('data-otg-kind')).toBe('decision')
+
+      // 4. Automatic swipe in continuous play calls pauseAll on the leaving slide strictly before starting playback on the next slide.
+      events.length = 0
+      pauseAll.mockClear()
+      toggleSource.mockClear()
+      mockViewportWidth(390)
+      act(() => {
+        for (const listener of [...listeners]) {
+          listener({ sessionId: SID, key: readAloudClient.sourceKey('decisions', `${d1.id}:core`) })
+        }
+      })
+      act(() => { vi.advanceTimersByTime(CONTINUOUS_PLAY_DELAY_MS) })
+      act(() => { rafCallbacks.shift()!(16) })
+      expect(events).toEqual([`pause:${SID}`])
+      fireTransformTransitionEnd(document.querySelector<HTMLElement>('[data-otg-swipe-track]')!)
+      expect(events).toEqual([`pause:${SID}`, `pause:${SID}`, `play:${d1.id}:entry:1`])
+      view.unmount()
+    } finally {
+      Object.defineProperty(window, 'matchMedia', { value: origMatchMedia, configurable: true })
+      rafSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
 })

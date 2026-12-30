@@ -1163,10 +1163,15 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
   }), [t])
   const words = useMemo(() => decisionWords(t), [t])
 
+  const pauseLeavingSlideAudio = (): void => {
+    readAloudSupport?.pauseAll?.(activePageRef.current!.sessionId)
+  }
+
   const finishAnimation = (commitDelta: -1 | 0 | 1, fromIndex: number, targetKey?: string): void => {
     clearTimers()
     let landedPage: OnTheGoPage | undefined
     if (commitDelta !== 0) {
+      pauseLeavingSlideAudio()
       setPeekKey(null)
       const latest = pagesRef.current
       const byKey = latest.findIndex(item => item.key === targetKey)
@@ -1221,6 +1226,7 @@ export function OnTheGoDeck(props: OnTheGoDeckProps): ReactElement {
       finishAnimation(targetDelta, currentIndex, targetKey)
       return
     }
+    if (targetDelta !== 0) pauseLeavingSlideAudio()
     const travel = width + SWIPE_GAP_PX
     const offsetPx = targetDelta === 1 ? -travel : targetDelta === -1 ? travel : 0
     const neighbor = targetDelta !== 0 ? targetDelta : fallbackNeighbor
