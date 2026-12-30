@@ -1432,7 +1432,7 @@
       "format": "esm"
     },
     "src/client/on-the-go/chime.ts": {
-      "bytes": 5627,
+      "bytes": 5818,
       "imports": [],
       "format": "esm"
     },
@@ -3146,7 +3146,7 @@
           "bytesInOutput": 74152
         },
         "src/client/on-the-go/chime.ts": {
-          "bytesInOutput": 3905
+          "bytesInOutput": 3907
         },
         "src/client/on-the-go/icons.tsx": {
           "bytesInOutput": 5617
@@ -3227,7 +3227,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 557971
+      "bytes": 557973
     }
   }
 }

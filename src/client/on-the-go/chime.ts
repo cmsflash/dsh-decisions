@@ -37,14 +37,16 @@ interface SwooshLayer {
   readonly smooth: number
 }
 
+// Highpass + Q-bandpass filtering attenuates the smoothed noise buffer by ~22 dB, so these
+// makeup gains bring the rendered swoosh to ~-4.3 dBFS peak / ~-20.7 dBFS RMS with no clipping.
 const SEND_SWOOSH_LAYERS: readonly SwooshLayer[] = [
-  { duration: 0.16, attack: 0.042, peakGain: 0.24, hpFreq: 550, bpStart: 750, bpMid: 3100, bpMidAt: 0.12, bpEnd: 3800, q: 1.8, smooth: 0.48 },
-  { duration: 0.12, attack: 0.03, peakGain: 0.1, hpFreq: 1800, bpStart: 2200, bpMid: 5200, bpMidAt: 0.09, bpEnd: 6000, q: 2.6, smooth: 0.25 },
+  { duration: 0.16, attack: 0.042, peakGain: 3.36, hpFreq: 550, bpStart: 750, bpMid: 3100, bpMidAt: 0.12, bpEnd: 3800, q: 1.8, smooth: 0.48 },
+  { duration: 0.12, attack: 0.03, peakGain: 1.4, hpFreq: 1800, bpStart: 2200, bpMid: 5200, bpMidAt: 0.09, bpEnd: 6000, q: 2.6, smooth: 0.25 },
 ]
 
 const ERROR_STEPS: readonly ToneStep[] = [
-  { freq: 330, start: 0, duration: 0.085, gain: 0.1, type: 'triangle' },
-  { freq: 261.63, start: 0.09, duration: 0.11, gain: 0.1, type: 'triangle' },
+  { freq: 330, start: 0, duration: 0.085, gain: 0.22, type: 'triangle' },
+  { freq: 261.63, start: 0.09, duration: 0.11, gain: 0.22, type: 'triangle' },
 ]
 
 function createSwooshBuffer(ctx: AudioContext, duration: number, smooth: number): AudioBuffer {
