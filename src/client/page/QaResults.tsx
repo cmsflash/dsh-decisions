@@ -57,7 +57,9 @@ function QaFamilyResult({ item, label, face }: {
     <article className={css.summaryRow} data-page-item={current.id}>
       <div className={css.summaryHeading}>
         <button type="button" className={css.summaryToggle} aria-label={heading} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
-          <span className={css.itemLabel}>{heading}</span>
+          <span className={css.summaryToggleBody}>
+            <span className={css.itemLabel}>{heading}</span>
+          </span>
         </button>
         <button type="button" className={css.openThread} onClick={() => { face.openItem(current.sessionId) }}>{face.t('page.openThread')}</button>
         {!expanded && face.requests.archiveSupported && (

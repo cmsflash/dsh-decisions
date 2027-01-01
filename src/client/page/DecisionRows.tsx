@@ -276,8 +276,10 @@ export function DecisionSummaryRow(props: ExpandedDecisionProps): ReactElement |
       {!locallyAnswered && (
         <div className={css.summaryHeading}>
           <button type="button" className={css.summaryToggle} aria-label={`${summary.label}. ${summary.title}`} aria-expanded={expanded} onClick={() => { setExpanded(!expanded) }}>
-            <span className={css.itemLabel} data-page-label="">{summary.label}</span>
-            {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
+            <span className={css.summaryToggleBody}>
+              <span className={css.itemLabel} data-page-label="">{summary.label}</span>
+              {!expanded && <span className={css.itemTitle}>{summary.title}</span>}
+            </span>
           </button>
           <button type="button" className={css.openThread} onClick={() => { props.openItem(summary.sessionId) }}>
             {props.t('page.openThread')}

@@ -225,11 +225,12 @@
   gap: 6px 10px;
 }
 
+/* Keep the <button> itself a plain block so WebKit's RenderButton does not miscompute
+   block height when a wrapped title sits inside a CSS Grid row on iOS Safari. */
 .summaryToggle {
-  display: flex;
+  display: block;
   flex: 1;
-  flex-wrap: wrap;
-  gap: 7px;
+  width: 100%;
   min-width: 200px;
   padding: 0;
   border: 0;
@@ -238,6 +239,13 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.summaryToggleBody {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
 }
 
 .itemLabel {
@@ -250,7 +258,7 @@
   overflow-wrap: anywhere;
 }
 
-.summaryToggle > .itemLabel:only-child {
+.summaryToggleBody > .itemLabel:only-child {
   flex: 1 1 0%;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -517,13 +525,17 @@
     margin-top: -11px;
   }
 
-  .summaryToggle {
-    align-content: flex-start;
-    align-items: flex-start;
+  .summaryToggleBody {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 7px;
+    align-items: start;
+    align-content: start;
+    min-height: 44px;
   }
 
-  .summaryToggle .itemTitle {
-    flex: 1 1 0%;
+  .summaryToggleBody:has(> .itemLabel:only-child) {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .filter,

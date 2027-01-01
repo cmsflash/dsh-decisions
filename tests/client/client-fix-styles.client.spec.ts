@@ -253,3 +253,13 @@ it('prevents text selection and touch callouts on every On the Go button', () =>
     expect(body, selector).toMatch(/-webkit-touch-callout:\s*none/)
   }
 })
+
+it('lays out summaryToggle as a block button with a grid body under a coarse pointer so wrapped titles never overlap metadata', () => {
+  expect(declared('page.module.css', '.summaryToggle')).toMatch(/display:\s*block/)
+  expect(declared('page.module.css', '.summaryToggle')).not.toMatch(/display:\s*flex/)
+  const coarseBody = declared('page.module.css', '.summaryToggleBody', '@media (pointer: coarse)')
+  expect(coarseBody).toMatch(/display:\s*grid/)
+  expect(coarseBody).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\)/)
+  expect(declared('page.module.css', '.summaryToggleBody:has(> .itemLabel:only-child)', '@media (pointer: coarse)'))
+    .toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/)
+})

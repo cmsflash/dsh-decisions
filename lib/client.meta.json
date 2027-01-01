@@ -1610,7 +1610,7 @@
       "format": "esm"
     },
     "src/client/page/page.module.css": {
-      "bytes": 9669,
+      "bytes": 10066,
       "imports": []
     },
     "src/client/page/shared.ts": {
@@ -1630,7 +1630,7 @@
       "format": "esm"
     },
     "src/client/page/DecisionRows.tsx": {
-      "bytes": 14857,
+      "bytes": 14934,
       "imports": [
         {
           "path": "react",
@@ -1788,7 +1788,7 @@
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 7050,
+      "bytes": 7121,
       "imports": [
         {
           "path": "react",
@@ -2470,7 +2470,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 271167
+      "bytes": 271275
     },
     "lib/client.js": {
       "imports": [
@@ -3164,10 +3164,10 @@
           "bytesInOutput": 12563
         },
         "src/client/page/DecisionRows.tsx": {
-          "bytesInOutput": 13371
+          "bytesInOutput": 13483
         },
         "src/client/page/page.module.css": {
-          "bytesInOutput": 1297
+          "bytesInOutput": 1344
         },
         "src/client/page/shared.ts": {
           "bytesInOutput": 391
@@ -3179,7 +3179,7 @@
           "bytesInOutput": 7131
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6881
+          "bytesInOutput": 6993
         },
         "src/client/qa/entry-actions.ts": {
           "bytesInOutput": 1442
@@ -3227,7 +3227,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 557973
+      "bytes": 558485
     }
   }
 }
