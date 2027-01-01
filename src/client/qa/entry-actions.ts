@@ -1,9 +1,49 @@
-/** Archive and restore operations for follow-up entries inside a Q&A family. */
+/** Follow-up send, archive and restore operations for entries inside a Q&A family. */
 import { useState } from 'react'
-import type { QaFamilyRecord } from '../../host/types.ts'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { AttachedImage, DecisionItemId, QaFamilyRecord } from '../../host/types.ts'
 import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx'
 import type { DecisionsActions } from '../contract.ts'
 import { archiveFailureCode } from '../shared/archive-failure.ts'
+import { sendFailureText } from '../shared/images.tsx'
+import { browserTimeZone } from '../shared/timeZone.ts'
+
+/** Parameters for sending a follow-up question under one Q&A family. */
+export interface SendQaFollowUpParams {
+  readonly itemId: DecisionItemId
+  readonly text: string
+  readonly images: readonly AttachedImage[]
+  readonly from: 'view' | 'page'
+  readonly actions: DecisionsActions
+  readonly t: TranslateNS<'decisions'>
+  readonly onRecorded: (item: QaFamilyRecord) => void
+  readonly onFailure: (message: string) => void
+  readonly clearFailure: () => void
+}
+
+/**
+ * Send a follow-up question under a Q&A family, updating local state or surfacing an error.
+ * @param params - item id, trimmed text, optional attached images, surface, bound actions, translator and callbacks.
+ * @returns resolves once recorded; rejects on failure so the inline input retains its draft.
+ */
+export async function sendQaFollowUp(params: SendQaFollowUpParams): Promise<void> {
+  const { itemId, text, images, from, actions, t, onRecorded, onFailure, clearFailure } = params
+  clearFailure()
+  try {
+    const result = await actions.followUp({
+      itemId, text, ...images.length === 0 ? {} : { images }, from, clientTimeZone: browserTimeZone(),
+    })
+    if (result.ok && result.value.outcome === 'recorded') {
+      if (result.value.item?.kind === 'qa') onRecorded(result.value.item)
+      return
+    }
+    const explained = result.ok ? undefined : sendFailureText(result.error, t)
+    onFailure(explained ?? (result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed')))
+  } catch {
+    onFailure(t('qa.sendFailed'))
+  }
+  throw new Error('the follow-up was not recorded')
+}
 
 /** State and handlers for archiving and restoring follow-ups of one Q&A family. */
 export interface QaFollowUpArchiveState {

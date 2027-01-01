@@ -1,12 +1,13 @@
 /** Searchable Q&A bodies loaded twenty threads at a time on the global page. */
 import { useMemo, useState, type ReactElement } from 'react'
-import type { QaFamilyRecord } from '../../host/types.ts'
+import type { AttachedImage, QaFamilyRecord } from '../../host/types.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
+import { InlineInput } from '../shared/InlineInput.tsx'
 import { ItemDocument, ItemMarkdownScope } from '../shared/ItemMarkdown.tsx'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { ArchiveButton } from '../shared/ArchiveButton.tsx'
-import { useQaFollowUpArchive } from '../qa/entry-actions.ts'
+import { sendQaFollowUp, useQaFollowUpArchive } from '../qa/entry-actions.ts'
 import { QaEntries } from '../qa/QaEntries.tsx'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
 import css from './page.module.css'
@@ -23,12 +24,16 @@ function QaFamilyResult({ item, label, face }: {
   const [expanded, setExpanded] = useState(false)
   const [pending, setPending] = useState(false)
   const [removed, setRemoved] = useState(false)
-  const [failure, setFailure] = useState<{ readonly code: string | undefined; readonly label: string } | null>(null)
+  const [failure, setFailure] = useState<
+    { readonly kind: 'followUp'; readonly text: string }
+    | { readonly kind: 'archive'; readonly code: string | undefined; readonly label: string }
+    | null
+  >(null)
   const labels = useMemo(() => pageMarkdownLabels(face.t), [face.t])
   const focus = useFollowUpFocus(item.id)
   const threadRunning = face.statuses(state => state.get(item.sessionId)?.running === true)
   const followUpArchive = useQaFollowUpArchive(
-    item, face.requests, (code, entryLabel) => { setFailure({ code, label: entryLabel }) }, () => { setFailure(null) },
+    item, face.requests, (code, entryLabel) => { setFailure({ kind: 'archive', code, label: entryLabel }) }, () => { setFailure(null) },
   )
   const current = followUpArchive.current
   if (removed) return null
@@ -40,11 +45,11 @@ function QaFamilyResult({ item, label, face }: {
     try {
       const result = await face.requests.archive({ itemId: current.id })
       if (!result.ok) {
-        setFailure({ code: result.error.code, label })
+        setFailure({ kind: 'archive', code: result.error.code, label })
         return false
       }
     } catch (error: unknown) {
-      setFailure({ code: archiveFailureCode(error), label })
+      setFailure({ kind: 'archive', code: archiveFailureCode(error), label })
       return false
     } finally {
       setPending(false)
@@ -53,6 +58,12 @@ function QaFamilyResult({ item, label, face }: {
     setRemoved(true)
     return true
   }
+  const followUp = (text: string, images: readonly AttachedImage[]): Promise<void> => sendQaFollowUp({
+    itemId: current.id, text, images, from: 'page', actions: face.requests, t: face.t,
+    onRecorded: followUpArchive.setLatest,
+    onFailure: (message) => { setFailure({ kind: 'followUp', text: message }) },
+    clearFailure: () => { setFailure(null) },
+  })
   return (
     <article className={css.summaryRow} data-page-item={current.id}>
       <div className={css.summaryHeading}>
@@ -66,7 +77,7 @@ function QaFamilyResult({ item, label, face }: {
           <ArchiveButton itemId={current.id} label={label} t={face.t} pending={pending} onArchive={archive} onEmpty={face.focusArchive} />
         )}
       </div>
-      {failure !== null && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure.code, failure.label, 'archive')}</div>}
+      {failure?.kind === 'archive' && <div className={css.notice} role="alert">{archiveFailureMessage(face.t, failure.code, failure.label, 'archive')}</div>}
       {expanded && (
         <div className={css.expanded}><ItemDocument>
           <QaEntries item={current} label={label} t={face.t} labels={labels}
@@ -75,6 +86,9 @@ function QaFamilyResult({ item, label, face }: {
             archiveEntry={face.requests.archiveSupported
               ? { pendingIndex: followUpArchive.pendingIndex, run: followUpArchive.archiveEntry, onEmpty: focus.focusArchive }
               : undefined} />
+          <InlineInput box="follow-up" draftKey={`qa.followUp.${current.id}`} sessionId={current.sessionId}
+            placeholder={face.t('qa.followUp.placeholder', { label })} sendLabel={face.t('qa.followUp.send', { label })} onSend={followUp} />
+          {failure?.kind === 'followUp' && <div className={css.notice} role="alert">{failure.text}</div>}
           <ArchivedFollowUps item={current} label={label} t={face.t} labels={labels}
             onRestore={face.requests.archiveSupported ? followUpArchive.restoreEntry : undefined} onRestored={focus.focusRestored} />
         </ItemDocument></div>

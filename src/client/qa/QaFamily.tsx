@@ -7,10 +7,8 @@ import { ArchivedFollowUps } from '../archive/ArchivedFollowUps.tsx'
 import type { DecisionsActions } from '../contract.ts'
 import { useFollowUpFocus } from '../shared/archive-focus.ts'
 import { InlineInput } from '../shared/InlineInput.tsx'
-import { sendFailureText } from '../shared/images.tsx'
-import { browserTimeZone } from '../shared/timeZone.ts'
 import { archiveFailureCode, archiveFailureMessage } from '../shared/archive-failure.ts'
-import { useQaFollowUpArchive } from './entry-actions.ts'
+import { sendQaFollowUp, useQaFollowUpArchive } from './entry-actions.ts'
 import { QaEntries } from './QaEntries.tsx'
 import css from './qa.module.css'
 
@@ -47,23 +45,12 @@ export function QaFamily(props: QaFamilyProps): ReactElement | null {
   )
   const current = followUpArchive.current
   const archivable = actions.archiveSupported && props.threadArchived !== true
-  const followUp = async (text: string, images: readonly AttachedImage[]): Promise<void> => {
-    setFailure(null)
-    try {
-      const result = await actions.followUp({
-        itemId: current.id, text, ...images.length === 0 ? {} : { images }, from: 'view', clientTimeZone: browserTimeZone(),
-      })
-      if (result.ok && result.value.outcome === 'recorded') {
-        if (result.value.item?.kind === 'qa') followUpArchive.setLatest(result.value.item)
-        return
-      }
-      const explained = result.ok ? undefined : sendFailureText(result.error, t)
-      setFailure({ kind: 'followUp', text: explained ?? (result.ok && result.value.outcome === 'archived' ? t('qa.archived') : t('qa.sendFailed')) })
-    } catch {
-      setFailure({ kind: 'followUp', text: t('qa.sendFailed') })
-    }
-    throw new Error('the follow-up was not recorded')
-  }
+  const followUp = (text: string, images: readonly AttachedImage[]): Promise<void> => sendQaFollowUp({
+    itemId: current.id, text, images, from: 'view', actions, t,
+    onRecorded: followUpArchive.setLatest,
+    onFailure: (message) => { setFailure({ kind: 'followUp', text: message }) },
+    clearFailure: () => { setFailure(null) },
+  })
   if (archived) return null
   const archive = async (): Promise<boolean> => {
     setFailure(null)

@@ -1771,8 +1771,49 @@
       ],
       "format": "esm"
     },
+    "src/client/shared/InlineInput.tsx": {
+      "bytes": 3672,
+      "imports": [
+        {
+          "path": "react",
+          "kind": "import-statement",
+          "external": true
+        },
+        {
+          "path": "src/client/shared/dictation.tsx",
+          "kind": "import-statement",
+          "original": "./dictation.tsx"
+        },
+        {
+          "path": "src/client/shared/drafts.ts",
+          "kind": "import-statement",
+          "original": "./drafts.ts"
+        },
+        {
+          "path": "src/client/shared/images.tsx",
+          "kind": "import-statement",
+          "original": "./images.tsx"
+        },
+        {
+          "path": "src/client/shared/InlineInput.module.css",
+          "kind": "import-statement",
+          "original": "./InlineInput.module.css"
+        },
+        {
+          "path": "src/client/shared/useAutoGrow.ts",
+          "kind": "import-statement",
+          "original": "./useAutoGrow.ts"
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "import-statement",
+          "external": true
+        }
+      ],
+      "format": "esm"
+    },
     "src/client/qa/entry-actions.ts": {
-      "bytes": 2898,
+      "bytes": 4715,
       "imports": [
         {
           "path": "react",
@@ -1783,12 +1824,22 @@
           "path": "src/client/shared/archive-failure.ts",
           "kind": "import-statement",
           "original": "../shared/archive-failure.ts"
+        },
+        {
+          "path": "src/client/shared/images.tsx",
+          "kind": "import-statement",
+          "original": "../shared/images.tsx"
+        },
+        {
+          "path": "src/client/shared/timeZone.ts",
+          "kind": "import-statement",
+          "original": "../shared/timeZone.ts"
         }
       ],
       "format": "esm"
     },
     "src/client/page/QaResults.tsx": {
-      "bytes": 7121,
+      "bytes": 8088,
       "imports": [
         {
           "path": "react",
@@ -1799,6 +1850,11 @@
           "path": "src/client/archive/ArchivedFollowUps.tsx",
           "kind": "import-statement",
           "original": "../archive/ArchivedFollowUps.tsx"
+        },
+        {
+          "path": "src/client/shared/InlineInput.tsx",
+          "kind": "import-statement",
+          "original": "../shared/InlineInput.tsx"
         },
         {
           "path": "src/client/shared/ItemMarkdown.tsx",
@@ -2153,49 +2209,8 @@
       ],
       "format": "esm"
     },
-    "src/client/shared/InlineInput.tsx": {
-      "bytes": 3672,
-      "imports": [
-        {
-          "path": "react",
-          "kind": "import-statement",
-          "external": true
-        },
-        {
-          "path": "src/client/shared/dictation.tsx",
-          "kind": "import-statement",
-          "original": "./dictation.tsx"
-        },
-        {
-          "path": "src/client/shared/drafts.ts",
-          "kind": "import-statement",
-          "original": "./drafts.ts"
-        },
-        {
-          "path": "src/client/shared/images.tsx",
-          "kind": "import-statement",
-          "original": "./images.tsx"
-        },
-        {
-          "path": "src/client/shared/InlineInput.module.css",
-          "kind": "import-statement",
-          "original": "./InlineInput.module.css"
-        },
-        {
-          "path": "src/client/shared/useAutoGrow.ts",
-          "kind": "import-statement",
-          "original": "./useAutoGrow.ts"
-        },
-        {
-          "path": "react/jsx-runtime",
-          "kind": "import-statement",
-          "external": true
-        }
-      ],
-      "format": "esm"
-    },
     "src/client/qa/QaFamily.tsx": {
-      "bytes": 4917,
+      "bytes": 4309,
       "imports": [
         {
           "path": "react",
@@ -2216,16 +2231,6 @@
           "path": "src/client/shared/InlineInput.tsx",
           "kind": "import-statement",
           "original": "../shared/InlineInput.tsx"
-        },
-        {
-          "path": "src/client/shared/images.tsx",
-          "kind": "import-statement",
-          "original": "../shared/images.tsx"
-        },
-        {
-          "path": "src/client/shared/timeZone.ts",
-          "kind": "import-statement",
-          "original": "../shared/timeZone.ts"
         },
         {
           "path": "src/client/shared/archive-failure.ts",
@@ -2470,7 +2475,7 @@
       "imports": [],
       "exports": [],
       "inputs": {},
-      "bytes": 271275
+      "bytes": 272262
     },
     "lib/client.js": {
       "imports": [
@@ -2810,6 +2815,16 @@
           "external": true
         },
         {
+          "path": "react",
+          "kind": "require-call",
+          "external": true
+        },
+        {
+          "path": "react/jsx-runtime",
+          "kind": "require-call",
+          "external": true
+        },
+        {
           "path": "react/jsx-runtime",
           "kind": "require-call",
           "external": true
@@ -2871,16 +2886,6 @@
         },
         {
           "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react",
-          "kind": "require-call",
-          "external": true
-        },
-        {
-          "path": "react/jsx-runtime",
           "kind": "require-call",
           "external": true
         },
@@ -3179,10 +3184,13 @@
           "bytesInOutput": 7131
         },
         "src/client/page/QaResults.tsx": {
-          "bytesInOutput": 6993
+          "bytesInOutput": 7972
+        },
+        "src/client/shared/InlineInput.tsx": {
+          "bytesInOutput": 2522
         },
         "src/client/qa/entry-actions.ts": {
-          "bytesInOutput": 1442
+          "bytesInOutput": 2302
         },
         "src/client/page/QuietThreads.tsx": {
           "bytesInOutput": 2480
@@ -3215,10 +3223,7 @@
           "bytesInOutput": 314
         },
         "src/client/qa/QaFamily.tsx": {
-          "bytesInOutput": 3634
-        },
-        "src/client/shared/InlineInput.tsx": {
-          "bytesInOutput": 2522
+          "bytesInOutput": 3116
         },
         "src/client/qa/mount.ts": {
           "bytesInOutput": 2692
@@ -3227,7 +3232,7 @@
           "bytesInOutput": 1462
         }
       },
-      "bytes": 558485
+      "bytes": 559775
     }
   }
 }

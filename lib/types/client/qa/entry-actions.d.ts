@@ -1,6 +1,25 @@
-import type { QaFamilyRecord } from '../../host/types.ts';
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client';
+import type { AttachedImage, DecisionItemId, QaFamilyRecord } from '../../host/types.ts';
 import type { RestoreFollowUpResult } from '../archive/ArchivedFollowUps.tsx';
 import type { DecisionsActions } from '../contract.ts';
+/** Parameters for sending a follow-up question under one Q&A family. */
+export interface SendQaFollowUpParams {
+    readonly itemId: DecisionItemId;
+    readonly text: string;
+    readonly images: readonly AttachedImage[];
+    readonly from: 'view' | 'page';
+    readonly actions: DecisionsActions;
+    readonly t: TranslateNS<'decisions'>;
+    readonly onRecorded: (item: QaFamilyRecord) => void;
+    readonly onFailure: (message: string) => void;
+    readonly clearFailure: () => void;
+}
+/**
+ * Send a follow-up question under a Q&A family, updating local state or surfacing an error.
+ * @param params - item id, trimmed text, optional attached images, surface, bound actions, translator and callbacks.
+ * @returns resolves once recorded; rejects on failure so the inline input retains its draft.
+ */
+export declare function sendQaFollowUp(params: SendQaFollowUpParams): Promise<void>;
 /** State and handlers for archiving and restoring follow-ups of one Q&A family. */
 export interface QaFollowUpArchiveState {
     readonly current: QaFamilyRecord;

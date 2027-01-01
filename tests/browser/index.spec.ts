@@ -2599,6 +2599,46 @@ describe('Decisions browser suite', () => {
     await fixture.waitModel('Ship after checks')
     await expect.poll(() => chatRec.count()).toBe(0)
   }, 120_000)
+
+  it('sends a Q&A follow-up directly from an expanded row on the global Q&A page and renders its live answer', async () => {
+    await seeded({
+      questions: [
+        importedQuestion(1, 'Why did the eval time out?', 'The worker hit the 600s step deadline.'),
+      ],
+    })
+    const { page } = fixture
+    await page.getByRole('button', { name: 'Decisions', exact: true }).click()
+    await page.locator('[data-decisions-page]').waitFor({ timeout: 15_000 })
+    await page.getByRole('tab', { name: 'Q&A', exact: true }).click()
+    const row = page.locator('[data-decisions-page] [id="decisions-page-qa-panel"] [data-page-item]').first()
+    await row.waitFor({ timeout: 15_000 })
+    await row.locator('button[aria-expanded="false"]').click()
+
+    const box = row.getByRole('textbox', { name: 'Follow up on Q1…' })
+    await box.waitFor({ timeout: 15_000 })
+
+    fixture.model.script = [
+      toolReply('answer_question', { id: 'Q1', answer: 'Increasing the deadline to 900s cleared it.' }),
+      textReply('Answered Q1.1.'),
+    ]
+    await box.fill('Does 900s fix it?')
+    await box.press('Enter')
+
+    await fixture.waitModel('Q1 follow-up: "Does 900s fix it?"')
+    await expect.poll(async () => await box.inputValue()).toBe('')
+    await row.locator('[data-qa-entry="1"]').waitFor({ timeout: 15_000 })
+    await expect.poll(async () => await row.locator('[data-qa-entry="1"]').innerText()).toContain('Does 900s fix it?')
+    await expect.poll(async () => await row.locator('[data-qa-entry="1"]').innerText()).toContain('Increasing the deadline to 900s cleared it.')
+
+    // Narrow mobile viewport: follow-up input stays within bounds without horizontal overflow.
+    await page.setViewportSize({ width: 390, height: 844 })
+    const narrowBox = await box.boundingBox()
+    expect(narrowBox).not.toBeNull()
+    expect(narrowBox!.x).toBeGreaterThanOrEqual(0)
+    expect(narrowBox!.x + narrowBox!.width).toBeLessThanOrEqual(390.5)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(overflow).toBeLessThanOrEqual(1)
+  }, 120_000)
 })
 
 function fakemodelRequests(fixture: BrowserFixture): number {

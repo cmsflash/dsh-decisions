@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** The global page, its item actions, Q&A search, archived section, and Include Reports extension. */
 import { SWALLOW_MS } from '../../src/client/shared/swallowClicks.ts'
+import { browserTimeZone } from '../../src/client/shared/timeZone.ts'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -585,4 +586,38 @@ it('jumps back to the collapsed decision on the global page after resolving by o
   fireEvent.click(document.querySelector('[data-page-item="dui_5"] [data-option="A"]')!)
   await screen.findByRole('button', { name: 'Retract the answer A to D5' })
   expect(scrollTop).toBe(900)
+})
+
+it('sends a follow-up from an expanded global Q&A row, renders it immediately, and surfaces failures while keeping the draft', async () => {
+  const first = { ...open(), kind: 'qa' as const, state: 'live' as const, label: 'Q1', title: 'What is ISTIO?' }
+  const b = pageBench(catalog(first))
+  const base = family()
+  const updated = {
+    ...base,
+    updatedAt: '2026-11-28T13:00:00.000Z',
+    entries: [...base.entries, { index: 2, question: 'What about latency?', askedAt: '2026-11-28T13:00:00.000Z', askedIn: 'page' as const }],
+  }
+  b.setBodies(SID, [base])
+  render(<DecisionsPage {...b.props} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Q&A' }))
+  expect(screen.queryByRole('textbox', { name: 'Follow up on Q1…' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^Q1\. What is ISTIO\?$/u }))
+  const input = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow up on Q1…' })
+
+  b.actions.followUp.mockResolvedValueOnce(ok({ outcome: 'archived', item: base }))
+  fireEvent.change(input, { target: { value: '  What about latency?  ' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect((await screen.findByRole('alert')).textContent).toBe('This thread is archived. Restore it to ask a question.')
+  expect(input.value).toBe('  What about latency?  ')
+
+  b.actions.followUp.mockResolvedValueOnce(ok({ outcome: 'recorded', label: 'Q1.2', item: updated }))
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await vi.waitFor(() => {
+    expect(b.actions.followUp).toHaveBeenLastCalledWith({
+      itemId: base.id, text: 'What about latency?', from: 'page', clientTimeZone: browserTimeZone(),
+    })
+  })
+  await vi.waitFor(() => { expect(input.value).toBe('') })
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText(/What about latency\?/u)).toBeTruthy()
 })
